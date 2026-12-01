@@ -3,7 +3,7 @@ package com.kora.mobile.generated
 
 object EngineContractManifest {
     const val schemaVersion = 2
-    const val sourceRevision = "f979cc25b50e74fcfd2a4f26d8f0c786cb23498d"
+    const val sourceRevision = "81951cb69a55c99e24020805cd346f6684d875fc"
     const val sourceTree = "clean"
     const val artifact = "app/src/main/assets/contracts/engine-v2.json"
     const val schemaSHA256 = "7eea42b95af6f66526981af24baa265aa68c00400e1cd8ce00a6ebba9b2f7140"
