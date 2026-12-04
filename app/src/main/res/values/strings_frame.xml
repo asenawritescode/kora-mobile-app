@@ -7,4 +7,12 @@
     <string name="frame_menu">Menu</string>
     <!-- Floating action button that starts a new record on the current page. -->
     <string name="frame_new">New</string>
+    <!-- Signed-out page (WS-App signed-out). -->
+    <string name="signed_out_title">You’re signed out</string>
+    <string name="signed_out_text">What you saved is kept. Sales waiting to sync on this device stay here until you sign in again.</string>
+    <string name="sign_in_again">Sign in again</string>
+    <!-- Session-ended cover (WS-States all). -->
+    <string name="session_ended_kicker">Session ended</string>
+    <string name="session_ended_title">Sign in again to keep going</string>
+    <string name="session_ended_text">Over the page they were on, so nothing is lost behind it. For safety you’re signed out after 12 hours. Your unsaved work is kept on this device and opens again after you sign in.</string>
 </resources>
