@@ -13,7 +13,9 @@ data class Permissions(
 sealed interface RecordAccess {
     data object Generic : RecordAccess
 
-    data class OwnerControlled(val ownerModuleId: String) : RecordAccess
+    data class OwnerControlled(
+        val ownerModuleId: String,
+    ) : RecordAccess
 }
 
 /** A record type as the Engine describes it. Immutable; built by [RecordTypeDecoder]. */
