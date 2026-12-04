@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refund_title">Refund a sale</string>
+    <string name="refund_back">Back to the sale</string>
+    <string name="refund_search_label">Receipt number</string>
+    <string name="refund_search_hint">Receipt number</string>
+    <string name="refund_searching">Looking for the sale…</string>
+    <string name="refund_not_found">No sale with that number at this shop. Check the number on the receipt.</string>
+    <string name="refund_unavailable">Cannot look up a sale without a connection. Check it and try again.</string>
+    <string name="refund_nothing_left">Everything on this sale has already been refunded.</string>
+    <string name="refund_when_today">Today %1$s</string>
+    <string name="refund_items">Items to refund</string>
+    <string name="refund_line">%1$s × %2$s</string>
+    <string name="refund_why">Why</string>
+    <string name="refund_restock">Put the items back in stock</string>
+    <string name="refund_none_ticked">Tick at least one item.</string>
+    <string name="refund_pick_reason">Pick why the items came back.</string>
+    <string name="refund_button">Refund</string>
+    <string name="refund_button_cash">Refund %1$s in cash</string>
+    <string name="refund_problem_title">Refund not done</string>
+    <string name="refund_offline">There is no connection. A refund needs one. Try again when you are online.</string>
+    <string name="refund_not_confirmed">Not confirmed yet. Try again: the refund will not be done twice.</string>
+    <string name="refund_refused">The refund was not accepted.</string>
+    <string name="refund_done">Refunded %1$s. Give the cash from the drawer.</string>
+</resources>
