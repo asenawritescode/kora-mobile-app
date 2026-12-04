@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="problem_no_access_title">You can’t open %1$s</string>
+    <string name="problem_no_access_text">You’re signed in as %1$s. Ask the owner if you need this page.</string>
+    <string name="problem_load_error_title">This page didn’t load</string>
+    <string name="problem_load_error_text">Something went wrong on our side, not yours. Your data is safe. Try again, and if it keeps happening, quote this code to support.</string>
+    <string name="problem_load_error_code">Code %1$s</string>
+    <string name="problem_retry">Retry</string>
+</resources>
