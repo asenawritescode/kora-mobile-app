@@ -189,12 +189,12 @@ class CashMovementViewModelTest {
         val full = TillFixtures.contract()
         val all = TillMenuItem.entries.toSet()
         assertEquals(
-            listOf(TillMenuItem.Cash, TillMenuItem.Refund, TillMenuItem.Held, TillMenuItem.Close),
+            listOf(TillMenuItem.Cash, TillMenuItem.Refund, TillMenuItem.Held, TillMenuItem.Report, TillMenuItem.Close),
             tillMenuItems(full, true, all),
         )
         assertEquals(listOf(TillMenuItem.Cash), tillMenuItems(full, true, setOf(TillMenuItem.Cash)))
         val bare = TillFixtures.contract("return_sale", "close_session", "hold_sale", "delete_held_sale")
-        assertEquals(listOf(TillMenuItem.Cash), tillMenuItems(bare, true, all))
+        assertEquals(listOf(TillMenuItem.Cash, TillMenuItem.Report), tillMenuItems(bare, true, all))
     }
 
     @Test fun theSummaryReadsTheSessionRowAndSkipsWhatItLacks() {

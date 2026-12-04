@@ -57,7 +57,7 @@ private const val STEP_MANIFEST = "manifest"
 private const val STEP_CURRENCY = "currency"
 
 /** What the till route reads before it can draw: the published catalogue, the page contract and the money. */
-private sealed interface TillSetup {
+internal sealed interface TillSetup {
     data object Loading : TillSetup
 
     /** [detail] says what failed: the first contract problem's code, or the step and status/kind of a failed call. */
@@ -108,6 +108,8 @@ private suspend fun loadSetup(
 private data class TillLinks(
     val onBack: () -> Unit,
     val connection: TillConnection?,
+    /** Asks the session gate again, which shows the open-till step once the till is closed. */
+    val onOpenTill: () -> Unit = {},
 )
 
 /**
@@ -182,7 +184,7 @@ private fun ReadyTill(
     Box(modifier.fillMaxSize()) {
         val onNotice: (String) -> Unit = { text -> coroutines.launch { toasts.show(text) } }
         SessionGate(gate, onLeave = links.onBack, onNotice = onNotice) { session ->
-            TillWithSession(container, scope, ready, session, cashierName, toasts, links)
+            TillWithSession(container, scope, ready, session, cashierName, toasts, links.copy(onOpenTill = gate::load))
         }
     }
 }
@@ -237,6 +239,8 @@ private fun TillWithSession(
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var cashOpen by rememberSaveable { mutableStateOf(false) }
     var refundOpen by rememberSaveable { mutableStateOf(false) }
+    var shiftScreen by rememberSaveable { mutableStateOf<ShiftScreen?>(null) }
+    val connection = links.connection ?: state.connection
     val heldModel = heldSalesModel(container, scope, ready, session, viewModel, till)
     val held = heldUi(heldModel)
     val refund = remember(ready) { RefundContract.resolve(ready.catalog, contract) }
@@ -245,6 +249,8 @@ private fun TillWithSession(
             TillMenuItem.Cash,
             TillMenuItem.Held.takeIf { heldModel != null },
             TillMenuItem.Refund.takeIf { refund != null },
+            TillMenuItem.Report,
+            TillMenuItem.Close,
         )
     val menuItems = tillMenuItems(contract, options.isNotEmpty(), handled)
     val openMenu: (() -> Unit)? = if (menuItems.isNotEmpty()) ({ menuOpen = true }) else null
@@ -281,7 +287,11 @@ private fun TillWithSession(
                 },
             )
         }
-    if (refundOpen && refund != null) {
+    val shift = shiftScreen
+    if (shift != null) {
+        val exits = CloseExits(onCancel = { shiftScreen = null }, onOpenTill = links.onOpenTill, onLeave = onBack)
+        ShiftScreenRoute(shift, ShiftContext(container, scope, ready, session, till, cashierName), connection, exits)
+    } else if (refundOpen && refund != null) {
         BackHandler { refundOpen = false }
         RefundRoute(
             container = container,
@@ -294,32 +304,60 @@ private fun TillWithSession(
             connection = links.connection,
         )
     } else if (cashOpen && options.isNotEmpty()) {
-        val connection = links.connection ?: state.connection
         CashPage(container, scope, ready, till, options, connection, toasts) { cashOpen = false }
     } else {
         val shown = links.connection?.let { state.copy(connection = it) } ?: state
         TillScreen(shown, actions, toasts, held = held)
     }
-    if (menuOpen) {
-        val summary = tillMenuSummary(session, cashierName, ready.currency, Clock.systemDefaultZone())
-        val onCash = {
-            menuOpen = false
-            cashOpen = true
-        }
-        val onRefund = {
-            menuOpen = false
-            refundOpen = true
-        }
-        val onHeld = {
-            menuOpen = false
-            viewModel.onCloseSheet()
-            heldModel?.onOpen()
-            Unit
-        }
-        val menuActions =
-            TillMenuActions(onDismiss = { menuOpen = false }, onCash = onCash, onRefund = onRefund, onHeld = onHeld)
-        TillMenu(summary, menuItems, menuActions, held?.state?.count)
-    }
+    val menuActions =
+        TillMenuActions(
+            onDismiss = { menuOpen = false },
+            onCash = {
+                menuOpen = false
+                cashOpen = true
+            },
+            onRefund = {
+                menuOpen = false
+                refundOpen = true
+            },
+            onHeld = {
+                menuOpen = false
+                viewModel.onCloseSheet()
+                heldModel?.onOpen()
+            },
+            onReport = {
+                menuOpen = false
+                shiftScreen = ShiftScreen.Report
+            },
+            onClose = {
+                menuOpen = false
+                shiftScreen = ShiftScreen.Close
+            },
+        )
+    val summary = MenuSummaryInputs(session, cashierName, ready.currency)
+    MenuHost(menuOpen, summary, menuItems, menuActions, held?.state?.count, state.sale.lines.isNotEmpty())
+}
+
+/** What the till menu's shift summary is read from. */
+private class MenuSummaryInputs(
+    val session: JSONObject,
+    val cashierName: String,
+    val currency: Currency,
+)
+
+/** The till menu sheet, drawn only while [open]; "Close till" is blocked while a sale has lines. */
+@Composable
+private fun MenuHost(
+    open: Boolean,
+    inputs: MenuSummaryInputs,
+    items: List<TillMenuItem>,
+    actions: TillMenuActions,
+    heldCount: Int?,
+    closeBlocked: Boolean,
+) {
+    if (!open) return
+    val summary = tillMenuSummary(inputs.session, inputs.cashierName, inputs.currency, Clock.systemDefaultZone())
+    TillMenu(summary, items, actions, heldCount, closeBlocked)
 }
 
 /** The cash in and out step with the till header above it; back or a recorded movement returns to the till. */

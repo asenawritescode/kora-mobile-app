@@ -231,7 +231,7 @@ class CashMovementViewModel(
 }
 
 /** The amount as the operation's schema types it: text, or a number. */
-private fun amountValue(
+internal fun amountValue(
     type: String?,
     text: String,
 ): Any {

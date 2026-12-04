@@ -13,6 +13,8 @@ data class QueryRef(
 data class InputSpec(
     val type: String?,
     val options: List<String>,
+    /** For a list input: the fields of one entry. */
+    val entry: Map<String, InputSpec> = emptyMap(),
 )
 
 /** A published operation the till can run: its reference and the inputs its schema takes. */
@@ -35,8 +37,21 @@ data class OpenSession(
 )
 
 /**
+ * What to do with each held sale at close: the list [field] takes entries of a held sale ([saleField]) and a
+ * choice ([actionField]) between [keep] and [void].
+ */
+data class HeldClose(
+    val field: String,
+    val saleField: String,
+    val actionField: String,
+    val keep: String,
+    val void: String,
+)
+
+/**
  * Closes the till and its shift. [sessionFields] are inputs read from the session row,
- * [difference] maps each difference input to its type.
+ * [difference] maps each difference input to its type, [held] is how held sales are kept or voided (null when
+ * the operation does not take them).
  */
 data class CloseSession(
     val operation: OperationRef,
@@ -45,6 +60,21 @@ data class CloseSession(
     val sessionFields: List<String>,
     val difference: Map<String, String>,
     val differenceReasons: List<String>,
+    val held: HeldClose? = null,
+)
+
+/** The shift report queries. A null one hides its part of the report. */
+data class ShiftQueries(
+    /** The open or closed session's register, cashier and start. */
+    val header: QueryRef? = null,
+    /** The closed session's number and cash check: the Z report itself. */
+    val closed: QueryRef? = null,
+    val sales: QueryRef? = null,
+    val payouts: QueryRef? = null,
+    /** Payments taken, by method. */
+    val methods: QueryRef? = null,
+    /** Payments given back, by method. */
+    val refunds: QueryRef? = null,
 )
 
 enum class Direction { In, Out }
@@ -94,6 +124,7 @@ data class TillContract(
     val lastClose: QueryRef?,
     val closedRows: List<QueryRef>,
     val operations: TillOperations,
+    val shift: ShiftQueries = ShiftQueries(),
 )
 
 /** What a contract part is for, used in problems. */
@@ -116,6 +147,12 @@ enum class ContractRole {
     PayIn,
     PayOut,
     Close,
+    ShiftHeader,
+    ClosedReport,
+    ReportSales,
+    ReportPayouts,
+    PaymentTotals,
+    RefundTotals,
     ;
 
     companion object {
