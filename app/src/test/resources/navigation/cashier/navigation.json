@@ -1,0 +1,4 @@
+{"data":{"modules":[
+ {"module":"sales","label":"Sales","doctypes":[{"name":"Customer","resource_name":"customer","label":"Customers","is_child":false}]}],
+ "views":[{"name":"till","label":"Till","route":"/till","type":"register","module":"tenant.sales"}],
+ "user":{"name":"cash","roles":["Cashier"]},"admin_capabilities":[],"supported_capabilities":[]}}
