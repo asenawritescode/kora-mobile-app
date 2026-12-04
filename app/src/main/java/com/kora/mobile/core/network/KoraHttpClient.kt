@@ -66,11 +66,18 @@ class KoraHttpClient(vault: SessionSecretStore) {
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             val parsed: Any? = raw.takeIf(String::isNotBlank)?.let { runCatching { JSONTokener(it).nextValue() }.getOrNull() }
-            if (status !in 200..299) throw decodeError(status, parsed)
+            if (status !in 200..299) throw decodeError(status, parsed).also { logFailure(method, encodedPath, it) }
             val data = when (parsed) { is JSONObject -> parsed.opt("data") ?: parsed; is JSONArray -> parsed; else -> parsed ?: JSONObject() }
             KoraHttpResponse(status, connection.headerFields.filterKeys { it != null }.mapKeys { it.key!! }, data, scope)
         } catch (error: KoraError) { throw error }
-        catch (error: IOException) { throw KoraError("network_error", "Could not reach ${uri.host}. Check your connection.", retryable = true) }
+        catch (error: IOException) {
+            logFailure(method, encodedPath, error)
+            throw KoraError(
+                "network_error",
+                "Could not reach ${uri.host}. Check your connection.",
+                retryable = true,
+            )
+        }
         finally { connection.disconnect() }
     }
 
@@ -101,4 +108,19 @@ class KoraHttpClient(vault: SessionSecretStore) {
             val address = engineAddress(scope, path, query)
             connectEventStream(scope, address, cookies.header(scope, address.path))
         }
+}
+
+/** One line per failed call: method, path (no query, body, cookies or tokens), then status and Engine error code. */
+private fun logFailure(
+    method: String,
+    path: String,
+    failure: Exception,
+) {
+    val outcome =
+        if (failure is KoraError) {
+            "${failure.status} ${failure.code}"
+        } else {
+            "network ${failure.javaClass.simpleName}"
+        }
+    android.util.Log.w("ZanaHttp", "$method $path -> $outcome")
 }

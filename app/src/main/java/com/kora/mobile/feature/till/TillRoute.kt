@@ -46,12 +46,15 @@ import org.json.JSONObject
 private const val LOCATION_INPUT = "location"
 
 private const val LOG_TAG = "ZanaTill"
+private const val STEP_CATALOG = "catalog"
+private const val STEP_MANIFEST = "manifest"
+private const val STEP_CURRENCY = "currency"
 
 /** What the till route reads before it can draw: the published catalogue, the page contract and the money. */
 private sealed interface TillSetup {
     data object Loading : TillSetup
 
-    /** [detail] is the first contract problem's code, null when the Engine could not be reached. */
+    /** [detail] says what failed: the first contract problem's code, or the step and status/kind of a failed call. */
     data class Failed(
         val detail: String?,
     ) : TillSetup
@@ -67,13 +70,16 @@ private suspend fun loadSetup(
     container: AppContainer,
     scope: Scope,
     route: String,
-): TillSetup =
-    try {
+): TillSetup {
+    var step = STEP_CATALOG
+    return try {
         val catalog = container.workspace.publishedCatalog(scope)
+        step = STEP_MANIFEST
         val manifest = container.workspace.pageManifest(scope, route)
         when (val resolved = TillContractResolver.resolve(manifest, catalog)) {
             is TillContractResult.Resolved -> {
                 resolved.skipped.forEach { Log.w(LOG_TAG, "hidden: $it") }
+                step = STEP_CURRENCY
                 TillSetup.Ready(catalog, resolved.contract, container.currencySource.formatting(scope))
             }
             is TillContractResult.Unresolved -> {
@@ -81,9 +87,14 @@ private suspend fun loadSetup(
                 TillSetup.Failed(resolved.problems.firstOrNull()?.code)
             }
         }
-    } catch (_: KoraError) {
-        TillSetup.Failed(null)
+    } catch (error: KoraError) {
+        Log.w(LOG_TAG, "$step failed: ${error.code}")
+        TillSetup.Failed("$step ${error.status ?: error.code}")
+    } catch (error: IllegalArgumentException) {
+        Log.w(LOG_TAG, "$step answer not understood: ${error.message}")
+        TillSetup.Failed("$step invalid")
     }
+}
 
 /** How the till leaves ([onBack]) and, when the frame knows it, the [connection] its header chip shows. */
 private data class TillLinks(
