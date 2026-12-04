@@ -39,8 +39,13 @@ private class Call(
     val encodedPath: String,
     val queryString: String,
     val body: JSONObject?,
-    /** Extra request headers: the idempotency key and any authorization. */
+    val options: CallOptions,
+)
+
+/** Extra request headers (the idempotency key, any authorization) and a read timeout other than the usual one. */
+private class CallOptions(
     val headers: Map<String, String>,
+    val readTimeoutMs: Int?,
 )
 
 class KoraHttpClient(vault: SessionSecretStore) {
@@ -49,7 +54,7 @@ class KoraHttpClient(vault: SessionSecretStore) {
     private val inFlight = HashMap<String, Deferred<RawResponse>>()
 
     suspend fun get(scope: Scope, path: String, query: Map<String, String> = emptyMap()): Any = request(scope, "GET", path, null, query)
-    suspend fun post(scope: Scope, path: String, body: JSONObject? = null, idempotencyKey: String? = null, authorization: String? = null): Any = request(scope, "POST", path, body, idempotencyKey = idempotencyKey, authorization = authorization)
+    suspend fun post(scope: Scope, path: String, body: JSONObject? = null, idempotencyKey: String? = null, authorization: String? = null, readTimeoutMs: Int? = null): Any = request(scope, "POST", path, body, idempotencyKey = idempotencyKey, authorization = authorization, readTimeoutMs = readTimeoutMs)
     suspend fun put(scope: Scope, path: String, body: JSONObject? = null, idempotencyKey: String? = null): Any = request(scope, "PUT", path, body, idempotencyKey = idempotencyKey)
     suspend fun delete(scope: Scope, path: String): Any = request(scope, "DELETE", path)
     suspend fun getResponse(scope: Scope, path: String, query: Map<String, String> = emptyMap()): KoraHttpResponse = requestResponse(scope, "GET", path, null, query)
@@ -57,7 +62,7 @@ class KoraHttpClient(vault: SessionSecretStore) {
     fun clearSession(scope: Scope) = cookies.clear(scope)
     fun bindAnonymousSession(from: Scope, to: Scope) = cookies.bindAnonymousSession(from, to)
 
-    private suspend fun request(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map<String, String> = emptyMap(), idempotencyKey: String? = null, authorization: String? = null): Any = requestResponse(scope, method, path, body, query, idempotencyKey, authorization).body
+    private suspend fun request(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map<String, String> = emptyMap(), idempotencyKey: String? = null, authorization: String? = null, readTimeoutMs: Int? = null): Any = requestResponse(scope, method, path, body, query, idempotencyKey, authorization, readTimeoutMs).body
 
     private suspend fun requestResponse(
         scope: Scope,
@@ -67,6 +72,7 @@ class KoraHttpClient(vault: SessionSecretStore) {
         query: Map<String, String> = emptyMap(),
         idempotencyKey: String? = null,
         authorization: String? = null,
+        readTimeoutMs: Int? = null,
     ): KoraHttpResponse {
         val started = System.nanoTime()
         val encodedPath = encodedPath(scope, path)
@@ -79,7 +85,7 @@ class KoraHttpClient(vault: SessionSecretStore) {
                 authorization?.let { put("Authorization", it) }
                 idempotencyKey?.takeIf(String::isNotBlank)?.let { put("Idempotency-Key", it) }
             }
-        val call = Call(scope, method, encodedPath, queryString, body, headers)
+        val call = Call(scope, method, encodedPath, queryString, body, CallOptions(headers, readTimeoutMs))
         val raw =
             try {
                 // Two identical reads in flight at once (a page asking twice) share one request; writes never do.
@@ -156,10 +162,10 @@ class KoraHttpClient(vault: SessionSecretStore) {
             (address.openConnection() as HttpURLConnection).apply {
                 requestMethod = call.method
                 connectTimeout = 15000
-                readTimeout = 25000
+                readTimeout = call.options.readTimeoutMs ?: 25000
                 setRequestProperty("Accept", "application/json")
                 requestScopeHeaders(call.scope).forEach { (name, value) -> setRequestProperty(name, value) }
-                call.headers.forEach { (name, value) -> setRequestProperty(name, value) }
+                call.options.headers.forEach { (name, value) -> setRequestProperty(name, value) }
                 cookies.header(call.scope, call.encodedPath)?.let { setRequestProperty("Cookie", it) }
                 if (writes) {
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")

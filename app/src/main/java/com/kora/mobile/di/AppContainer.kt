@@ -14,6 +14,7 @@ import com.kora.mobile.data.AttentionRepository
 import com.kora.mobile.data.CloudAuthClient
 import com.kora.mobile.data.ConnectivityRepository
 import com.kora.mobile.data.CurrencyRepository
+import com.kora.mobile.data.EngineAskZanaSource
 import com.kora.mobile.data.EngineFrameSources
 import com.kora.mobile.data.NavigationRepository
 import com.kora.mobile.data.NotificationsRepository
@@ -58,6 +59,7 @@ class AppContainer(
     val records = EngineRecordRepository(http, workspace)
     val userDirectory = UserDirectory(KoraHttpTransport(http))
     val uploads = EngineUploadRepository(http)
+    val askZana = EngineAskZanaSource(http)
 
     /** Counts the records saved by the forms; an open list reloads when it changes. */
     val recordSaves = MutableStateFlow(0)

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask_zana_open">Ask Zana</string>
+    <string name="ask_zana_title">Ask Zana</string>
+    <string name="ask_zana_subtitle">Ask a question or give a task</string>
+    <string name="ask_zana_close">Close Ask Zana</string>
+    <string name="ask_zana_message_label">Your message</string>
+    <string name="ask_zana_message_placeholder">Ask Zana to find, draft or do something</string>
+    <string name="ask_zana_send">Ask</string>
+    <string name="ask_zana_sending">Sending</string>
+    <string name="ask_zana_working">Zana is working on it</string>
+    <string name="ask_zana_loading">Loading this conversation</string>
+    <string name="ask_zana_retry">Try again</string>
+    <string name="ask_zana_empty">Nothing here yet. Ask about this page or give Zana a task.</string>
+    <string name="ask_zana_load_failed">Could not load the conversation.</string>
+    <string name="ask_zana_you">You said</string>
+    <string name="ask_zana_zana">Zana said</string>
+    <string name="ask_zana_approval_title">Waiting for your approval</string>
+    <string name="ask_zana_approval_text">%1$s. Nothing changes until you approve.</string>
+    <string name="ask_zana_approval_expires">%1$s. Nothing changes until you approve. Expires %2$s.</string>
+    <string name="ask_zana_approve">Approve</string>
+    <string name="ask_zana_approving">Approving</string>
+    <string name="ask_zana_cancel">Cancel</string>
+    <string name="ask_zana_approval_failed">Could not approve.</string>
+    <string name="ask_zana_problem_offline">You are offline.</string>
+    <string name="ask_zana_problem_off">Zana is switched off.</string>
+    <string name="ask_zana_problem_budget">Zana\'s allowance is used up.</string>
+    <string name="ask_zana_problem_provider">Zana could not answer.</string>
+    <string name="ask_zana_problem_kept">Your message is kept. Send it again when you are ready.</string>
+</resources>

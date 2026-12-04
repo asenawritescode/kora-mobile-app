@@ -8,7 +8,7 @@
     <ID>ComplexCondition:WorkspaceRepositoryPublishedContractsTest.kt$WorkspaceRepositoryPublishedContractsTest$path == "/api/v2/modules/catalog" || path == queryPath || path == projectionPath || path.endsWith("/execute") || path == "/api/v2/module-executions/lookup"</ID>
     <ID>CyclomaticComplexMethod:EngineContractDecoder.kt$EngineContractDecoder$private fun validateNode(node: JSONObject, value: Any?, path: String): List&lt;Violation&gt;</ID>
     <ID>CyclomaticComplexMethod:FormPayloadSerializer.kt$FormPayloadSerializer$fun serialize(fields: List&lt;FieldSchema&gt;, values: Map&lt;String, Any?&gt;, childSchemas: Map&lt;String, List&lt;FieldSchema&gt;&gt; = emptyMap(), draft: Boolean = false, isNew: Boolean = false): JSONObject</ID>
-    <ID>CyclomaticComplexMethod:KoraHttpClient.kt$KoraHttpClient$private suspend fun requestResponse(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map&lt;String, String&gt; = emptyMap(), idempotencyKey: String? = null, authorization: String? = null): KoraHttpResponse</ID>
+    <ID>CyclomaticComplexMethod:KoraHttpClient.kt$KoraHttpClient$private suspend fun requestResponse(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map&lt;String, String&gt; = emptyMap(), idempotencyKey: String? = null, authorization: String? = null, readTimeoutMs: Int? = null): KoraHttpResponse</ID>
     <ID>CyclomaticComplexMethod:OfflineRecordRepository.kt$OfflineRecordRepository$private fun validateSnapshotIdentity(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, source: JSONObject, page: JSONObject, expectedHash: String?, expectedSubject: String?, expectedSnapshot: String?, expectedReplayPosition: String? = null)</ID>
     <ID>CyclomaticComplexMethod:OfflineRecordRepository.kt$OfflineRecordRepository$suspend fun pull(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, input: Any, checkpoint: JSONObject, limit: Int = 100): JSONObject</ID>
     <ID>CyclomaticComplexMethod:OfflineRecordRepository.kt$OfflineRecordRepository$suspend fun sync(scope: Scope, catalog: EngineApplicationCatalog): SyncResult</ID>
@@ -130,11 +130,11 @@
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$KoraHttpResponse(status, connection.headerFields.filterKeys { it != null }.mapKeys { it.key!! }, data, scope)</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$if (method !in setOf("GET", "HEAD")) connection.outputStream.use { it.write((body?.toString() ?: "{}").toByteArray(Charsets.UTF_8)) }</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$private suspend</ID>
-    <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$private suspend fun request(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map&lt;String, String&gt; = emptyMap(), idempotencyKey: String? = null, authorization: String? = null): Any</ID>
+    <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$private suspend fun request(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map&lt;String, String&gt; = emptyMap(), idempotencyKey: String? = null, authorization: String? = null, readTimeoutMs: Int? = null): Any</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$return KoraError(code, message, status, obj?.optString("field")?.takeIf(String::isNotBlank), status &gt;= 500 || status == 429)</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$suspend fun get(scope: Scope, path: String, query: Map&lt;String, String&gt; = emptyMap()): Any</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$suspend fun getResponse(scope: Scope, path: String, query: Map&lt;String, String&gt; = emptyMap()): KoraHttpResponse</ID>
-    <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$suspend fun post(scope: Scope, path: String, body: JSONObject? = null, idempotencyKey: String? = null, authorization: String? = null): Any</ID>
+    <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$suspend fun post(scope: Scope, path: String, body: JSONObject? = null, idempotencyKey: String? = null, authorization: String? = null, readTimeoutMs: Int? = null): Any</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$suspend fun postResponse(scope: Scope, path: String, body: JSONObject? = null, idempotencyKey: String? = null): KoraHttpResponse</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$suspend fun put(scope: Scope, path: String, body: JSONObject? = null, idempotencyKey: String? = null): Any</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$val</ID>
