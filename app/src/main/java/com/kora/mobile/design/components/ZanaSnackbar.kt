@@ -107,20 +107,20 @@ fun ZanaSnackbar(
                         Box(
                             modifier =
                                 Modifier
-                                    .height(ZanaSpace.xxl)
+                                    .height(ZanaSize.toastAction)
                                     .background(colors.paper35, RoundedCornerShape(ZanaRadius.sm))
-                                    .padding(horizontal = ZanaSpace.m),
+                                    .padding(horizontal = ZanaSpace.compact),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(text = it, style = ZanaTheme.type.smallStrong, color = colors.paper)
+                            Text(text = it, style = ZanaTheme.type.smallBold, color = colors.paper)
                         }
                     }
                 }
             },
-        shape = RoundedCornerShape(ZanaRadius.lg),
+        shape = RoundedCornerShape(ZanaRadius.snug),
         containerColor = colors.ink,
         contentColor = colors.paper,
     ) {
-        Text(text = data.visuals.message, style = ZanaTheme.type.body)
+        Text(text = data.visuals.message, style = ZanaTheme.type.compact)
     }
 }

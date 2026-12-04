@@ -47,7 +47,7 @@ fun ZanaDialog(
         titleContentColor = colors.ink,
         textContentColor = colors.ink2,
         tonalElevation = 0.dp,
-        title = { Text(title, style = ZanaTheme.type.heading) },
+        title = { Text(title, style = ZanaTheme.type.dialogTitle) },
         text = {
             DialogScrim()
             Text(text, style = ZanaTheme.type.body)

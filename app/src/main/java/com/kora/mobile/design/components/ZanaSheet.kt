@@ -16,8 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -148,25 +146,12 @@ private fun SheetHeader(
 
 @Composable
 private fun SheetAction(action: ZanaSheetAction) {
-    val colors = ZanaTheme.colors
-    Button(
+    ZanaButton(
+        label = action.label,
         onClick = action.onClick,
+        modifier = Modifier.padding(horizontal = ZanaSpace.l, vertical = ZanaSpace.s),
+        fullWidth = true,
         enabled = action.enabled,
-        shape = RoundedCornerShape(ZanaRadius.md),
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = colors.action,
-                contentColor = colors.paper,
-                disabledContainerColor = colors.actionBusy,
-                disabledContentColor = colors.paper,
-            ),
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = ZanaSpace.l, vertical = ZanaSpace.s)
-                .height(ZanaSize.mainAction)
-                .zanaKeyFocus(),
-    ) {
-        Text(action.label, style = ZanaTheme.type.button)
-    }
+        pill = true,
+    )
 }

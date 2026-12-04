@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import com.kora.mobile.design.theme.ZanaRadius
+import com.kora.mobile.design.theme.ZanaSize
 import com.kora.mobile.design.theme.ZanaSpace
 import com.kora.mobile.design.theme.ZanaTheme
 
@@ -66,18 +67,18 @@ fun ZanaAlert(
         contentColor = ink,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = ZanaSpace.l, vertical = ZanaSpace.m),
+            modifier = Modifier.padding(horizontal = ZanaSpace.comfy, vertical = ZanaSpace.compact),
             horizontalArrangement = Arrangement.spacedBy(ZanaSpace.m),
         ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ZanaSpace.l))
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ZanaSize.iconBanner))
             Column(verticalArrangement = Arrangement.spacedBy(ZanaSpace.s)) {
                 Text(
                     text =
                         buildAnnotatedString {
-                            withStyle(type.bodyStrong.toSpanStyle()) { append(title) }
+                            withStyle(type.compactStrong.toSpanStyle()) { append(title) }
                             if (message.isNotEmpty()) append(" $message")
                         },
-                    style = type.body,
+                    style = type.compact,
                     color = ink,
                 )
                 action?.invoke()

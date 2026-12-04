@@ -152,6 +152,12 @@ object ZanaSpace {
     val l: Dp = 16.dp
     val xl: Dp = 24.dp
     val xxl: Dp = 32.dp
+
+    /** Board padding of banners and toasts (10 px vertical, 8 px around the undo pill). */
+    val compact: Dp = 10.dp
+
+    /** Board padding of banners and toasts (14 px horizontal). */
+    val comfy: Dp = 14.dp
 }
 
 /** Corner radii in dp. `pill` is a radius larger than any control, so it reads as a full capsule. */
@@ -161,6 +167,9 @@ object ZanaRadius {
     val md: Dp = 8.dp
     val lg: Dp = 12.dp
     val xl: Dp = 16.dp
+
+    /** Toast corner (board: 10 px). */
+    val snug: Dp = 10.dp
     val sheet: Dp = 28.dp
     val pill: Dp = 999.dp
 }
@@ -176,6 +185,15 @@ object ZanaSize {
 
     /** Status badge height (board: 22 px). */
     val badge: Dp = 22.dp
+
+    /** Icon of an inline alert or banner (board: 18 px). */
+    val iconBanner: Dp = 18.dp
+
+    /** Leading icon of a button (board: 20 px). */
+    val iconButton: Dp = 20.dp
+
+    /** Undo pill inside a toast (board: 30 px high). */
+    val toastAction: Dp = 30.dp
 
     /** Avatar diameters (board: 24, 32, 40 and 56 px). */
     val avatarSmall: Dp = 24.dp
