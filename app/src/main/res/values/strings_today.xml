@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Today page. Section titles are Studio's. -->
+    <string name="today_title">Today</string>
+    <string name="today_welcome">Welcome</string>
+    <string name="today_welcome_name">Welcome, %1$s</string>
+    <string name="today_attention_title">Needs your attention</string>
+    <string name="today_attention_count_more">%1$d+</string>
+    <string name="today_attention_loading">Loading your requests</string>
+    <string name="today_attention_failed_title">We could not load your requests.</string>
+    <string name="today_attention_failed_text">Check your connection and try again.</string>
+    <string name="today_caught_up_title">You’re all caught up</string>
+    <string name="today_caught_up_text">Nothing is waiting for you right now.</string>
+    <string name="today_quick_actions_title">Quick actions</string>
+    <string name="today_apps_title">Apps</string>
+    <string name="today_pages_loading">Loading your pages</string>
+    <string name="today_pages_failed_title">We could not load your pages.</string>
+    <string name="today_pages_failed_text">Check your connection and try again.</string>
+    <string name="today_retry">Retry</string>
+    <string name="today_check_again">Check again</string>
+    <string name="today_empty_title">Nothing here yet</string>
+    <string name="today_empty_text">No pages are set up for you yet. Ask the person who runs this workspace.</string>
+</resources>
