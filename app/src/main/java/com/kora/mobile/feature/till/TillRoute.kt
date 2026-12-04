@@ -21,7 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kora.mobile.R
 import com.kora.mobile.core.contracts.EngineApplicationCatalog
 import com.kora.mobile.data.OperationNumberReserver
@@ -210,28 +213,30 @@ private fun TillWithSession(
         viewModel(
             key = "till|${scope.key}|$till",
             factory =
-                factoryOf {
-                    val inputs = SaleInputs(ready.catalog, contract.operations.recordSale, contract.saleContext)
-                    val desk = RepositoryTillDesk(container.till, scope, ready.catalog, contract, session, inputs)
-                    val reserver =
-                        contract.operations.reserveNumbers?.let {
-                            OperationNumberReserver.of(container.till, scope, ready.catalog, it)
-                        }
-                    val numbers = StoreSaleNumbers(container.saleNumbers, scope, till, reserver)
-                    val location = contract.saleContext[LOCATION_INPUT]
-                    val parts =
-                        TillParts(
-                            currency = ready.currency,
-                            session = session,
-                            inputs = inputs,
-                            recordSale = contract.operations.recordSale,
-                            holdSale = contract.operations.holdSale,
-                            bindings = contract.finderBindings,
-                            locationField = location,
-                            cashier = cashierName,
-                            swapName = swapName,
-                        )
-                    TillViewModel(desk, numbers, parts)
+                viewModelFactory {
+                    initializer {
+                        val inputs = SaleInputs(ready.catalog, contract.operations.recordSale, contract.saleContext)
+                        val desk = RepositoryTillDesk(container.till, scope, ready.catalog, contract, session, inputs)
+                        val reserver =
+                            contract.operations.reserveNumbers?.let {
+                                OperationNumberReserver.of(container.till, scope, ready.catalog, it)
+                            }
+                        val numbers = StoreSaleNumbers(container.saleNumbers, scope, till, reserver)
+                        val location = contract.saleContext[LOCATION_INPUT]
+                        val parts =
+                            TillParts(
+                                currency = ready.currency,
+                                session = session,
+                                inputs = inputs,
+                                recordSale = contract.operations.recordSale,
+                                holdSale = contract.operations.holdSale,
+                                bindings = contract.finderBindings,
+                                locationField = location,
+                                cashier = cashierName,
+                                swapName = swapName,
+                            )
+                        TillViewModel(desk, numbers, parts, saved = createSavedStateHandle())
+                    }
                 },
         )
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -263,10 +268,8 @@ private fun TillWithSession(
                 finder =
                     FinderActions(
                         onQueryChange = viewModel::onQueryChange,
-                        onTabChange = viewModel::onTabChange,
+                        onFilterChange = viewModel::onFilterChange,
                         onAdd = viewModel::onAdd,
-                        onOpenCategory = viewModel::onOpenCategory,
-                        onAllCategories = viewModel::onAllCategories,
                         onShowMore = viewModel::onShowMore,
                         onToggleInStock = viewModel::onToggleInStock,
                         onUseSuggestion = viewModel::onUseSuggestion,

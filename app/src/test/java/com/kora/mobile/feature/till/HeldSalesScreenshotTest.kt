@@ -54,7 +54,7 @@ class HeldSalesScreenshotTest {
         TillUiState(
             currency = TestCurrency,
             loading = false,
-            finder = FinderState(TestCurrency, favourites = Favourites, scanAvailable = false),
+            finder = FinderState(TestCurrency, shelf = Favourites, favourites = Favourites, scanAvailable = false),
             sale = lines.copy(currency = TestCurrency),
         )
 

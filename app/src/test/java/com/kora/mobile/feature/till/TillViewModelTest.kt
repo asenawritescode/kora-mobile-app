@@ -120,7 +120,7 @@ class TillViewModelTest {
     private val TillViewModel.sale get() = state.value.sale
     private val TillViewModel.results get() = state.value.finder.results
 
-    private fun TillViewModel.card(key: String) = ui.finder.favourites.first { it.key == key }
+    private fun TillViewModel.card(key: String) = ui.finder.shelf.first { it.key == key }
 
     private fun TillViewModel.add(
         key: String,

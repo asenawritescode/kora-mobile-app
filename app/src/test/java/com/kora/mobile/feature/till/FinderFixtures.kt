@@ -69,6 +69,7 @@ internal val FlourResults =
 internal fun baseState() =
     FinderState(
         currency = TestCurrency,
+        shelf = Favourites + DairyItems,
         favourites = Favourites,
         recent = Recent,
         categories = Categories,
