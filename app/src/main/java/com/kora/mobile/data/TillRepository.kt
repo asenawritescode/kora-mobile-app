@@ -116,6 +116,7 @@ fun newIntentKey(): String = UUID.randomUUID().toString()
  * Reads the published till queries (paged by cursor) and keeps the last full answer of each in `offline_facts`, so
  * the till opens offline. Writes go through [OfflineRecordRepository.enqueue] under the caller's intent key.
  */
+@Suppress("TooManyFunctions")
 class TillRepository(
     private val http: KoraHttpClient,
     private val decoder: EngineContractDecoder,
@@ -243,6 +244,18 @@ class TillRepository(
         }
     }
 
+    /**
+     * The Engine's refusal of the saved write under [key], once a sync has shown it: its own text (empty when it gave
+     * none), or null while the write is waiting, applied or unknown.
+     */
+    suspend fun refusal(
+        scope: Scope,
+        key: String,
+    ): String? {
+        val intent = offline.observeIntents(scope).first().firstOrNull { it.idempotencyKey == key } ?: return null
+        return if (intent.status in REFUSED_STATUSES) intent.lastError.orEmpty() else null
+    }
+
     /** Sends the saved writes; failures stay on the writes and show in [queueState]. */
     suspend fun sync(
         scope: Scope,
@@ -318,6 +331,7 @@ private fun digest(value: String): String =
         "%02x".format(it.toInt() and BYTE_MASK)
     }
 
+private val REFUSED_STATUSES = setOf("rejected", "conflict", "blocked")
 private const val NETWORK_ERROR = "network_error"
 private const val MAX_PAGES = 200
 private const val DIGEST_BYTES = 8

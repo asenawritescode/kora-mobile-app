@@ -11,6 +11,7 @@ import com.kora.mobile.domain.Money
 import com.kora.mobile.domain.till.Cart
 import com.kora.mobile.domain.till.CashBalance
 import com.kora.mobile.domain.till.DraftLine
+import com.kora.mobile.domain.till.HeldStamp
 import com.kora.mobile.domain.till.OperationRef
 import com.kora.mobile.domain.till.QuantityQuery
 import com.kora.mobile.domain.till.SaleDraft
@@ -24,6 +25,8 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** The parts of the contract the till needs besides the desk: what to send and how to read rows. */
 @Suppress("LongParameterList")
@@ -36,6 +39,10 @@ class TillParts(
     val bindings: Map<String, String>,
     /** The session row field that names the location, for stock counts; null when the page maps none. */
     val locationField: String?,
+    /** The signed-in cashier's name, recorded on a held sale; null leaves it to the Engine. */
+    val cashier: String? = null,
+    /** The name given to the open sale when a recall holds it, with `%s` for the time. */
+    val swapName: String = "Swapped at %s",
 )
 
 /**
@@ -49,7 +56,9 @@ class TillViewModel(
     private val numbers: SaleNumbers,
     private val parts: TillParts,
     private val clock: Clock = Clock.systemUTC(),
-) : ViewModel() {
+    private val zone: ZoneId = ZoneId.systemDefault(),
+) : ViewModel(),
+    SaleRecall {
     private val currency = parts.currency
     private val rows = ItemRows(parts.bindings, parts.inputs.keyField, currency)
     private var items: List<CatalogItem> = emptyList()
@@ -190,11 +199,26 @@ class TillViewModel(
         viewModelScope.launch {
             when (val result = desk.save(SaleWrite.Sale, input, key)) {
                 is SaveResult.Saved -> paid(sale, current.sale.total, balance.amount, result.sent)
-                SaveResult.Rejected -> mutable.update { it.copy(busy = false, problem = SaleProblem.NotAccepted) }
-                SaveResult.Failed -> mutable.update { it.copy(busy = false, problem = SaleProblem.CannotSave) }
+                else -> unsaved(result)
             }
         }
     }
+
+    /** Keeps the sale and says why it was not saved: the Engine's own refusal, or a problem the cashier can retry. */
+    private fun unsaved(result: SaveResult) =
+        mutable.update {
+            when (result) {
+                is SaveResult.Refused ->
+                    if (result.message.isBlank()) {
+                        it.copy(busy = false, problem = SaleProblem.NotAccepted)
+                    } else {
+                        it.copy(busy = false, message = TillMessage.Refused(result.message))
+                    }
+                SaveResult.NeedsConnection -> it.copy(busy = false, problem = SaleProblem.NeedsConnection)
+                SaveResult.Rejected -> it.copy(busy = false, problem = SaleProblem.NotAccepted)
+                else -> it.copy(busy = false, problem = SaleProblem.CannotSave)
+            }
+        }
 
     private suspend fun paid(
         sale: String,
@@ -221,13 +245,11 @@ class TillViewModel(
     /** Puts the open sale on hold: saved under its own key, then the till is free for the next sale. */
     fun onHold() {
         val current = state.value
-        val operation = parts.holdSale ?: return
-        val sale = (number as? SaleNumber.Assigned)?.sale ?: return
+        if (parts.holdSale == null || number !is SaleNumber.Assigned) return
         if (current.busy || !current.sale.canHold) return
-        val input = parts.inputs.hold(operation, draft(sale), parts.session, Instant.now(clock).toString())
         mutable.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            when (val result = desk.save(SaleWrite.Hold, input, newIntentKey())) {
+            when (val result = holdOpenSale(name = null)) {
                 is SaveResult.Saved -> {
                     cart = Cart()
                     endSale()
@@ -243,10 +265,66 @@ class TillViewModel(
                         )
                     }
                 }
-                SaveResult.Rejected -> mutable.update { it.copy(busy = false, problem = SaleProblem.NotAccepted) }
-                SaveResult.Failed -> mutable.update { it.copy(busy = false, problem = SaleProblem.CannotSave) }
+                else -> unsaved(result)
             }
         }
+    }
+
+    /** Saves the open sale as a held sale under its own number; [name] is what it is called, or null for its time. */
+    private suspend fun holdOpenSale(name: String?): SaveResult {
+        val operation = parts.holdSale ?: return SaveResult.Rejected
+        val sale = (number as? SaleNumber.Assigned)?.sale ?: return SaveResult.Rejected
+        val stamp = HeldStamp(Instant.now(clock).toString(), name, parts.cashier)
+        val input = parts.inputs.hold(operation, draft(sale), parts.session, stamp)
+        return desk.save(SaleWrite.Hold, input, newIntentKey())
+    }
+
+    override fun openSale(): String? = (number as? SaleNumber.Assigned)?.sale
+
+    override fun itemName(key: String): String? = items.firstOrNull { it.key == key }?.name
+
+    override suspend fun recall(
+        sale: HeldSale,
+        lines: List<HeldLine>,
+    ): RecallResult {
+        val resolved = lines.map { it to items.firstOrNull { item -> item.key == it.itemKey } }
+        val missing = resolved.filter { it.second == null }.map { it.first.itemKey }
+        if (missing.isNotEmpty()) return RecallResult.ItemsGone(missing)
+        val swapped = if (cart.lines.isEmpty()) null else openSale()
+        if (swapped != null) holdBeforeRecall()?.let { return it }
+        cart =
+            resolved.fold(Cart()) { next, (line, item) ->
+                if (item == null) next else next.add(item.key, item.price, line.quantity)
+            }
+        number = SaleNumber.Assigned(sale.sale)
+        saleKey = null
+        val short =
+            resolved.mapNotNull { (line, item) ->
+                item?.takeIf { (stock[it.key] ?: line.quantity) < line.quantity }
+            }
+        mutable.update {
+            refresh(it.copy(step = SaleStep.Items, cashGiven = "", paid = null, problem = null))
+        }
+        return RecallResult.Recalled(swapped, short.map { it.name })
+    }
+
+    /** Holds the open sale so a recall loses nothing; null when it is held, else why the recall cannot go on. */
+    private suspend fun holdBeforeRecall(): RecallResult? {
+        val time = SWAP_TIME.format(Instant.now(clock).atZone(zone))
+        return when (val held = holdOpenSale(name = parts.swapName.format(time))) {
+            is SaveResult.Saved -> {
+                endSaleCart()
+                null
+            }
+            is SaveResult.Refused -> RecallResult.Refused(held.message)
+            SaveResult.NeedsConnection -> RecallResult.NeedsConnection
+            else -> RecallResult.NotSaved
+        }
+    }
+
+    private suspend fun endSaleCart() {
+        cart = Cart()
+        endSale()
     }
 
     fun onNewSale() {
@@ -326,6 +404,7 @@ class TillViewModel(
         const val SHOWN_STEP = 20
         const val RECENT_LIMIT = 12
         const val FAVOURITE_FALLBACK = 30
+        val SWAP_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 }
 

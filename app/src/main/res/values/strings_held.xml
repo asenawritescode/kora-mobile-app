@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="held_title">Held sales</string>
+    <string name="held_back">Back to the sale</string>
+    <string name="held_subline">%1$d of %2$d on this till · saved on this device first, so it works offline</string>
+    <string name="held_swap_banner">Your current sale (%1$s) will be held when you recall another.</string>
+    <string name="held_empty">No held sales on this till. Hold a sale from the sale header or the ⋯ menu to serve the next customer.</string>
+    <string name="held_loading">Reading held sales…</string>
+    <string name="held_meta_with_cashier">%1$s · held at %2$s by %3$s</string>
+    <string name="held_meta">%1$s · held at %2$s</string>
+    <string name="held_recall">Recall</string>
+    <string name="held_recall_description">Recall %1$s</string>
+    <string name="held_delete">Delete</string>
+    <string name="held_delete_description">Delete %1$s</string>
+    <string name="held_swap_name">Swapped at %1$s</string>
+    <string name="held_button">Held (%1$d)</string>
+    <plurals name="held_button_description">
+        <item quantity="one">%d held sale</item>
+        <item quantity="other">%d held sales</item>
+    </plurals>
+    <string name="held_menu">Held sales (%1$d)</string>
+    <string name="held_toast_recalled">Recalled %1$s.</string>
+    <string name="held_toast_swapped"> Your current sale %1$s is held.</string>
+    <string name="held_toast_stock"> Check stock: %1$s.</string>
+    <string name="held_toast_deleted">Deleted held sale %1$s. It\'s recorded as voided.</string>
+    <string name="held_problem_title">Held sales not changed</string>
+    <string name="held_problem_cannot_load">Could not read this held sale. Try again.</string>
+    <string name="held_problem_cannot_save">Nothing was changed. Try again.</string>
+    <string name="held_problem_needs_connection">This needs a connection. Try again when you are online.</string>
+    <string name="held_problem_refused">The till refused this. Nothing was changed.</string>
+    <string name="held_problem_items_gone">These items are no longer sold: %1$s. Delete this held sale or ask the owner.</string>
+    <string name="till_problem_needs_connection">This needs a connection. Try again when you are online.</string>
+</resources>

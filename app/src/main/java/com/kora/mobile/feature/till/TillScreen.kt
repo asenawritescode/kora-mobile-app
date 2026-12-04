@@ -1,5 +1,6 @@
 package com.kora.mobile.feature.till
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,12 +48,16 @@ fun TillScreen(
     actions: TillActions,
     snackbar: ZanaSnackbarState,
     modifier: Modifier = Modifier,
+    held: HeldSalesUi? = null,
 ) {
     val colors = ZanaTheme.colors
+    val listOpen = held?.state?.open == true
     Column(modifier.fillMaxSize().background(colors.paper)) {
         TillHeader(connection = state.connection, onBack = actions.onBack, onMenu = actions.onMenu)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
+                held != null && listOpen ->
+                    HeldSales(held.state, state.sale.total.takeIf { state.sale.itemCount > 0 }, held.actions)
                 state.loadFailed -> LoadErrorPage(stringResource(R.string.till_items_check_code), actions.onRetry)
                 state.loading ->
                     Text(
@@ -65,20 +70,43 @@ fun TillScreen(
             }
             ZanaSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
-        Box(Modifier.background(colors.paper).navigationBarsPadding()) {
-            SaleBar(state.sale.itemCount, state.sale.total, state.currency, actions.onReview)
+        if (!listOpen) {
+            Box(Modifier.background(colors.paper).navigationBarsPadding()) {
+                SaleBar(state.sale.itemCount, state.sale.total, state.currency, actions.onReview)
+            }
         }
     }
-    val held = stringResource(R.string.till_message_held)
-    LaunchedEffect(state.message) {
-        if (state.message == TillMessage.Held) {
-            actions.onMessageShown()
-            snackbar.show(held)
-        }
+    TillToast(state, actions, snackbar)
+    if (held != null) {
+        HeldToast(held.state, snackbar, held.actions.onMessageShown)
+        BackHandler(enabled = listOpen, onBack = held.actions.onClose)
     }
     if (state.step != SaleStep.Items) {
+        val shown = state.copy(sale = state.sale.copy(heldCount = held?.state?.count))
         val sheet = sheetActions(actions, state.step)
-        SaleSheet(state.sale, sheet) { padding -> TillSheetPanel(state, actions, padding) }
+        SaleSheet(shown.sale, sheet) { padding -> TillSheetPanel(shown, actions, padding) }
+    }
+}
+
+/** Shows the till's one-time notice as a toast, then clears it. */
+@Composable
+private fun TillToast(
+    state: TillUiState,
+    actions: TillActions,
+    snackbar: ZanaSnackbarState,
+) {
+    val held = stringResource(R.string.till_message_held)
+    val text =
+        when (val message = state.message) {
+            TillMessage.Held -> held
+            is TillMessage.Refused -> message.text
+            null -> null
+        }
+    LaunchedEffect(state.message) {
+        if (text != null) {
+            actions.onMessageShown()
+            snackbar.show(text)
+        }
     }
 }
 
@@ -91,6 +119,7 @@ private fun sheetActions(
     onSetQuantity = actions.onSetQuantity,
     onRemove = actions.onRemove,
     onTakePayment = actions.onTakePayment,
+    onOpenHeld = actions.onOpenHeld,
 )
 
 /** The sheet's paper panel for the step: the lines, the cash payment, or the paid sale. */
@@ -129,6 +158,7 @@ private fun ProblemAlert(problem: SaleProblem) {
         when (problem) {
             SaleProblem.NotAccepted -> R.string.till_problem_not_accepted
             SaleProblem.CannotSave -> R.string.till_problem_cannot_save
+            SaleProblem.NeedsConnection -> R.string.till_problem_needs_connection
         }
     ZanaAlert(
         title = stringResource(R.string.till_problem_title),

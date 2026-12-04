@@ -171,6 +171,7 @@ private fun TillWithSession(
 ) {
     val onBack = links.onBack
     val contract = ready.contract
+    val swapName = stringResource(R.string.held_swap_name, "%s")
     val reserve = contract.operations.reserveNumbers
     val reserveInputs = reserve?.inputs?.keys.orEmpty()
     val tillField = reserveInputs.singleOrNull()?.let(contract.saleContext::get)
@@ -180,13 +181,13 @@ private fun TillWithSession(
             key = "till|${scope.key}|$till",
             factory =
                 factoryOf {
-                    val desk = RepositoryTillDesk(container.till, scope, ready.catalog, contract)
+                    val inputs = SaleInputs(ready.catalog, contract.operations.recordSale, contract.saleContext)
+                    val desk = RepositoryTillDesk(container.till, scope, ready.catalog, contract, session, inputs)
                     val reserver =
                         contract.operations.reserveNumbers?.let {
                             OperationNumberReserver.of(container.till, scope, ready.catalog, it)
                         }
                     val numbers = StoreSaleNumbers(container.saleNumbers, scope, till, reserver)
-                    val inputs = SaleInputs(ready.catalog, contract.operations.recordSale, contract.saleContext)
                     val location = contract.saleContext[LOCATION_INPUT]
                     val parts =
                         TillParts(
@@ -197,6 +198,8 @@ private fun TillWithSession(
                             holdSale = contract.operations.holdSale,
                             bindings = contract.finderBindings,
                             locationField = location,
+                            cashier = cashierName,
+                            swapName = swapName,
                         )
                     TillViewModel(desk, numbers, parts)
                 },
@@ -205,10 +208,20 @@ private fun TillWithSession(
     val options = remember(contract, session) { cashOptions(contract.operations, contract.saleContext, session) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var cashOpen by rememberSaveable { mutableStateOf(false) }
-    val menuItems = tillMenuItems(contract, options.isNotEmpty(), handled = setOf(TillMenuItem.Cash))
+    var refundOpen by rememberSaveable { mutableStateOf(false) }
+    val heldModel = heldSalesModel(container, scope, ready, session, viewModel, till)
+    val held = heldUi(heldModel)
+    val refund = remember(ready) { RefundContract.resolve(ready.catalog, contract) }
+    val handled =
+        setOfNotNull(
+            TillMenuItem.Cash,
+            TillMenuItem.Held.takeIf { heldModel != null },
+            TillMenuItem.Refund.takeIf { refund != null },
+        )
+    val menuItems = tillMenuItems(contract, options.isNotEmpty(), handled)
     val openMenu: (() -> Unit)? = if (menuItems.isNotEmpty()) ({ menuOpen = true }) else null
     val actions =
-        remember(viewModel, onBack, menuItems.isEmpty()) {
+        remember(viewModel, heldModel, onBack, menuItems.isEmpty()) {
             TillActions(
                 finder =
                     FinderActions(
@@ -234,12 +247,20 @@ private fun TillWithSession(
                 onMessageShown = viewModel::onMessageShown,
                 onBack = onBack,
                 onMenu = openMenu,
+                onOpenHeld = {
+                    viewModel.onCloseSheet()
+                    heldModel?.onOpen()
+                },
             )
         }
-    if (cashOpen && options.isNotEmpty()) {
+    if (refundOpen && refund != null) {
+        BackHandler { refundOpen = false }
+        RefundRoute(container, scope, ready.catalog, refund, session, ready.currency, { refundOpen = false }, connection = links.connection)
+    } else if (cashOpen && options.isNotEmpty()) {
         CashPage(container, scope, ready, till, options, links.connection ?: state.connection, toasts) { cashOpen = false }
     } else {
-        TillScreen(links.connection?.let { state.copy(connection = it) } ?: state, actions, toasts)
+        val shown = links.connection?.let { state.copy(connection = it) } ?: state
+        TillScreen(shown, actions, toasts, held = held)
     }
     if (menuOpen) {
         val summary = tillMenuSummary(session, cashierName, ready.currency, Clock.systemDefaultZone())
@@ -247,7 +268,19 @@ private fun TillWithSession(
             menuOpen = false
             cashOpen = true
         }
-        TillMenu(summary, menuItems, TillMenuActions(onDismiss = { menuOpen = false }, onCash = onCash))
+        val onRefund = {
+            menuOpen = false
+            refundOpen = true
+        }
+        val onHeld = {
+            menuOpen = false
+            viewModel.onCloseSheet()
+            heldModel?.onOpen()
+            Unit
+        }
+        val menuActions =
+            TillMenuActions(onDismiss = { menuOpen = false }, onCash = onCash, onRefund = onRefund, onHeld = onHeld)
+        TillMenu(summary, menuItems, menuActions, held?.state?.count)
     }
 }
 
@@ -300,4 +333,39 @@ private fun CashPage(
         TillHeader(connection = connection, onBack = onClose)
         CashMovement(state, actions, Modifier.weight(1f))
     }
+}
+
+/** The held list's view model, or null when the Engine publishes no held list (or its lines) for this user. */
+@Composable
+private fun heldSalesModel(
+    container: AppContainer,
+    scope: Scope,
+    ready: TillSetup.Ready,
+    session: JSONObject,
+    till: TillViewModel,
+    tillNumber: String,
+): HeldSalesViewModel? {
+    val contract = ready.contract
+    val query = contract.heldSales
+    if (query == null || contract.saleItems == null) return null
+    val model: HeldSalesViewModel =
+        viewModel(
+            key = "held|${scope.key}|$tillNumber",
+            factory =
+                factoryOf {
+                    val inputs = SaleInputs(ready.catalog, contract.operations.recordSale, contract.saleContext)
+                    val desk = RepositoryTillDesk(container.till, scope, ready.catalog, contract, session, inputs)
+                    val deletable = contract.operations.deleteHeldSale != null
+                    HeldSalesViewModel(desk, till, ready.currency, query.pageLimit, deleteOffered = deletable)
+                },
+        )
+    return model
+}
+
+@Composable
+private fun heldUi(model: HeldSalesViewModel?): HeldSalesUi? {
+    if (model == null) return null
+    val state by model.state.collectAsStateWithLifecycle()
+    val actions = HeldSalesActions(model::onClose, model::onRecall, model::onDelete, model::onMessageShown)
+    return HeldSalesUi(state, actions, model::onOpen)
 }

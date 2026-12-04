@@ -95,6 +95,8 @@ data class SaleSheetState(
     val supply: NumberSupply? = null,
     /** False when the Engine publishes no hold operation for this user: the button is then not drawn. */
     val holdOffered: Boolean = true,
+    /** How many sales are held on this till; null when the Engine publishes no held list for this user. */
+    val heldCount: Int? = null,
 ) {
     val total: Money get() = lines.fold(Money(0)) { sum, view -> sum + view.line.amount }
     val itemCount: Int get() = lines.sumOf { it.line.quantity }
@@ -114,6 +116,7 @@ data class SaleSheetActions(
     val onSetQuantity: (itemKey: String, quantity: Int) -> Unit,
     val onRemove: (itemKey: String) -> Unit,
     val onTakePayment: () -> Unit,
+    val onOpenHeld: () -> Unit = {},
 )
 
 /**
@@ -161,7 +164,7 @@ internal fun SaleSheetPanel(
                 .background(colors.paper)
                 .semantics { paneTitle = title },
     ) {
-        SheetHeader(title = title, canHold = state.canHold, holdOffered = state.holdOffered, actions = actions)
+        SheetHeader(title = title, state = state, actions = actions)
         HorizontalDivider(thickness = ZanaBorder.hairline, color = colors.line)
         NumbersAlert(state)
         if (state.lines.isEmpty()) {
@@ -178,10 +181,11 @@ internal fun SaleSheetPanel(
 @Composable
 private fun SheetHeader(
     title: String,
-    canHold: Boolean,
-    holdOffered: Boolean,
+    state: SaleSheetState,
     actions: SaleSheetActions,
 ) {
+    val canHold = state.canHold
+    val holdOffered = state.holdOffered
     val colors = ZanaTheme.colors
     Row(
         modifier =
@@ -233,6 +237,7 @@ private fun SheetHeader(
                 }
             }
         }
+        state.heldCount?.let { HeldButton(it, actions.onOpenHeld) }
     }
 }
 

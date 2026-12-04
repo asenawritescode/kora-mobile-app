@@ -97,13 +97,14 @@ fun TillMenu(
     summary: TillMenuSummary,
     items: List<TillMenuItem>,
     actions: TillMenuActions,
+    heldCount: Int? = null,
 ) {
     ZanaSheet(
         title = menuTitle(summary),
         closeLabel = stringResource(R.string.till_menu_close_sheet),
         onDismiss = actions.onDismiss,
     ) {
-        TillMenuContent(summary, items, actions)
+        TillMenuContent(summary, items, actions, heldCount)
     }
 }
 
@@ -119,6 +120,7 @@ internal fun ColumnScope.TillMenuContent(
     summary: TillMenuSummary,
     items: List<TillMenuItem>,
     actions: TillMenuActions,
+    heldCount: Int? = null,
 ) {
     val colors = ZanaTheme.colors
     val float = summary.openingFloat?.let { stringResource(R.string.till_menu_summary_float, it) }
@@ -127,10 +129,10 @@ internal fun ColumnScope.TillMenuContent(
     if (details.isNotEmpty()) Text(details, style = ZanaTheme.type.small, color = colors.ink3)
     Column(Modifier.padding(bottom = ZanaSpace.s)) {
         HorizontalDivider(thickness = ZanaBorder.hairline, color = colors.lineFaint)
-        items.filter { it != TillMenuItem.Close }.forEach { MenuRow(it, actions) }
+        items.filter { it != TillMenuItem.Close }.forEach { MenuRow(it, actions, heldCount) }
         if (TillMenuItem.Close in items) {
             HorizontalDivider(Modifier.padding(vertical = ZanaSpace.xs), ZanaBorder.hairline, colors.lineFaint)
-            MenuRow(TillMenuItem.Close, actions)
+            MenuRow(TillMenuItem.Close, actions, heldCount)
         }
     }
 }
@@ -139,9 +141,10 @@ internal fun ColumnScope.TillMenuContent(
 private fun MenuRow(
     item: TillMenuItem,
     actions: TillMenuActions,
+    heldCount: Int?,
 ) {
     val close = item == TillMenuItem.Close
-    val (label, hint) = menuText(item)
+    val (label, hint) = menuText(item, heldCount)
     val onClick =
         when (item) {
             TillMenuItem.Cash -> actions.onCash
@@ -172,12 +175,19 @@ private fun MenuRow(
 }
 
 @Composable
-private fun menuText(item: TillMenuItem): Pair<String, String?> =
+private fun heldLabel(count: Int?): String =
+    if (count == null) stringResource(R.string.till_menu_held) else stringResource(R.string.held_menu, count)
+
+@Composable
+private fun menuText(
+    item: TillMenuItem,
+    heldCount: Int?,
+): Pair<String, String?> =
     when (item) {
         TillMenuItem.Cash ->
             stringResource(R.string.till_menu_cash) to stringResource(R.string.till_menu_cash_hint)
         TillMenuItem.Refund -> stringResource(R.string.till_menu_refund) to null
-        TillMenuItem.Held -> stringResource(R.string.till_menu_held) to stringResource(R.string.till_menu_held_hint)
+        TillMenuItem.Held -> heldLabel(heldCount) to stringResource(R.string.till_menu_held_hint)
         TillMenuItem.Close ->
             stringResource(R.string.till_menu_close) to stringResource(R.string.till_menu_close_hint)
     }

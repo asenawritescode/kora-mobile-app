@@ -39,6 +39,15 @@ object ZanaTillSize {
     /** The "Close till and end shift" row of the till menu (board: 52 px; other rows are 48). */
     val menuCloseRow: Dp = 52.dp
 
+    /** Widest column of the held-sales list (board: 600 px). */
+    val heldColumn: Dp = 600.dp
+
+    /** Vertical padding inside the empty held-sales box (board: 40 px). */
+    val heldEmptyVertical: Dp = 40.dp
+
+    /** Horizontal padding inside the empty held-sales box (board: 20 px). */
+    val heldEmptyHorizontal: Dp = 20.dp
+
     /** Take payment button height (board: 52 px). */
     val takePayment: Dp = 52.dp
 }
