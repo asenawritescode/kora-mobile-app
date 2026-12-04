@@ -1,0 +1,251 @@
+package com.kora.mobile.data
+
+import com.kora.mobile.core.contracts.EngineApplicationCatalog
+import com.kora.mobile.core.contracts.EngineContractDecoder
+import com.kora.mobile.core.contracts.decodeQueryPage
+import com.kora.mobile.core.database.LocalDao
+import com.kora.mobile.core.network.KoraHttpClient
+import com.kora.mobile.core.security.PayloadCipher
+import com.kora.mobile.data.offline.OfflineRecordRepository
+import com.kora.mobile.data.offline.SyncResult
+import com.kora.mobile.domain.model.KoraError
+import com.kora.mobile.domain.model.Scope
+import com.kora.mobile.domain.till.OperationRef
+import com.kora.mobile.domain.till.QueryRef
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.util.UUID
+
+/** One page of rows from a published query; [nextCursor] is null on the last page. */
+data class RowsPage(
+    val rows: List<JSONObject>,
+    val nextCursor: String?,
+)
+
+/** The rows of a whole query, or why there are none. */
+sealed interface RowsLoad {
+    /** [fromCache] is true when the Engine could not be reached and the saved copy answered. */
+    data class Loaded(
+        val rows: List<JSONObject>,
+        val fromCache: Boolean,
+    ) : RowsLoad
+
+    /** The query is not in the actor's catalogue. */
+    data object NotPublished : RowsLoad
+
+    /** The Engine could not be reached and nothing is saved for this query. */
+    data object Unavailable : RowsLoad
+
+    /** The Engine answered with an error that a saved copy must not hide, such as a signed-out session. */
+    data class Failed(
+        val error: KoraError,
+    ) : RowsLoad
+}
+
+/** The outcome of handing a write to the durable queue. */
+sealed interface QueueResult {
+    /** The write is saved under [key]; it is sent when the queue syncs. */
+    data class Queued(
+        val key: String,
+        val localId: String,
+    ) : QueueResult
+
+    /** A write with this key was already saved; nothing was added. */
+    data class AlreadyQueued(
+        val key: String,
+        val localId: String,
+    ) : QueueResult
+
+    /** The operation is not published for the actor, or the input does not fit its form. */
+    data object Rejected : QueueResult
+}
+
+enum class QueueStatus { Waiting, Done, NeedsReview }
+
+/** One saved write as the screens show it. */
+data class QueuedWrite(
+    val key: String,
+    val operationRef: String,
+    val status: QueueStatus,
+)
+
+/** The durable queue as a list of writes; [waiting] and [needsReview] feed the connection markers. */
+data class QueueState(
+    val writes: List<QueuedWrite>,
+) {
+    val waiting: Int get() = writes.count { it.status == QueueStatus.Waiting }
+    val needsReview: Int get() = writes.count { it.status == QueueStatus.NeedsReview }
+}
+
+/** A text field of a row, or null when the Engine sent no value (older Engines omit the `*_name` fields). */
+fun JSONObject.textOrNull(field: String): String? =
+    if (isNull(field)) null else optString(field).takeIf(String::isNotBlank)
+
+/** A fresh key for one intent. The screen keeps it until the intent has a receipt and reuses it on every retry. */
+fun newIntentKey(): String = UUID.randomUUID().toString()
+
+/**
+ * Reads the published till queries (paged by cursor) and keeps the last full answer of each in `offline_facts`, so
+ * the till opens offline. Writes go through [OfflineRecordRepository.enqueue] under the caller's intent key.
+ */
+class TillRepository(
+    private val http: KoraHttpClient,
+    private val decoder: EngineContractDecoder,
+    private val dao: LocalDao,
+    private val cipher: PayloadCipher,
+    private val offline: OfflineRecordRepository,
+) {
+    private val queueLock = Mutex()
+
+    /** One page from the query's published route; throws [KoraError] when the Engine cannot be reached. */
+    suspend fun page(
+        scope: Scope,
+        catalog: EngineApplicationCatalog,
+        query: QueryRef,
+        input: JSONObject = JSONObject(),
+        cursor: String? = null,
+    ): RowsPage? {
+        val route = publishedRoute(catalog, query) ?: return null
+        val body = JSONObject().put("input", input).put("limit", query.pageLimit)
+        cursor?.takeIf(String::isNotBlank)?.let { body.put("cursor", it) }
+        val page = decoder.decodeQueryPage(http.postResponse(scope, route, body).body.toString())
+        return RowsPage(page.data.objects(), page.nextCursor)
+    }
+
+    /**
+     * Reads every page of [query] and saves the result for offline use. When the Engine cannot be reached the saved
+     * copy answers; other Engine errors are returned, never hidden by old data.
+     */
+    suspend fun load(
+        scope: Scope,
+        catalog: EngineApplicationCatalog,
+        query: QueryRef,
+        input: JSONObject = JSONObject(),
+    ): RowsLoad {
+        if (publishedRoute(catalog, query) == null) return RowsLoad.NotPublished
+        return try {
+            val rows = mutableListOf<JSONObject>()
+            var cursor: String? = null
+            var pages = 0
+            do {
+                val next = page(scope, catalog, query, input, cursor) ?: return RowsLoad.NotPublished
+                rows += next.rows
+                cursor = next.nextCursor
+            } while (cursor != null && ++pages < MAX_PAGES)
+            save(scope, query, input, rows)
+            RowsLoad.Loaded(rows, fromCache = false)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: KoraError) {
+            if (error.retryable) {
+                saved(scope, query, input)?.let { RowsLoad.Loaded(it, fromCache = true) }
+                    ?: RowsLoad.Unavailable
+            } else {
+                RowsLoad.Failed(error)
+            }
+        }
+    }
+
+    /** The saved rows of [query] as they change: emits after every [load], and from the first collect while offline. */
+    fun observe(
+        scope: Scope,
+        query: QueryRef,
+        input: JSONObject = JSONObject(),
+    ): Flow<List<JSONObject>> =
+        dao.observeFacts(scope.key, cacheOwner(query, input)).map { facts ->
+            facts.filter { !it.deleted }.mapNotNull { fact ->
+                fact.encryptedData?.let(cipher::decrypt)?.let(::JSONObject)
+            }
+        }
+
+    /**
+     * Saves [input] as a durable write of [operation] under [key]. A key that is already saved adds nothing, so a
+     * double tap or a restart that repeats the intent still produces one write.
+     */
+    suspend fun queue(
+        scope: Scope,
+        catalog: EngineApplicationCatalog,
+        operation: OperationRef,
+        input: JSONObject,
+        key: String,
+    ): QueueResult =
+        queueLock.withLock {
+            val saved = offline.observeIntents(scope).first().firstOrNull { it.idempotencyKey == key }
+            if (saved != null) return QueueResult.AlreadyQueued(key, saved.localOperationId)
+            val published =
+                catalog.operations.firstOrNull { it.operationRef == operation.ref } ?: return QueueResult.Rejected
+            try {
+                QueueResult.Queued(key, offline.enqueue(scope, catalog, published, input, key))
+            } catch (_: IllegalArgumentException) {
+                QueueResult.Rejected
+            }
+        }
+
+    /** Sends the saved writes; failures stay on the writes and show in [queueState]. */
+    suspend fun sync(
+        scope: Scope,
+        catalog: EngineApplicationCatalog,
+    ): SyncResult = offline.sync(scope, catalog)
+
+    /** The saved writes and what became of them. */
+    fun queueState(scope: Scope): Flow<QueueState> =
+        offline.observeIntents(scope).map { intents ->
+            QueueState(intents.map { QueuedWrite(it.idempotencyKey, it.operationRef, statusOf(it.status)) })
+        }
+
+    private fun publishedRoute(
+        catalog: EngineApplicationCatalog,
+        query: QueryRef,
+    ): String? = catalog.queries.firstOrNull { it.ownerModuleId == query.ownerModuleId && it.name == query.name }?.route
+
+    private suspend fun save(
+        scope: Scope,
+        query: QueryRef,
+        input: JSONObject,
+        rows: List<JSONObject>,
+    ) {
+        val keyed = rows.mapIndexed { index, row -> "%08d".format(index) to (row as Any) }
+        offline.replaceSnapshot(scope, cacheOwner(query, input), keyed, complete = true)
+    }
+
+    private suspend fun saved(
+        scope: Scope,
+        query: QueryRef,
+        input: JSONObject,
+    ): List<JSONObject>? {
+        val facts = dao.facts(scope.key, cacheOwner(query, input))
+        if (facts.isEmpty()) return null
+        val rows = facts.map { fact -> fact.encryptedData?.let(cipher::decrypt)?.let(::JSONObject) }
+        return rows.takeIf { null !in it }?.filterNotNull()
+    }
+
+    /** The fact owner for one query and input; prefixed so it never meets the Engine feed's facts. */
+    private fun cacheOwner(
+        query: QueryRef,
+        input: JSONObject,
+    ): String = "till/${query.ownerModuleId}/${query.name}/${digest(input.toString())}"
+}
+
+private fun org.json.JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
+
+private fun statusOf(status: String) =
+    when (status) {
+        "applied" -> QueueStatus.Done
+        "queued", "sent", "accepted", "outcome_unknown" -> QueueStatus.Waiting
+        else -> QueueStatus.NeedsReview
+    }
+
+private fun digest(value: String): String =
+    MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).take(DIGEST_BYTES).joinToString("") {
+        "%02x".format(it.toInt() and BYTE_MASK)
+    }
+
+private const val MAX_PAGES = 200
+private const val DIGEST_BYTES = 8
+private const val BYTE_MASK = 0xff
