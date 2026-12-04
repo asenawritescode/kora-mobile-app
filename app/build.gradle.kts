@@ -159,6 +159,7 @@ dependencies {
 
 android.testOptions.unitTests.isIncludeAndroidResources = true
 android.testOptions.unitTests.all {
+    it.maxHeapSize = "1536m"
     it.systemProperty("robolectric.graphicsMode", "NATIVE")
     it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
 }

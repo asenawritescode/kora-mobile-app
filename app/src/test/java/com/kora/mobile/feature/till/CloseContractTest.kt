@@ -58,7 +58,7 @@ class CloseContractTest {
         assertNull(contract.shift.closed)
         assertNull(contract.shift.header)
         val rows = tillMenuItems(contract, false, TillMenuItem.entries.toSet())
-        assertEquals(listOf(TillMenuItem.Refund, TillMenuItem.Held, TillMenuItem.Close), rows)
+        assertEquals(listOf(TillMenuItem.Refund, TillMenuItem.Held, TillMenuItem.Waiting, TillMenuItem.Close), rows)
     }
 
     @Test fun aShopWithoutTheCloseOperationHidesTheCloseRow() {
