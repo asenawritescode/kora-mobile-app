@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kora.mobile.data.NumberSupply
 import com.kora.mobile.data.SaleNumber
 import com.kora.mobile.data.newIntentKey
+import com.kora.mobile.data.offline.IntentDisplay
 import com.kora.mobile.data.textOrNull
 import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.Money
@@ -197,7 +198,8 @@ class TillViewModel(
         val input = parts.inputs.sale(operation, draft(sale), parts.session)
         mutable.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            when (val result = desk.save(SaleWrite.Sale, input, key)) {
+            val display = IntentDisplay(sale, current.sale.total.minor, currency.code)
+            when (val result = desk.save(SaleWrite.Sale, input, key, display)) {
                 is SaveResult.Saved -> paid(sale, current.sale.total, balance.amount, result.sent)
                 else -> unsaved(result)
             }

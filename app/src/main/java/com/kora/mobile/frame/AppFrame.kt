@@ -61,6 +61,7 @@ import com.kora.mobile.feature.states.LoadErrorPage
 import com.kora.mobile.feature.states.NoAccessPage
 import com.kora.mobile.feature.states.ProblemKind
 import com.kora.mobile.feature.till.TillRoute
+import com.kora.mobile.feature.till.WaitingSalesRoute
 import com.kora.mobile.feature.today.TodayRoute
 import com.kora.mobile.navigation.FramePages
 import com.kora.mobile.navigation.Menu
@@ -193,6 +194,7 @@ private fun ReadyFrame(
     container: AppContainer,
 ) {
     val navController = rememberNavController()
+    var waitingOpen by rememberSaveable { mutableStateOf(false) }
     val start = remember { startDestination(SessionState.SignedIn(scope, user), startRoute(model)) }
     val feed by viewModel.feed.collectAsStateWithLifecycle()
     val theme by container.preferences.themeMode.collectAsStateWithLifecycle(ZanaThemeMode.System)
@@ -279,7 +281,9 @@ private fun ReadyFrame(
         pages = pages,
         connection = frame.connection,
         onTryNow = viewModel::tryNow,
+        onOpenWaiting = { waitingOpen = true },
     )
+    if (waitingOpen) WaitingSalesRoute(scope) { waitingOpen = false }
 }
 
 @Composable
@@ -321,6 +325,7 @@ internal fun FrameScaffold(
     modifier: Modifier = Modifier,
     connection: ConnectionState = ConnectionState(),
     onTryNow: () -> Unit = {},
+    onOpenWaiting: (() -> Unit)? = null,
 ) {
     val entry by navController.currentBackStackEntryAsState()
     val chrome = chromeOf(entry?.destination)
@@ -364,6 +369,7 @@ internal fun FrameScaffold(
             connection = connection,
             onTryNow = onTryNow,
             modifier = Modifier.fillMaxSize().padding(padding),
+            onOpenWaiting = onOpenWaiting,
         ) {
             ZanaNavHost(
                 navController,

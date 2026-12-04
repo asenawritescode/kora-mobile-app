@@ -3,6 +3,7 @@ package com.kora.mobile.feature.till
 import com.kora.mobile.data.NumberSupply
 import com.kora.mobile.data.RefillResult
 import com.kora.mobile.data.SaleNumber
+import com.kora.mobile.data.offline.IntentDisplay
 import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.Money
 import com.kora.mobile.domain.model.Scope
@@ -32,6 +33,7 @@ internal class FakeDesk(
 ) : TillDesk {
     val saved = LinkedHashMap<String, Pair<SaleWrite, JSONObject>>()
     val attempts = mutableListOf<String>()
+    val displays = mutableListOf<IntentDisplay?>()
 
     fun single() = saved.values.single()
 
@@ -44,8 +46,10 @@ internal class FakeDesk(
         kind: SaleWrite,
         input: JSONObject,
         key: String,
+        display: IntentDisplay?,
     ): SaveResult {
         attempts += key
+        displays += display
         next?.let { return it.also { next = null } }
         saved.putIfAbsent(key, kind to input)
         return SaveResult.Saved(sent = online)
@@ -214,6 +218,16 @@ class TillViewModelTest {
         vm.onNewSale()
         assertEquals(SaleStep.Items, vm.ui.step)
         assertTrue(vm.sale.lines.isEmpty())
+    }
+
+    @Test fun theSaleIsSavedWithItsNumberTotalAndCurrencyForTheWaitingList() {
+        val desk = FakeDesk()
+        val vm = till(desk)
+        vm.add("unga", 2)
+        vm.add("oil")
+        vm.reachPay("1000")
+        vm.onTakeCash()
+        assertEquals(listOf<IntentDisplay?>(IntentDisplay("S-0430", 790, "KES")), desk.displays)
     }
 
     @Test fun shortCashCannotBeTaken() {

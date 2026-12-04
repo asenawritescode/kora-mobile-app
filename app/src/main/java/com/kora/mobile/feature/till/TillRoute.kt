@@ -237,6 +237,8 @@ private fun TillWithSession(
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var cashOpen by rememberSaveable { mutableStateOf(false) }
     var refundOpen by rememberSaveable { mutableStateOf(false) }
+    var waitingOpen by rememberSaveable { mutableStateOf(false) }
+    val queue by rememberQueueState(scope)
     val heldModel = heldSalesModel(container, scope, ready, session, viewModel, till)
     val held = heldUi(heldModel)
     val refund = remember(ready) { RefundContract.resolve(ready.catalog, contract) }
@@ -245,6 +247,7 @@ private fun TillWithSession(
             TillMenuItem.Cash,
             TillMenuItem.Held.takeIf { heldModel != null },
             TillMenuItem.Refund.takeIf { refund != null },
+            TillMenuItem.Waiting.takeIf { queue.unsent > 0 },
         )
     val menuItems = tillMenuItems(contract, options.isNotEmpty(), handled)
     val openMenu: (() -> Unit)? = if (menuItems.isNotEmpty()) ({ menuOpen = true }) else null
@@ -316,10 +319,21 @@ private fun TillWithSession(
             heldModel?.onOpen()
             Unit
         }
+        val onWaiting = {
+            menuOpen = false
+            waitingOpen = true
+        }
         val menuActions =
-            TillMenuActions(onDismiss = { menuOpen = false }, onCash = onCash, onRefund = onRefund, onHeld = onHeld)
-        TillMenu(summary, menuItems, menuActions, held?.state?.count)
+            TillMenuActions(
+                onDismiss = { menuOpen = false },
+                onCash = onCash,
+                onRefund = onRefund,
+                onHeld = onHeld,
+                onWaiting = onWaiting,
+            )
+        TillMenu(summary, menuItems, menuActions, held?.state?.count, queue.unsent)
     }
+    if (waitingOpen) WaitingSalesRoute(scope) { waitingOpen = false }
 }
 
 /** The cash in and out step with the till header above it; back or a recorded movement returns to the till. */

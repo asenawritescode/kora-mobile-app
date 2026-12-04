@@ -10,6 +10,7 @@ import com.kora.mobile.core.database.KoraDatabase
 import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.core.security.PayloadCipher
 import com.kora.mobile.core.security.SessionSecretStore
+import com.kora.mobile.data.offline.IntentDisplay
 import com.kora.mobile.data.offline.OfflineRecordRepository
 import com.kora.mobile.data.offline.RestRecordDataSource
 import com.kora.mobile.domain.model.BusinessScope
@@ -33,13 +34,19 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 class TillRepositoryTest {
-    private class Cipher : PayloadCipher {
+    private val decrypts = AtomicInteger()
+
+    private inner class Cipher : PayloadCipher {
         override fun encrypt(value: String) = "enc:$value"
 
-        override fun decrypt(encoded: String) = encoded.removePrefix("enc:").takeIf { encoded.startsWith("enc:") }
+        override fun decrypt(encoded: String): String? {
+            decrypts.incrementAndGet()
+            return encoded.removePrefix("enc:").takeIf { encoded.startsWith("enc:") }
+        }
     }
 
     private class NoSecrets : SessionSecretStore {
@@ -176,6 +183,23 @@ class TillRepositoryTest {
             val state = repository.queueState(scope).first()
             assertEquals(2, state.waiting)
             assertEquals(0, state.needsReview)
+        }
+
+    @Test
+    fun theDisplayDataIsStoredAtQueueTimeAndTheListNeverDecrypts() =
+        withRepository { repository, _, db, scope ->
+            val input = JSONObject().put("amount", 3)
+            repository.queue(scope, catalog(), sale, input, newIntentKey(), IntentDisplay("S-0431", 1240, "KES"))
+            repository.queue(scope, catalog(), sale, input, newIntentKey())
+            val stored = db.localDao.pendingIntents(scope.key)
+            assertEquals(listOf("S-0431", null), stored.map { it.displayNumber })
+            assertEquals(listOf<Long?>(1240, null), stored.map { it.displayTotalMinor })
+            assertEquals(listOf<String?>("KES", null), stored.map { it.displayCurrency })
+            val before = decrypts.get()
+            val writes = repository.queueState(scope).first().writes
+            assertEquals(IntentDisplay("S-0431", 1240, "KES"), writes[0].display)
+            assertNull(writes[1].display)
+            assertEquals(before, decrypts.get())
         }
 
     @Test

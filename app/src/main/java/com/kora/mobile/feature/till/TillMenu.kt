@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Replay
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +45,7 @@ import java.time.Clock
 import java.time.format.DateTimeFormatter
 
 /** The rows the till menu can list. */
-enum class TillMenuItem { Cash, Refund, Held, Close }
+enum class TillMenuItem { Cash, Refund, Held, Waiting, Close }
 
 /**
  * The rows to show: one per feature whose operation the Engine publishes to this user and that the till has a
@@ -58,6 +60,7 @@ fun tillMenuItems(
         TillMenuItem.Cash.takeIf { cashAvailable },
         TillMenuItem.Refund.takeIf { contract.operations.returnSale != null },
         TillMenuItem.Held.takeIf { contract.operations.holdSale != null && contract.heldSales != null },
+        TillMenuItem.Waiting,
         TillMenuItem.Close.takeIf { contract.operations.close != null },
     ).filter { it in handled }
 
@@ -87,6 +90,7 @@ class TillMenuActions(
     val onCash: () -> Unit = {},
     val onRefund: () -> Unit = {},
     val onHeld: () -> Unit = {},
+    val onWaiting: () -> Unit = {},
     val onClose: () -> Unit = {},
 )
 
@@ -98,13 +102,14 @@ fun TillMenu(
     items: List<TillMenuItem>,
     actions: TillMenuActions,
     heldCount: Int? = null,
+    waitingCount: Int = 0,
 ) {
     ZanaSheet(
         title = menuTitle(summary),
         closeLabel = stringResource(R.string.till_menu_close_sheet),
         onDismiss = actions.onDismiss,
     ) {
-        TillMenuContent(summary, items, actions, heldCount)
+        TillMenuContent(summary, items, actions, heldCount, waitingCount)
     }
 }
 
@@ -121,6 +126,7 @@ internal fun ColumnScope.TillMenuContent(
     items: List<TillMenuItem>,
     actions: TillMenuActions,
     heldCount: Int? = null,
+    waitingCount: Int = 0,
 ) {
     val colors = ZanaTheme.colors
     val float = summary.openingFloat?.let { stringResource(R.string.till_menu_summary_float, it) }
@@ -129,10 +135,10 @@ internal fun ColumnScope.TillMenuContent(
     if (details.isNotEmpty()) Text(details, style = ZanaTheme.type.small, color = colors.ink3)
     Column(Modifier.padding(bottom = ZanaSpace.s)) {
         HorizontalDivider(thickness = ZanaBorder.hairline, color = colors.lineFaint)
-        items.filter { it != TillMenuItem.Close }.forEach { MenuRow(it, actions, heldCount) }
+        items.filter { it != TillMenuItem.Close }.forEach { MenuRow(it, actions, heldCount, waitingCount) }
         if (TillMenuItem.Close in items) {
             HorizontalDivider(Modifier.padding(vertical = ZanaSpace.xs), ZanaBorder.hairline, colors.lineFaint)
-            MenuRow(TillMenuItem.Close, actions, heldCount)
+            MenuRow(TillMenuItem.Close, actions, heldCount, waitingCount)
         }
     }
 }
@@ -142,14 +148,16 @@ private fun MenuRow(
     item: TillMenuItem,
     actions: TillMenuActions,
     heldCount: Int?,
+    waitingCount: Int,
 ) {
     val close = item == TillMenuItem.Close
-    val (label, hint) = menuText(item, heldCount)
+    val (label, hint) = menuText(item, heldCount, waitingCount)
     val onClick =
         when (item) {
             TillMenuItem.Cash -> actions.onCash
             TillMenuItem.Refund -> actions.onRefund
             TillMenuItem.Held -> actions.onHeld
+            TillMenuItem.Waiting -> actions.onWaiting
             TillMenuItem.Close -> actions.onClose
         }
     val shape = RoundedCornerShape(ZanaRadius.snug)
@@ -182,12 +190,16 @@ private fun heldLabel(count: Int?): String =
 private fun menuText(
     item: TillMenuItem,
     heldCount: Int?,
+    waitingCount: Int,
 ): Pair<String, String?> =
     when (item) {
         TillMenuItem.Cash ->
             stringResource(R.string.till_menu_cash) to stringResource(R.string.till_menu_cash_hint)
         TillMenuItem.Refund -> stringResource(R.string.till_menu_refund) to null
         TillMenuItem.Held -> heldLabel(heldCount) to stringResource(R.string.till_menu_held_hint)
+        TillMenuItem.Waiting ->
+            stringResource(R.string.waiting_sales_menu) to
+                pluralStringResource(R.plurals.waiting_sales_menu_hint, waitingCount, waitingCount)
         TillMenuItem.Close ->
             stringResource(R.string.till_menu_close) to stringResource(R.string.till_menu_close_hint)
     }
@@ -197,5 +209,6 @@ private fun menuIcon(item: TillMenuItem): ImageVector =
         TillMenuItem.Cash -> Icons.Outlined.Payments
         TillMenuItem.Refund -> Icons.Outlined.Replay
         TillMenuItem.Held -> Icons.AutoMirrored.Outlined.List
+        TillMenuItem.Waiting -> Icons.Outlined.Schedule
         TillMenuItem.Close -> Icons.Outlined.Lock
     }

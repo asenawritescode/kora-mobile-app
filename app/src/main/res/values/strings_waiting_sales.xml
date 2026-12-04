@@ -2,4 +2,16 @@
 <resources>
     <string name="waiting_sales_marker_waiting">Waiting</string>
     <string name="waiting_sales_marker_sent">Sent</string>
+    <string name="waiting_sales_marker_failed">Not accepted</string>
+    <string name="waiting_sales_open">Show what is waiting</string>
+    <string name="waiting_sales_title">Waiting to send</string>
+    <string name="waiting_sales_close">Close list</string>
+    <string name="waiting_sales_empty">Nothing is waiting. Everything on this phone has been sent.</string>
+    <string name="waiting_sales_note">You can keep selling. Sales are saved on this device and sent in order when you’re back online.</string>
+    <string name="waiting_sales_one_change">1 change</string>
+    <string name="waiting_sales_menu">Waiting to send</string>
+    <plurals name="waiting_sales_menu_hint">
+        <item quantity="one">%d change is not sent yet</item>
+        <item quantity="other">%d changes are not sent yet</item>
+    </plurals>
 </resources>

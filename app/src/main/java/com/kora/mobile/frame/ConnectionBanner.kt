@@ -1,6 +1,7 @@
 package com.kora.mobile.frame
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.kora.mobile.R
 import com.kora.mobile.design.components.ZanaConnection
 import com.kora.mobile.design.components.ZanaOfflineBanner
@@ -29,6 +31,7 @@ internal fun FrameBody(
     connection: ConnectionState,
     onTryNow: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenWaiting: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val statusBar = WindowInsets.statusBars
@@ -38,6 +41,7 @@ internal fun FrameBody(
         ConnectionBanner(
             connection = connection,
             onTryNow = onTryNow,
+            onOpenWaiting = onOpenWaiting,
             modifier = if (bannerOnBar) Modifier.windowInsetsPadding(statusBar) else Modifier,
         )
         val consumed = if (bannerOnBar) Modifier.consumeWindowInsets(statusBar) else Modifier
@@ -54,6 +58,7 @@ internal fun ConnectionState.till() =
 private fun ConnectionBanner(
     connection: ConnectionState,
     onTryNow: () -> Unit,
+    onOpenWaiting: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -80,7 +85,21 @@ private fun ConnectionBanner(
         backOnlineTitle = stringResource(R.string.connection_back_title),
         backOnlineMessage = sent,
         tryNowLabel = stringResource(R.string.connection_try_now),
-        modifier = modifier,
+        modifier = modifier.then(openList(connection, onOpenWaiting)),
         onTryNow = onTryNow,
+    )
+}
+
+/** Tapping the offline banner opens the list of what is waiting, when something is. */
+@Composable
+private fun openList(
+    connection: ConnectionState,
+    onOpen: (() -> Unit)?,
+): Modifier {
+    if (onOpen == null || connection.link != ZanaConnection.Offline || connection.waiting == 0) return Modifier
+    return Modifier.clickable(
+        onClickLabel = stringResource(R.string.waiting_sales_open),
+        role = Role.Button,
+        onClick = onOpen,
     )
 }

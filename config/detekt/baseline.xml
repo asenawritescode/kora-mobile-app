@@ -107,8 +107,7 @@
     <ID>MaxLineLength:InstanceStore.kt$InstanceStore$val localDevelopmentHost = uri.host.equals("localhost", true) || uri.host == "10.0.2.2" || uri.host == "127.0.0.1"</ID>
     <ID>MaxLineLength:KoraApplication.kt$KoraApplication$fun isActiveScope(scope: Scope): Boolean</ID>
     <ID>MaxLineLength:KoraApplication.kt$KoraApplication$workspace = WorkspaceRepository(KoraHttpClient(vault), KoraDatabase.get(this), vault, EngineContractDecoder.fromAssets(this), ::isActiveScope)</ID>
-    <ID>MaxLineLength:KoraDatabase.kt$KoraDatabase$@Database(entities = [LocalEntry::class, OfflineIntentEntity::class, OfflineFactEntity::class, OfflineCheckpointEntity::class], version = 1, exportSchema = false)</ID>
-    <ID>MaxLineLength:KoraDatabase.kt$KoraDatabase.Companion$instance ?: Room.databaseBuilder(context.applicationContext, KoraDatabase::class.java, "kora_mobile_v2.db").build().also { instance = it }</ID>
+    <ID>MaxLineLength:KoraDatabase.kt$KoraDatabase$@Database(entities = [LocalEntry::class, OfflineIntentEntity::class, OfflineFactEntity::class, OfflineCheckpointEntity::class], version = 2, exportSchema = false)</ID>
     <ID>MaxLineLength:KoraDatabase.kt$LocalDao$@Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun putCheckpoint(checkpoint: OfflineCheckpointEntity)</ID>
     <ID>MaxLineLength:KoraDatabase.kt$LocalDao$@Query("DELETE FROM local_entries WHERE scope_key=:scope AND category=:category") abstract suspend fun deleteEntries(scope: String, category: String)</ID>
     <ID>MaxLineLength:KoraDatabase.kt$LocalDao$@Query("DELETE FROM local_entries WHERE scope_key=:scope AND entry_key=:key") abstract suspend fun deleteEntry(scope: String, key: String)</ID>
