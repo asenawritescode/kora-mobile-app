@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="till_pay_total">Total</string>
+    <string name="till_pay_cash_given">Cash given</string>
+    <string name="till_pay_change">Change</string>
+    <string name="till_pay_short_title">Not enough cash</string>
+    <string name="till_pay_short_message">%1$s still to pay.</string>
+    <string name="till_pay_take_cash">Take cash</string>
+    <string name="till_done_title">Paid</string>
+    <string name="till_done_sale_number">Sale %1$s</string>
+    <string name="till_done_new_sale">New sale</string>
+</resources>
