@@ -1,60 +1,43 @@
 package com.kora.mobile
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kora.mobile.app.AppStage
-import com.kora.mobile.app.AppState
-import com.kora.mobile.app.AppViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kora.mobile.data.SessionState
 import com.kora.mobile.design.theme.ZanaDarkColors
 import com.kora.mobile.design.theme.ZanaLightColors
 import com.kora.mobile.design.theme.ZanaTheme
-import com.kora.mobile.design.theme.ZanaThemeMode
-import com.kora.mobile.ui.screens.LoginScreen
-import com.kora.mobile.ui.screens.ServerSetup
-import com.kora.mobile.ui.screens.WorkspaceShell
-import com.kora.mobile.ui.theme.KoraTheme
+import com.kora.mobile.di.AppContainer
+import com.kora.mobile.di.LocalAppContainer
+import com.kora.mobile.frame.AppFrame
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
-    @Suppress("UNCHECKED_CAST")
-    private val factory =
-        object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T = AppViewModel(application) as T
-        }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val app = application as KoraApplication
+        val container = app.container
+        // The signed-in person comes back before the first frame, so the start page is picked once.
+        container.session.restore()
+        // The chosen theme is read once up front so a dark phone does not flash light on launch.
+        val firstTheme = runBlocking { container.preferences.themeMode.first() }
         setContent {
-            val vm: AppViewModel = viewModel(factory = factory)
-            LaunchedEffect(intent?.dataString) { vm.acceptMagicLink(intent?.data) }
-            val state by vm.state.collectAsState()
-            val dark = ZanaThemeMode.parse(state.themeMode).isDark()
-            SystemBarsEffect(dark)
-            ZanaTheme(dark = dark) {
-                // Old screens still read the Kora palette until each is rebuilt on ZanaTheme.
-                KoraTheme(
-                    primaryColor = state.tenantBranding?.primaryColor ?: state.navigation?.branding?.primaryColor,
-                    accentColor = state.tenantBranding?.accentColor,
-                    mode = state.themeMode,
-                ) {
-                    KoraApp(state, vm)
-                }
+            CompositionLocalProvider(LocalAppContainer provides container) {
+                val mode by container.preferences.themeMode.collectAsStateWithLifecycle(firstTheme)
+                val dark = mode.isDark()
+                SystemBarsEffect(dark)
+                ActiveScopeEffect(app, container)
+                ZanaTheme(dark = dark) { AppFrame() }
             }
         }
     }
@@ -70,29 +53,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        ViewModelProvider(this, factory)[AppViewModel::class.java].acceptMagicLink(intent.data)
-    }
-}
-
-@Composable
-internal fun KoraApp(
-    state: AppState,
-    vm: AppViewModel,
-) {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        when (state.stage) {
-            AppStage.SERVER -> ServerSetup(state, onNext = vm::goToLogin, onConnect = vm::connect)
-            AppStage.LOGIN ->
-                LoginScreen(
-                    state,
-                    onBack = { vm.logout() },
-                    onMagicLink = vm::requestMagicLink,
-                    onChangeServer = { vm.logout() },
-                )
-            AppStage.WORKSPACE -> WorkspaceShell(state, vm)
-        }
+    /** Tells the application which workspace is open, so background sync only runs for it. */
+    @Composable
+    private fun ActiveScopeEffect(
+        app: KoraApplication,
+        container: AppContainer,
+    ) {
+        val session by container.session.state.collectAsStateWithLifecycle()
+        LaunchedEffect(session) { (session as? SessionState.SignedIn)?.let { app.activateScope(it.scope) } }
     }
 }

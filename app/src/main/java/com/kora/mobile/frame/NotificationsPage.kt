@@ -65,7 +65,7 @@ enum class NotificationFilter { All, Unread, Mentions }
 /**
  * The notifications list. It fills the height its host gives it and keeps no state of its own: the host holds
  * [rows] (read-only), the selected [filter] and reacts to [onFilterChange], [onOpen] (row id), [onMarkAllRead]
- * and [onOpenSettings].
+ * and [onOpenSettings] (null hides the settings button when the workspace has no settings page).
  */
 @Composable
 fun NotificationsPage(
@@ -74,7 +74,7 @@ fun NotificationsPage(
     onFilterChange: (NotificationFilter) -> Unit,
     onOpen: (String) -> Unit,
     onMarkAllRead: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = ZanaTheme.colors
@@ -210,7 +210,7 @@ private fun EmptyNotifications(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Footer(onOpenSettings: () -> Unit) {
+private fun Footer(onOpenSettings: (() -> Unit)?) {
     val colors = ZanaTheme.colors
     Column(modifier = Modifier.fillMaxWidth()) {
         HorizontalDivider(color = colors.line)
@@ -223,11 +223,13 @@ private fun Footer(onOpenSettings: () -> Unit) {
                 style = ZanaTheme.type.small,
                 color = colors.ink3,
             )
-            ZanaButton(
-                label = stringResource(R.string.notifications_settings),
-                onClick = onOpenSettings,
-                variant = ZanaButtonVariant.Quiet,
-            )
+            if (onOpenSettings != null) {
+                ZanaButton(
+                    label = stringResource(R.string.notifications_settings),
+                    onClick = onOpenSettings,
+                    variant = ZanaButtonVariant.Quiet,
+                )
+            }
         }
     }
 }

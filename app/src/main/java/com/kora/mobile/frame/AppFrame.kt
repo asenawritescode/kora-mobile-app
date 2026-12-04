@@ -1,0 +1,329 @@
+package com.kora.mobile.frame
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.kora.mobile.BuildConfig
+import com.kora.mobile.R
+import com.kora.mobile.data.SessionState
+import com.kora.mobile.data.SessionUser
+import com.kora.mobile.design.components.ZanaIconButton
+import com.kora.mobile.design.components.ZanaSkeleton
+import com.kora.mobile.design.theme.ZanaSize
+import com.kora.mobile.design.theme.ZanaSpace
+import com.kora.mobile.design.theme.ZanaTheme
+import com.kora.mobile.design.theme.ZanaThemeMode
+import com.kora.mobile.di.AppContainer
+import com.kora.mobile.di.LocalAppContainer
+import com.kora.mobile.di.factoryOf
+import com.kora.mobile.domain.FrameModel
+import com.kora.mobile.domain.GroupKind
+import com.kora.mobile.domain.NavigationModel
+import com.kora.mobile.domain.model.Scope
+import com.kora.mobile.domain.startRoute
+import com.kora.mobile.feature.signin.SignInLinks
+import com.kora.mobile.feature.signin.SignInRoute
+import com.kora.mobile.feature.states.LoadErrorPage
+import com.kora.mobile.feature.states.NoAccessPage
+import com.kora.mobile.feature.states.ProblemKind
+import com.kora.mobile.navigation.FramePages
+import com.kora.mobile.navigation.Menu
+import com.kora.mobile.navigation.Notifications
+import com.kora.mobile.navigation.Page
+import com.kora.mobile.navigation.Profile
+import com.kora.mobile.navigation.Search
+import com.kora.mobile.navigation.Today
+import com.kora.mobile.navigation.ZanaNavHost
+import com.kora.mobile.navigation.startDestination
+import kotlinx.coroutines.launch
+
+private const val CODE_NAVIGATION = "NAV-1"
+private const val CODE_PAGE = "PAGE-1"
+
+/**
+ * The whole signed-in and signed-out app. Not signed in: sign-in (or the signed-out page right after signing out).
+ * Signed in: the workspace frame with the top bar, the navigation bar, Menu, Profile and notifications.
+ */
+@Composable
+fun AppFrame(modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val session by container.session.state.collectAsStateWithLifecycle()
+    var wasSignedIn by rememberSaveable { mutableStateOf(false) }
+    val current = session
+    LaunchedEffect(current is SessionState.SignedIn) { if (current is SessionState.SignedIn) wasSignedIn = true }
+    Surface(modifier = modifier.fillMaxSize(), color = ZanaTheme.colors.paper) {
+        when {
+            current is SessionState.SignedIn -> SignedInFrame(current.scope, current.user, container)
+            wasSignedIn && current == SessionState.SignedOut ->
+                SignedOutPage(
+                    title = stringResource(R.string.signed_out_title),
+                    text = stringResource(R.string.signed_out_text),
+                    actionLabel = stringResource(R.string.sign_in_again),
+                    onSignIn = { wasSignedIn = false },
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                )
+            else -> SignInRoute()
+        }
+    }
+}
+
+@Composable
+private fun SignedInFrame(
+    scope: Scope,
+    user: SessionUser,
+    container: AppContainer,
+) {
+    val viewModel: FrameViewModel =
+        viewModel(
+            key = scope.key,
+            factory =
+                factoryOf {
+                    FrameViewModel(scope, container.frameSources, container.notifications) {
+                        container.session.signOut()
+                    }
+                },
+        )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel) { viewModel.open() }
+    LaunchedEffect(viewModel) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() } }
+    when (val load = state.load) {
+        FrameLoad.Loading -> LoadingPage()
+        FrameLoad.Unavailable ->
+            LoadErrorPage(
+                code = CODE_NAVIGATION,
+                onRetry = viewModel::reload,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+            )
+        is FrameLoad.Ready -> ReadyFrame(scope, user, load.model, state.creatable, viewModel, container)
+    }
+}
+
+@Composable
+private fun ReadyFrame(
+    scope: Scope,
+    user: SessionUser,
+    model: FrameModel,
+    creatable: Set<String>,
+    viewModel: FrameViewModel,
+    container: AppContainer,
+) {
+    val navController = rememberNavController()
+    val start = remember { startDestination(SessionState.SignedIn(scope, user), startRoute(model)) }
+    val feed by viewModel.feed.collectAsStateWithLifecycle()
+    val theme by container.preferences.themeMode.collectAsStateWithLifecycle(ZanaThemeMode.System)
+    val uri = LocalUriHandler.current
+    val coroutines = rememberCoroutineScope()
+    val workspace = scope.siteRef?.let(NavigationModel::humanize)?.ifBlank { null }
+    val wording = notificationWording()
+    val pages =
+        FramePages(
+            menu = {
+                MenuPage(
+                    model = model,
+                    workspaceName = workspace ?: stringResource(R.string.shell_workspace_fallback),
+                    onOpen = { navController.openLeaving<Menu>(destinationFor(model, it)) },
+                    onOpenProfile = { navController.navigate(Profile) },
+                    onClose = { navController.popBackStack() },
+                )
+            },
+            profile = {
+                ProfilePage(
+                    state =
+                        ProfileUiState(
+                            name = user.fullName.ifBlank { user.name },
+                            email = user.email,
+                            role = NavigationModel.humanize(user.roles.firstOrNull().orEmpty()),
+                            themeMode = theme,
+                        ),
+                    onThemeSelect = { mode -> coroutines.launch { container.preferences.setThemeMode(mode) } },
+                    onHelp = { uri.openUri(SignInLinks.of(BuildConfig.CLOUD_BASE_URL).help) },
+                    onSignOut = viewModel::signOut,
+                )
+            },
+            notifications = {
+                var filter by rememberSaveable { mutableStateOf(NotificationFilter.All) }
+                val settings = model.menu.firstOrNull { it.kind == GroupKind.Settings }
+                NotificationsPage(
+                    rows = feed.map { it.toRow(wording) },
+                    filter = filter,
+                    onFilterChange = { filter = it },
+                    onOpen = viewModel::markRead,
+                    onMarkAllRead = viewModel::markAllRead,
+                    onOpenSettings =
+                        settings?.items?.firstOrNull()?.let { first ->
+                            { navController.navigate(destinationFor(model, first.route)) }
+                        },
+                )
+            },
+            search = {
+                SearchPage(
+                    model = model,
+                    onOpen = { navController.openLeaving<Search>(destinationFor(model, it)) },
+                    onBack = { navController.popBackStack() },
+                )
+            },
+            problem = { problem ->
+                when (ProblemKind.fromRoute(problem.kind)) {
+                    ProblemKind.NoAccess ->
+                        NoAccessPage(
+                            pageName = stringResource(R.string.shell_this_page),
+                            signedInAs = user.fullName.ifBlank { user.name },
+                            wayOutLabel = stringResource(R.string.shell_way_out),
+                            onWayOut = { navController.openTab(Today) },
+                        )
+                    ProblemKind.LoadError, null ->
+                        LoadErrorPage(code = CODE_PAGE, onRetry = { navController.popBackStack() })
+                }
+            },
+        )
+    FrameScaffold(
+        model = model,
+        navController = navController,
+        startDestination = start,
+        creatable = creatable,
+        hasUnread = feed.any { !it.read },
+        onCheckCreate = viewModel::checkCreate,
+        pages = pages,
+    )
+}
+
+@Composable
+private fun notificationWording(): NotificationWording {
+    val title = stringResource(R.string.shell_notification_title_fallback)
+    val detail = stringResource(R.string.shell_notification_detail_fallback)
+    return remember(title, detail) {
+        NotificationWording(title, detail) { relativeTime(it, System.currentTimeMillis()) }
+    }
+}
+
+/**
+ * The frame around the pages: top bar, navigation bar and the New button where [chromeOf] says, with the
+ * destinations in the middle. It holds no workspace state: the caller gives the [model] and what it knows.
+ */
+@Composable
+internal fun FrameScaffold(
+    model: FrameModel,
+    navController: NavHostController,
+    startDestination: Any,
+    creatable: Set<String>,
+    hasUnread: Boolean,
+    onCheckCreate: (route: String) -> Unit,
+    pages: FramePages,
+    modifier: Modifier = Modifier,
+) {
+    val entry by navController.currentBackStackEntryAsState()
+    val chrome = chromeOf(entry?.destination)
+    val pageRoute = entry?.pageRoute()
+    LaunchedEffect(pageRoute) { pageRoute?.let(onCheckCreate) }
+    val tabs = barTabs(model, stringResource(R.string.shell_today))
+    val approvals = stringResource(R.string.frame_tab_approvals)
+    val title = pageRoute?.let { pageTitle(model, it, approvals) } ?: fixedTitle(entry?.destination)
+    Scaffold(
+        modifier = modifier,
+        containerColor = ZanaTheme.colors.paper,
+        contentWindowInsets = WindowInsets(0),
+        topBar = {
+            if (chrome.topBar) {
+                ZanaTopBar(
+                    title = title,
+                    onBack = if (chrome.back) ({ navController.popBackStack() }) else null,
+                    actions = { if (chrome.actions) TopBarActions(navController, hasUnread) },
+                )
+            }
+        },
+        bottomBar = {
+            if (chrome.bar) {
+                ZanaNavigationBar(
+                    tabs = tabs,
+                    currentRoute = entry?.barRoute(),
+                    onTab = { navController.openTab(destinationFor(model, it)) },
+                    onMenu = { navController.navigate(Menu) { launchSingleTop = true } },
+                )
+            }
+        },
+        floatingActionButton = {
+            NewFab(
+                onClick = { pageRoute?.let { navController.navigate(Page("${it.trimEnd('/')}/new")) } },
+                canCreate = chrome.newButton && pageRoute in creatable,
+            )
+        },
+    ) { padding ->
+        val insets = if (chrome.topBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)
+        Box(Modifier.fillMaxSize().padding(padding).then(insets)) {
+            ZanaNavHost(navController, startDestination, pages = pages)
+        }
+    }
+}
+
+@Composable
+private fun TopBarActions(
+    navController: NavHostController,
+    hasUnread: Boolean,
+) {
+    ZanaIconButton(
+        icon = Icons.Outlined.Search,
+        contentDescription = stringResource(R.string.shell_search),
+        onClick = { navController.navigate(Search) { launchSingleTop = true } },
+    )
+    ZanaIconButton(
+        icon = Icons.Outlined.Notifications,
+        contentDescription =
+            stringResource(if (hasUnread) R.string.shell_notifications_unread else R.string.shell_notifications),
+        onClick = { navController.navigate(Notifications) { launchSingleTop = true } },
+        unread = hasUnread,
+    )
+}
+
+@Composable
+private fun LoadingPage() {
+    val label = stringResource(R.string.shell_loading)
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(ZanaTheme.colors.paper)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(ZanaSpace.l),
+        verticalArrangement = Arrangement.spacedBy(ZanaSpace.m),
+    ) {
+        repeat(SKELETON_ROWS) {
+            ZanaSkeleton(label = label, modifier = Modifier.fillMaxWidth().height(ZanaSize.touch))
+        }
+    }
+}
+
+private const val SKELETON_ROWS = 4

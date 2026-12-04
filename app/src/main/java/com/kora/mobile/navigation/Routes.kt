@@ -1,9 +1,10 @@
 package com.kora.mobile.navigation
 
 import com.kora.mobile.data.SessionState
+import com.kora.mobile.domain.StartPlace
 import kotlinx.serialization.Serializable
 
-/** The workspace home address, used when the navigation names no start page. */
+/** The workspace home address: a page route that opens no record list. */
 const val HOME_ROUTE = "/workspace"
 
 /** Sign in with the Zana account. Full screen, no tabs. */
@@ -53,15 +54,19 @@ data class Problem(
 )
 
 /**
- * Where the app opens. Anyone not signed in opens sign-in; a signed-in person opens the start page the navigation
- * gives ([startRoute], a register for a cashier) or the workspace home when it gives none.
+ * Where the app opens. Anyone not signed in opens sign-in; a signed-in person opens the place [start] names
+ * (H1's `startRoute`: the till for someone with a register, otherwise Today).
  */
 fun startDestination(
     session: SessionState,
-    startRoute: String?,
+    start: StartPlace,
 ): Any =
     when (session) {
-        is SessionState.SignedIn -> startRoute?.let(::Till) ?: Page(HOME_ROUTE)
+        is SessionState.SignedIn ->
+            when (start) {
+                is StartPlace.Till -> Till(start.route)
+                StartPlace.Today -> Today
+            }
         SessionState.SignedOut,
         SessionState.Opening,
         SessionState.Preparing,

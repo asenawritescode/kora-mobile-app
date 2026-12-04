@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Today
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.kora.mobile.domain.NavTab
 import com.kora.mobile.domain.TabKind
@@ -45,6 +46,7 @@ internal object EngineIcons {
             "file-text" to Icons.Outlined.Description,
             "wallet" to Icons.Outlined.AccountBalanceWallet,
             "truck" to Icons.Outlined.LocalShipping,
+            "today" to Icons.Outlined.Today,
         )
 
     /** The symbol of an Engine icon [name]; null or unknown gives the neutral symbol. */

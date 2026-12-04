@@ -87,4 +87,18 @@ class KoraHttpClient(vault: SessionSecretStore) {
         val code = obj?.optString("code")?.takeIf(String::isNotBlank) ?: "http_$status"
         return KoraError(code, message, status, obj?.optString("field")?.takeIf(String::isNotBlank), status >= 500 || status == 429)
     }
+
+    /**
+     * Opens a long-lived server-sent event stream with this scope's session. The caller reads lines and closes the
+     * reader; a refused request throws [KoraError] with the status.
+     */
+    suspend fun openEventStream(
+        scope: Scope,
+        path: String,
+        query: Map<String, String> = emptyMap(),
+    ): java.io.Reader =
+        withContext(Dispatchers.IO) {
+            val address = engineAddress(scope, path, query)
+            connectEventStream(scope, address, cookies.header(scope, address.path))
+        }
 }
