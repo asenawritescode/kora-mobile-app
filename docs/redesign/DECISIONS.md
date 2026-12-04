@@ -54,3 +54,9 @@ Dark or light is remembered on that phone straight away. When the account can st
 ## Already ruled, unchanged
 
 The pilot is cash only: no M-Pesa, no credit sales, no printing or receipts, no eTIMS, no "sell as a custom item". Hold (park a sale) stays in.
+
+## Owner answers 2026-12-04
+
+- Cashiers use their own phones, so there is no "Is this your own phone?" step at sign-in.
+- Fingerprint or face unlock after 5 minutes of not using the app: yes, for the pilot, as the native design says. It is built as its own ticket (G1) after the landing work (D3).
+- The production Cloud address is https://cloud.kora.mradiafrica.com.

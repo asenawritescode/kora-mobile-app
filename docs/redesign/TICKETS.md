@@ -47,10 +47,10 @@ A red pass is fixed on the branch before the next wave starts.
 | 4 | B8 (haiku), B9 (sonnet), B10 (sonnet), C3 (haiku), C4 (haiku), C5 (haiku), C6 (haiku), C7 (sonnet), C8 (haiku), C9 (sonnet), D2 (sonnet), E4 (sonnet), F1 (haiku), F2 (haiku) | frame pieces, sign-in screen |
 | 5 | C10 (sonnet), E5 (sonnet), E6 (sonnet), E7 (haiku), E8 (sonnet) | frame goes live; old shell deleted |
 | 6 | D3 (sonnet), E9 (sonnet) | sign in with password and make a cash sale on the phone |
-| 7 | D4 (haiku, after K1), D5 (haiku), F3 (sonnet), F4 (haiku), E10–E13 (sonnet, each after its Engine item) | |
+| 7 | D4 (haiku, after K1), D5 (haiku), F3 (sonnet), F4 (haiku), G1 (sonnet, after D3), E10–E13 (sonnet, each after its Engine item) | |
 | 8 | E14 (sonnet), E15 (haiku), Z1 (sonnet) | offline proof, old code removed, device run, final PR |
 
-Packages: A = 1 look, B = 2 components, C = 3 frame, D = 4 sign-in, E = 5 till, F = 6 offline and problem states,
+Packages: A = 1 look, B = 2 components, C = 3 frame, D = 4 sign-in, E = 5 till, F = 6 offline and problem states, G = device security,
 K = other repositories.
 
 ---
@@ -316,6 +316,9 @@ used" and switching need K2 and are not in the pilot.
 - **Done when:** Robolectric test: sign in → first page for the role (till for a cashier) with no screen in
   between; sign out → signed-out page → sign in again with the email kept; the Maestro flow is written.
 - **Depends on:** D2, C10.
+- **Note (Engine origin):** D1 assumed the Engine origin is `InstanceStore.defaultUrl()`. D3 must confirm this before
+  wiring the landing: check whether the `hostname` in Cloud's sign-in response should drive the Engine origin instead,
+  and use that if so. Production Cloud base URL is `https://cloud.kora.mradiafrica.com`.
 
 ### D4 Sign in with an emailed code (haiku) — Wave 7, after K1
 - **Files:** `feature/signin/SignInScreen.kt`, `SignInViewModel.kt`, `data/CloudAuthClient.kt`, tests.
@@ -463,6 +466,16 @@ Each: screenshots per step light and dark; action hidden when its operation is a
 ### F4 Waiting sales list (haiku) — Wave 7
 - **Files (new):** `feature/till/WaitingSales.kt`, test. **Source:** WS-States `all` (queued records with markers).
 - **Done when:** each waiting sale shows its number, amount and marker, never an operation ref. **Depends on:** E9, F1.
+
+### G1 Biometric unlock after 5 minutes idle (sonnet) — Wave 7
+- **Files:** `security/IdleLock.kt` (new), `frame/AppFrame.kt` (lock cover), `app/build.gradle.kts` and
+  `gradle/libs.versions.toml` (add `androidx.biometric`), tests. A1 is done, so G1 itself may add this one dependency.
+- **Do:** after 5 minutes without use, cover the app and ask for fingerprint or face through Android `BiometricPrompt`
+  (device credential as fallback). Rule from DS-Native; owner approved it for the pilot on 2026-12-04. The sale in
+  progress and the session are kept; only the screen is covered.
+- **Done when:** unit tests for the idle timer (locks at 5 minutes, unlock restores the page, activity resets the
+  timer); screenshot `lock__cover`; no biometric data is read or stored by the app.
+- **Depends on:** D3.
 
 ### Z1 Offline proof and final pass (sonnet) — Wave 8
 - **Files:** tests only: `data/offline/TillOfflineScenarioTest.kt`.
