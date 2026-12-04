@@ -1,10 +1,12 @@
 package com.kora.mobile.feature.till
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kora.mobile.data.QueueState
 import com.kora.mobile.di.LocalAppContainer
@@ -27,9 +29,7 @@ fun WaitingSalesRoute(
 ) {
     val container = LocalAppContainer.current
     val queue by rememberQueueState(scope)
-    val currency by produceState(Currency.PLAIN, scope.key) {
-        val formatting = container.currencySource.formatting(scope)
-        value = formatting
-    }
+    var currency by remember { mutableStateOf(Currency.PLAIN) }
+    LaunchedEffect(scope.key) { currency = container.currencySource.formatting(scope) }
     WaitingSalesSheet(waitingSales(queue, currency), onDismiss)
 }

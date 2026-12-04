@@ -5,8 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -55,10 +56,8 @@ fun rememberPayOutApprovalsOffered(): Boolean {
     val container = LocalAppContainer.current
     val session by container.session.state.collectAsStateWithLifecycle()
     val signedIn = session as? SessionState.SignedIn ?: return false
-    val offered by produceState(false, signedIn.scope.key) {
-        val page = loadOwnerPage(container, signedIn.scope)
-        value = page != null
-    }
+    var offered by remember { mutableStateOf(false) }
+    LaunchedEffect(signedIn.scope.key) { offered = loadOwnerPage(container, signedIn.scope) != null }
     return offered
 }
 
@@ -69,10 +68,8 @@ fun PayOutApprovalsRoute(modifier: Modifier = Modifier) {
     val session by container.session.state.collectAsStateWithLifecycle()
     val signedIn = session as? SessionState.SignedIn ?: return
     val scope = signedIn.scope
-    val page by produceState<OwnerPage?>(null, scope.key) {
-        val loaded = loadOwnerPage(container, scope)
-        value = loaded
-    }
+    var page by remember { mutableStateOf<OwnerPage?>(null) }
+    LaunchedEffect(scope.key) { page = loadOwnerPage(container, scope) }
     val ready = page ?: return
     val viewModel: PayOutApprovalsViewModel =
         viewModel(
