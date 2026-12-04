@@ -1,0 +1,1 @@
+{"error":{"code":"kernel.VALIDATION_FAILED","message":"validation failed","details":{"fields":[{"doctype":"Product","field":"product_name","message":"Product name is required.","type":"ValidationError"},{"doctype":"Product","field":"selling_price","message":"Selling price (base currency) is required.","type":"ValidationError"}]}}}
