@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Offline banner under the top bar (WS-States all, DS-Native app-wide states). -->
+    <string name="connection_offline_title">You’re offline.</string>
+    <string name="connection_saved_here">What you do is saved on this phone and sent when you’re back online.</string>
+    <plurals name="connection_waiting">
+        <item quantity="one">%d change is waiting on this phone.</item>
+        <item quantity="other">%d changes are waiting on this phone.</item>
+    </plurals>
+    <string name="connection_last_synced">Last synced %1$s.</string>
+    <string name="connection_try_now">Try now</string>
+    <!-- Back-online note, shown for a few seconds. -->
+    <string name="connection_back_title">Back online.</string>
+    <plurals name="connection_sending">
+        <item quantity="one">Sending %d change.</item>
+        <item quantity="other">Sending %d changes.</item>
+    </plurals>
+    <plurals name="connection_sent">
+        <item quantity="one">%d change sent.</item>
+        <item quantity="other">%d changes sent.</item>
+    </plurals>
+    <string name="connection_up_to_date">Everything is up to date.</string>
+</resources>

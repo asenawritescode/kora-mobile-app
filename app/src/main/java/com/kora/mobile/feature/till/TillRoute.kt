@@ -73,15 +73,23 @@ private suspend fun loadSetup(
         TillSetup.Failed
     }
 
+/** How the till leaves ([onBack]) and, when the frame knows it, the [connection] its header chip shows. */
+private data class TillLinks(
+    val onBack: () -> Unit,
+    val connection: TillConnection?,
+)
+
 /**
  * The till for the register page at [route]: opens the session first (or shows only the open-till step), then the
- * sale screen. [onBack] leaves the till. Draws nothing while no one is signed in.
+ * sale screen. [onBack] leaves the till. Draws nothing while no one is signed in. A non-null [connection] (the
+ * frame's connection state) decides the header chip; null leaves it to what the till itself saw.
  */
 @Composable
 fun TillRoute(
     route: String,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    connection: TillConnection? = null,
 ) {
     val container = LocalAppContainer.current
     val session by container.session.state.collectAsStateWithLifecycle()
@@ -102,7 +110,8 @@ fun TillRoute(
             }
         TillSetup.Failed ->
             LoadErrorPage(stringResource(R.string.till_setup_check_code), { attempt++ }, modifier)
-        is TillSetup.Ready -> ReadyTill(container, signedIn.scope, signedIn.user, route, ready, onBack, modifier)
+        is TillSetup.Ready ->
+            ReadyTill(container, signedIn.scope, signedIn.user, route, ready, TillLinks(onBack, connection), modifier)
     }
 }
 
@@ -113,7 +122,7 @@ private fun ReadyTill(
     user: SessionUser,
     route: String,
     ready: TillSetup.Ready,
-    onBack: () -> Unit,
+    links: TillLinks,
     modifier: Modifier,
 ) {
     val toasts = remember { ZanaSnackbarState() }
@@ -137,8 +146,9 @@ private fun ReadyTill(
                 },
         )
     Box(modifier.fillMaxSize()) {
-        SessionGate(gate, onLeave = onBack, onNotice = { text -> coroutines.launch { toasts.show(text) } }) { session ->
-            TillWithSession(container, scope, ready, session, toasts, onBack)
+        val onNotice: (String) -> Unit = { text -> coroutines.launch { toasts.show(text) } }
+        SessionGate(gate, onLeave = links.onBack, onNotice = onNotice) { session ->
+            TillWithSession(container, scope, ready, session, toasts, links)
         }
     }
 }
@@ -150,8 +160,9 @@ private fun TillWithSession(
     ready: TillSetup.Ready,
     session: JSONObject,
     toasts: ZanaSnackbarState,
-    onBack: () -> Unit,
+    links: TillLinks,
 ) {
+    val onBack = links.onBack
     val contract = ready.contract
     val reserve = contract.operations.reserveNumbers
     val reserveInputs = reserve?.inputs?.keys.orEmpty()
@@ -212,5 +223,5 @@ private fun TillWithSession(
                 onBack = onBack,
             )
         }
-    TillScreen(state, actions, toasts)
+    TillScreen(links.connection?.let { state.copy(connection = it) } ?: state, actions, toasts)
 }
