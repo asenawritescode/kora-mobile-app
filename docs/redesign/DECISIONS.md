@@ -51,6 +51,14 @@ Dark or light is remembered on that phone straight away. When the account can st
 **Unblocks:** the profile page in the app frame.
 **Cost to change:** low. Only where the choice is kept changes.
 
+## 7. The first page after signing in (added 4 Dec)
+
+**Decision: anyone who has a till opens straight on the till. Everyone else opens on their first tab. The app has no separate "home" page for now.**
+A cashier is selling one tap after opening the app. An owner who does not sell opens on the first thing they use, not on a welcome page they have to leave.
+Why no home page yet: the designer has not drawn one for the app. The "home redesign at 390" drawing is the home page of the Zana **website**, not of the app. The native-app page shows a "Today" tab but not what is on it, and we do not put undrawn screens in the app.
+**Owner action:** ask the designer to draw "Today" for the phone together with Insights (decision 5). If the home page you meant is the website's, that is fixed in the website, not in this app.
+**Cost to change:** low. Adding Today later is one new tab.
+
 ## Already ruled, unchanged
 
 The pilot is cash only: no M-Pesa, no credit sales, no printing or receipts, no eTIMS, no "sell as a custom item". Hold (park a sale) stays in.
