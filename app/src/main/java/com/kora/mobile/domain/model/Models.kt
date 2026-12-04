@@ -60,4 +60,19 @@ data class Scope(
 ) {
     val key: String get() = listOf(origin.trimEnd('/'), siteRef.orEmpty(), businessScope.tenantId, userId, businessScope.kind, businessScope.legalEntityId.orEmpty()).joinToString("|")
 }
-data class KoraError(val code: String, override val message: String, val status: Int? = null, val field: String? = null, val retryable: Boolean = false) : Exception(message)
+data class KoraError(
+    val code: String,
+    override val message: String,
+    val status: Int? = null,
+    val field: String? = null,
+    val retryable: Boolean = false,
+    val fields: List<FieldFailure> = emptyList(),
+) : Exception(message)
+
+/** One field the Engine rejected (`error.details.fields[]`). [doctype] names the form or one of its child types. */
+data class FieldFailure(
+    val doctype: String?,
+    val field: String?,
+    val message: String,
+    val type: String?,
+)

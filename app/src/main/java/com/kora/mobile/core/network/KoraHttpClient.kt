@@ -1,6 +1,7 @@
 package com.kora.mobile.core.network
 
 import com.kora.mobile.core.security.SessionSecretStore
+import com.kora.mobile.domain.model.FieldFailure
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.model.Scope
 import kotlinx.coroutines.Dispatchers
@@ -81,20 +82,6 @@ class KoraHttpClient(vault: SessionSecretStore) {
         finally { connection.disconnect() }
     }
 
-    private fun decodeError(status: Int, payload: Any?): KoraError {
-        val error = (payload as? JSONObject)?.opt("error")
-        val obj = error as? JSONObject
-        val rawMessage = when (error) { is String -> error; is JSONObject -> error.optString("message", "Request failed ($status)"); else -> "Request failed ($status)" }
-        val message = when {
-            rawMessage.contains("uq_tabProduct_reference", ignoreCase = true) ||
-                (rawMessage.contains("duplicate", ignoreCase = true) && rawMessage.contains("product_reference", ignoreCase = true)) ->
-                "A product with this reference already exists. Change the reference and try again."
-            else -> rawMessage
-        }
-        val code = obj?.optString("code")?.takeIf(String::isNotBlank) ?: "http_$status"
-        return KoraError(code, message, status, obj?.optString("field")?.takeIf(String::isNotBlank), status >= 500 || status == 429)
-    }
-
     /**
      * Opens a long-lived server-sent event stream with this scope's session. The caller reads lines and closes the
      * reader; a refused request throws [KoraError] with the status.
@@ -108,6 +95,47 @@ class KoraHttpClient(vault: SessionSecretStore) {
             val address = engineAddress(scope, path, query)
             connectEventStream(scope, address, cookies.header(scope, address.path))
         }
+}
+
+/**
+ * Maps an Engine error body onto [KoraError]. Three shapes: `{"error":"text"}` (401), `{"error":{"message"}}` (404),
+ * and `{"error":{"code","message","details":{"fields":[…]}}}` or `{"error":{"errors":[…]}}` (400, 409). Field rows
+ * are kept whole so a form can show each message under its field.
+ */
+internal fun decodeError(
+    status: Int,
+    payload: Any?,
+): KoraError {
+    val error = (payload as? JSONObject)?.opt("error")
+    if (error is String) return KoraError("http_$status", error, status, retryable = status >= 500 || status == 429)
+    val body = error as? JSONObject
+    val first = body?.optJSONArray("errors")?.optJSONObject(0) ?: body
+    return KoraError(
+        code = first?.optString("code").orEmpty().ifBlank { "http_$status" },
+        message = first?.optString("message").orEmpty().ifBlank { "Request failed ($status)" },
+        status = status,
+        field = first?.optString("field").orEmpty().takeIf(String::isNotBlank),
+        retryable = status >= 500 || status == 429,
+        fields = failureRows(body),
+    )
+}
+
+/** The `details.fields[]` rows of the envelope, from `errors[]` when the Engine sends that form. */
+private fun failureRows(body: JSONObject?): List<FieldFailure> {
+    if (body == null) return emptyList()
+    val errors = body.optJSONArray("errors")
+    val items = errors?.let { list -> (0 until list.length()).mapNotNull(list::optJSONObject) } ?: listOf(body)
+    return items.flatMap { item ->
+        val rows = item.optJSONObject("details")?.optJSONArray("fields") ?: return@flatMap emptyList()
+        (0 until rows.length()).mapNotNull(rows::optJSONObject).map { row ->
+            FieldFailure(
+                doctype = row.optString("doctype").takeIf(String::isNotBlank),
+                field = row.optString("field").takeIf(String::isNotBlank),
+                message = row.optString("message"),
+                type = row.optString("type").takeIf(String::isNotBlank),
+            )
+        }
+    }
 }
 
 /** One line per failed call: method, path (no query, body, cookies or tokens), then status and Engine error code. */
