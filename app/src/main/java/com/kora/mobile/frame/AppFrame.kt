@@ -1,5 +1,6 @@
 package com.kora.mobile.frame
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -69,10 +71,14 @@ import com.kora.mobile.navigation.Search
 import com.kora.mobile.navigation.Today
 import com.kora.mobile.navigation.ZanaNavHost
 import com.kora.mobile.navigation.startDestination
+import com.kora.mobile.security.IdleLock
+import com.kora.mobile.security.IdleLockGate
+import com.kora.mobile.security.deviceCanUnlock
 import kotlinx.coroutines.launch
 
 private const val CODE_NAVIGATION = "NAV-1"
 private const val CODE_PAGE = "PAGE-1"
+private const val IDLE_LOCK_KEY = "idle-lock"
 
 /**
  * The whole signed-in and signed-out app. Not signed in: sign-in (or the signed-out page right after signing out).
@@ -133,29 +139,47 @@ private fun SignedInFrame(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel) { viewModel.open() }
     LaunchedEffect(viewModel) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() } }
+    val context = LocalContext.current.applicationContext
+    val idleLock: IdleLock =
+        viewModel(
+            key = IDLE_LOCK_KEY,
+            factory =
+                factoryOf { IdleLock(now = SystemClock::elapsedRealtime, canLock = { deviceCanUnlock(context) }) },
+        )
+    // Leaving covered must not leave the next sign-in covered.
     val signInAgain = {
+        idleLock.unlock()
         onLeave()
         viewModel.signOut()
     }
-    when (val load = state.load) {
-        FrameLoad.Loading -> LoadingPage()
-        // The Engine no longer accepts this session (for example one restored after an upgrade).
-        FrameLoad.SessionEnded ->
-            SessionEnded(
-                kicker = stringResource(R.string.session_ended_kicker),
-                title = stringResource(R.string.session_ended_title),
-                text = stringResource(R.string.session_ended_text),
-                actionLabel = stringResource(R.string.sign_in_again),
-                onSignIn = { signInAgain() },
-            )
-        FrameLoad.Unavailable ->
-            LoadErrorPage(
-                code = CODE_NAVIGATION,
-                onRetry = viewModel::reload,
-                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-                onSignIn = { signInAgain() },
-            )
-        is FrameLoad.Ready -> ReadyFrame(scope, user, load.model, state, viewModel, container)
+    // Only the screen is covered when idle: the page, the sale in progress and the offline queue are kept.
+    IdleLockGate(
+        lock = idleLock,
+        onSignOut = {
+            idleLock.unlock()
+            viewModel.signOut()
+        },
+    ) {
+        when (val load = state.load) {
+            FrameLoad.Loading -> LoadingPage()
+            // The Engine no longer accepts this session (for example one restored after an upgrade).
+            FrameLoad.SessionEnded ->
+                SessionEnded(
+                    kicker = stringResource(R.string.session_ended_kicker),
+                    title = stringResource(R.string.session_ended_title),
+                    text = stringResource(R.string.session_ended_text),
+                    actionLabel = stringResource(R.string.sign_in_again),
+                    onSignIn = { signInAgain() },
+                )
+            FrameLoad.Unavailable ->
+                LoadErrorPage(
+                    code = CODE_NAVIGATION,
+                    onRetry = viewModel::reload,
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                    onSignIn = { signInAgain() },
+                )
+            is FrameLoad.Ready -> ReadyFrame(scope, user, load.model, state, viewModel, container)
+        }
     }
 }
 

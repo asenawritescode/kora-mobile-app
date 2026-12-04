@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lock_title">Zana is locked</string>
+    <string name="lock_text">You were away for a while. Your sale in progress is kept. Unlock to carry on.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_sign_out">Sign out</string>
+    <string name="lock_prompt_title">Unlock Zana</string>
+    <string name="lock_prompt_subtitle">Use your fingerprint, face or phone lock.</string>
+</resources>
