@@ -79,3 +79,23 @@ class FinderStateTest {
         assertEquals("Jogoo maize flour 2 kg", Favourites[0].title)
     }
 }
+
+class FinderFilterTest {
+    @Test
+    fun everyFilterReadsBackFromItsKey() {
+        val filters =
+            listOf(
+                FinderFilter.All,
+                FinderFilter.Favourites,
+                FinderFilter.Recent,
+                FinderFilter.Category("a:b"),
+            )
+        for (filter in filters) assertEquals(filter, FinderFilter.fromKey(filter.key))
+    }
+
+    @Test
+    fun anUnknownOrMissingKeyIsAll() {
+        assertEquals(FinderFilter.All, FinderFilter.fromKey(null))
+        assertEquals(FinderFilter.All, FinderFilter.fromKey("tabs"))
+    }
+}

@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -27,7 +25,6 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -43,23 +40,23 @@ import androidx.compose.ui.text.input.VisualTransformation
 import com.kora.mobile.R
 import com.kora.mobile.design.components.FieldDecoration
 import com.kora.mobile.design.components.FieldMode
+import com.kora.mobile.design.components.ZanaChip
 import com.kora.mobile.design.components.ZanaFieldInput
 import com.kora.mobile.design.components.ZanaIconButton
-import com.kora.mobile.design.components.ZanaSegmented
 import com.kora.mobile.design.theme.ZanaBorder
 import com.kora.mobile.design.theme.ZanaRadius
 import com.kora.mobile.design.theme.ZanaSize
 import com.kora.mobile.design.theme.ZanaSpace
 import com.kora.mobile.design.theme.ZanaTheme
-import com.kora.mobile.design.theme.note
 import com.kora.mobile.design.theme.zanaInputFocus
 
 private const val TILE_COLUMNS = 3
 
 /**
- * The item finder of the till: a search field with a camera button, Favourites / Recent / Categories, and the
- * list under them. Typing replaces the tabs' body with results. All state comes in as [state]; nothing is
- * loaded here. [contentPadding] leaves room for whatever sits over the bottom of the list.
+ * The item finder of the till: a search field with a camera button, a row of filter chips (All, Favourites,
+ * Recent, then one per category) and the items under them. Typing replaces the grid with results, found
+ * within the chosen chip. All state comes in as [state]; nothing is loaded here. [contentPadding] leaves room
+ * for whatever sits over the bottom of the list.
  */
 @Composable
 fun Finder(
@@ -69,31 +66,45 @@ fun Finder(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     Column(modifier = modifier) {
-        Column(
-            modifier = Modifier.padding(horizontal = ZanaSpace.m, vertical = ZanaSpace.s),
-            verticalArrangement = Arrangement.spacedBy(ZanaSpace.s),
-        ) {
+        Column(modifier = Modifier.padding(horizontal = ZanaSpace.m, vertical = ZanaSpace.s)) {
             SearchRow(state, actions)
-            if (!state.searching) {
-                ZanaSegmented(
-                    options =
-                        listOf(
-                            stringResource(R.string.finder_tab_favourites),
-                            stringResource(R.string.finder_tab_recent),
-                            stringResource(R.string.finder_tab_categories),
-                        ),
-                    selectedIndex = state.tab.ordinal,
-                    onSelect = { actions.onTabChange(FinderTab.entries[it]) },
-                )
+        }
+        FilterRow(state, actions)
+        if (state.searching) {
+            SearchBody(state, actions, contentPadding)
+        } else {
+            ShelfBody(state, actions, contentPadding)
+        }
+    }
+}
+
+@Composable
+private fun FilterRow(
+    state: FinderState,
+    actions: FinderActions,
+) {
+    @Composable
+    fun Chip(
+        filter: FinderFilter,
+        label: String,
+    ) = ZanaChip(label, selected = state.filter == filter, onClick = { actions.onFilterChange(filter) })
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = ZanaSpace.m),
+        horizontalArrangement = Arrangement.spacedBy(ZanaSpace.xs),
+    ) {
+        item(key = FinderFilter.All.key) { Chip(FinderFilter.All, stringResource(R.string.finder_filter_all)) }
+        if (state.favourites.isNotEmpty()) {
+            item(key = FinderFilter.Favourites.key) {
+                Chip(FinderFilter.Favourites, stringResource(R.string.finder_filter_favourites))
             }
         }
-        when {
-            state.searching -> SearchBody(state, actions, contentPadding)
-            state.tab == FinderTab.Favourites -> FavouritesBody(state, actions, contentPadding)
-            state.tab == FinderTab.Recent ->
-                RowsBody(state.recent, state, actions, RowLook(stock = StockPlacement.None), contentPadding)
-            state.openCategory == null -> CategoriesBody(state, actions, contentPadding)
-            else -> CategoryItemsBody(state, actions, contentPadding)
+        if (state.recent.isNotEmpty()) {
+            item(key = FinderFilter.Recent.key) {
+                Chip(FinderFilter.Recent, stringResource(R.string.finder_filter_recent))
+            }
+        }
+        items(state.categories, key = { FinderFilter.Category(it.id).key }) { category ->
+            Chip(FinderFilter.Category(category.id), category.name)
         }
     }
 }
@@ -166,7 +177,7 @@ private fun SearchGlyph() =
     Icon(imageVector = Icons.Outlined.Search, contentDescription = null, tint = ZanaTheme.colors.ink2)
 
 @Composable
-private fun FavouritesBody(
+private fun ShelfBody(
     state: FinderState,
     actions: FinderActions,
     padding: PaddingValues,
@@ -178,37 +189,8 @@ private fun FavouritesBody(
         horizontalArrangement = Arrangement.spacedBy(ZanaSpace.s),
         verticalArrangement = Arrangement.spacedBy(ZanaSpace.s),
     ) {
-        items(state.favourites, key = { it.key }) { item ->
+        items(state.shelf, key = { it.key }) { item ->
             ItemTile(item, state.currency, onAdd = { actions.onAdd(item, 1) })
-        }
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Text(
-                text = stringResource(R.string.finder_favourites_note, state.favourites.size),
-                style = ZanaTheme.type.note(),
-                color = ZanaTheme.colors.ink3,
-                modifier = Modifier.padding(horizontal = ZanaSpace.xs),
-            )
-        }
-    }
-}
-
-@Composable
-internal fun RowsBody(
-    rows: List<FinderItem>,
-    state: FinderState,
-    actions: FinderActions,
-    look: RowLook,
-    padding: PaddingValues,
-    header: (@Composable () -> Unit)? = null,
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = bodyPadding(padding),
-        verticalArrangement = Arrangement.spacedBy(ZanaSpace.xs / 2),
-    ) {
-        header?.let { item { it() } }
-        items(rows, key = { it.key }) { item ->
-            ItemRow(item, state.currency, look, onAdd = { actions.onAdd(item, 1) })
         }
     }
 }

@@ -34,23 +34,19 @@ class FinderScreenshotTest {
     ) = baseState().copy(query = query, results = results)
 
     @Test
-    fun favourites() = record("favourites", baseState())
+    fun all() = record("all", baseState())
 
     @Test
-    fun recent() = record("recent", baseState().copy(tab = FinderTab.Recent))
+    fun favourites() = record("favourites", baseState().copy(filter = FinderFilter.Favourites, shelf = Favourites))
 
     @Test
-    fun categories() = record("categories", baseState().copy(tab = FinderTab.Categories))
+    fun recent() = record("recent", baseState().copy(filter = FinderFilter.Recent, shelf = Recent))
 
     @Test
-    fun categoryOpen() =
+    fun categoryChosen() =
         record(
-            "category-open",
-            baseState().copy(
-                tab = FinderTab.Categories,
-                openCategory = Categories[4],
-                categoryItems = DairyItems,
-            ),
+            "category-chosen",
+            baseState().copy(filter = FinderFilter.Category(Categories[4].id), shelf = DairyItems),
         )
 
     @Test

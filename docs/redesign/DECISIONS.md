@@ -68,3 +68,10 @@ The pilot is cash only: no M-Pesa, no credit sales, no printing or receipts, no 
 - Cashiers use their own phones, so there is no "Is this your own phone?" step at sign-in.
 - Fingerprint or face unlock after 5 minutes of not using the app: yes, for the pilot, as the native design says. It is built as its own ticket (G1) after the landing work (D3).
 - The production Cloud address is https://cloud.kora.mradiafrica.com.
+
+## Till product picker: all products first (owner, 4 Dec)
+
+- The till shows every product by default. One row of filter chips sits above the grid: All (chosen at the start), Favourites, Recent, then one chip per category from the catalogue. Favourites is hidden when the shop has none, Recent when nothing was sold yet.
+- Search works across all products and combines with the chosen chip. The chosen chip is kept across rotation and the app being closed by the phone.
+- The "Favourites are the owner's N fastest sellers" note is gone, because the start view is no longer Favourites.
+- This overrides the design board's Favourites / Recent / Categories tabs. The board should be redrawn to match.
