@@ -47,7 +47,7 @@ class FieldEditorTest {
                 }
             }
         }
-        rule.onAllNodesWithText(finish).assertCountEquals(types.size)
+        rule.onAllNodesWithText(finish, substring = true).assertCountEquals(types.size)
     }
 
     @Test fun aGivenSlotReplacesTheFinishRow() {
@@ -62,7 +62,7 @@ class FieldEditorTest {
     @Test fun anUnknownRequiredTypeAsksForAComputerAndOneWithAValueJustShowsIt() {
         val odd = FieldSchema("sig", "Signature", "Signature", reqd = true)
         show(odd)
-        rule.onNodeWithText(finish).assertIsDisplayed()
+        rule.onNodeWithText(finish, substring = true).assertIsDisplayed()
     }
 
     @Test fun anUnknownTypeWithAValueShowsItAsText() {

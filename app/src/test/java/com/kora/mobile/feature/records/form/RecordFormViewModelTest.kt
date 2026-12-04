@@ -89,7 +89,7 @@ class RecordFormViewModelTest {
             vm.onChange("payee", "Fixture Supplier")
             assertNull(vm.state.value.issues["payee"])
             val remaining = vm.state.value.issues
-        assertTrue(remaining.containsKey("amount"))
+            assertTrue(remaining.containsKey("amount"))
             assertTrue(vm.state.value.dirty)
         }
 

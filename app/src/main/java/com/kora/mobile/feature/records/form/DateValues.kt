@@ -45,7 +45,10 @@ internal object DateValues {
     fun stored(
         local: LocalDateTime,
         zone: ZoneId = ZoneId.systemDefault(),
-    ): String = ZonedDateTime.of(local, zone).truncatedTo(ChronoUnit.MINUTES).toInstant().toString()
+    ): String {
+        val minute = ZonedDateTime.of(local, zone).truncatedTo(ChronoUnit.MINUTES)
+        return minute.toInstant().toString()
+    }
 
     fun atTime(
         date: LocalDate,

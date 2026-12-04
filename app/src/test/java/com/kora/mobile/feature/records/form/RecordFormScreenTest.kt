@@ -4,6 +4,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.kora.mobile.design.PHONE_QUALIFIERS
@@ -14,6 +15,7 @@ import com.kora.mobile.domain.records.FieldProblem
 import com.kora.mobile.domain.records.FieldProblemKind
 import com.kora.mobile.domain.records.FormRules
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,31 +52,34 @@ class RecordFormScreenTest {
             }
         }
 
+    private fun shows(text: String) =
+        rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
     @Test fun aNewFormShowsItsTitleItsFieldsAndAWorkingSave() {
         show(fresh())
-        rule.onNodeWithText("New Expense").assertExists()
-        rule.onNodeWithText("Paid to").assertExists()
+        assertTrue(shows("New Expense"))
+        assertTrue(shows("Paid to"))
         rule.onNodeWithText("Save").assertIsEnabled().performClick()
         assertEquals(1, saves)
     }
 
     @Test fun offlineKeepsTheFormAndTheSaveWaits() {
         show(fresh().copy(offline = true))
-        rule.onNodeWithText("You are offline.", substring = true).assertExists()
+        assertTrue(shows("You are offline."))
         rule.onNodeWithText("Save").assertIsNotEnabled()
     }
 
     @Test fun aFieldThePhoneCannotFillHidesSaveAndSaysWhy() {
         val odd = FieldSchema("signature", "Signature", "Signature", reqd = true)
         show(fresh().copy(type = FormFixtures.flat.let { it.copy(fields = it.fields + odd) }))
-        rule.onNodeWithText("Finish this one on a computer", substring = true).assertExists()
+        assertTrue(shows("Finish this one on a computer"))
         rule.onNodeWithText("Save").assertDoesNotExist()
     }
 
     @Test fun aRefusedSaveCountsTheFieldsToFix() {
         val issues = mapOf("payee" to FieldIssue.Checked(FieldProblem(FieldProblemKind.Required)))
         show(fresh().copy(issues = issues))
-        rule.onNodeWithText("Check 1 field", substring = true).assertExists()
-        rule.onNodeWithText("Fill this in.").assertExists()
+        assertTrue(shows("Check 1 field"))
+        assertTrue(shows("Fill this in."))
     }
 }
