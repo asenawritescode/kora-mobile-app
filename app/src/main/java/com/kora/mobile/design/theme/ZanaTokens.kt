@@ -171,6 +171,9 @@ object ZanaSize {
     val mainAction: Dp = 48.dp
     val navigationBar: Dp = 64.dp
 
+    /** Navigation bar tab icon (board: 22 px). */
+    val navIcon: Dp = 22.dp
+
     /** Filter chip pill height (board: 32 px). */
     val chip: Dp = 32.dp
 

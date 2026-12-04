@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation bar tab for the approvals inbox; its count is a badge on the tab. -->
+    <string name="frame_tab_approvals">Approvals</string>
+    <!-- Navigation bar item that opens the full-screen Menu list. -->
+    <string name="frame_menu">Menu</string>
+    <!-- Floating action button that starts a new record on the current page. -->
+    <string name="frame_new">New</string>
+</resources>
