@@ -1,6 +1,6 @@
 package com.kora.mobile.feature.till
 
-import com.kora.mobile.data.QueueResult
+import com.kora.mobile.data.ExecuteResult
 import com.kora.mobile.data.RowsLoad
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -105,11 +105,22 @@ class SessionGateViewModelTest {
     }
 
     @Test fun aRejectedOpenShowsAProblemAndFreesTheButton() {
-        val vm = gate(FakeOpening(sendResult = { QueueResult.Rejected }))
+        val vm = gate(FakeOpening(sendResult = { ExecuteResult.NotPublished }))
         vm.onAmount("100")
         vm.onOpen()
         assertEquals(OpenTillProblem.CannotOpen, vm.form().problem)
         assertFalse(vm.form().busy)
+    }
+
+    @Test fun noConnectionShowsWaitingAndKeepsTheKeyForTheRetry() {
+        val source = FakeOpening(sendResult = { ExecuteResult.NeedsConnection })
+        val vm = gate(source)
+        vm.onAmount("100")
+        vm.onOpen()
+        assertEquals(OpenTillProblem.Waiting, vm.form().problem)
+        assertFalse(vm.form().busy)
+        vm.onOpen()
+        assertEquals(source.sent[0].second, source.sent[1].second)
     }
 
     @Test fun severalCountersWaitForAPick() {

@@ -3,7 +3,7 @@ package com.kora.mobile.feature.till
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kora.mobile.core.contracts.EngineApplicationCatalog
-import com.kora.mobile.data.QueueResult
+import com.kora.mobile.data.ExecuteResult
 import com.kora.mobile.data.RowsLoad
 import com.kora.mobile.data.TillRepository
 import com.kora.mobile.data.newIntentKey
@@ -39,9 +39,7 @@ interface TillOpening {
     suspend fun send(
         body: JSONObject,
         key: String,
-    ): QueueResult
-
-    suspend fun sync()
+    ): ExecuteResult
 }
 
 /** The queries and operation the gate needs from the contract, and who and what money it shows. */
@@ -127,8 +125,11 @@ class SessionGateViewModel(
         key: String,
         form: OpenTillUiState,
     ) {
-        if (source.send(body, key) is QueueResult.Rejected) return fail(OpenTillProblem.CannotOpen)
-        source.sync()
+        when (source.send(body, key)) {
+            is ExecuteResult.Refused, ExecuteResult.NotPublished -> return fail(OpenTillProblem.CannotOpen)
+            ExecuteResult.NeedsConnection -> return fail(OpenTillProblem.Waiting)
+            is ExecuteResult.Completed, ExecuteResult.NotFinished -> Unit
+        }
         val row = (source.session() as? RowsLoad.Loaded)?.rows?.firstOrNull() ?: return fail(OpenTillProblem.Waiting)
         attempt = null
         val amount = minorOf(form.amount, setup.currency)
@@ -263,12 +264,8 @@ class RepositoryTillOpening(
     override suspend fun send(
         body: JSONObject,
         key: String,
-    ): QueueResult {
-        val open = contract.operations.open ?: return QueueResult.Rejected
-        return repository.queue(scope, catalog, open.operation, body, key)
-    }
-
-    override suspend fun sync() {
-        repository.sync(scope, catalog)
+    ): ExecuteResult {
+        val open = contract.operations.open ?: return ExecuteResult.NotPublished
+        return repository.execute(scope, catalog, open.operation, body, key)
     }
 }

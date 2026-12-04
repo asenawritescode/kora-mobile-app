@@ -3,7 +3,7 @@ package com.kora.mobile.feature.till
 import androidx.test.core.app.ApplicationProvider
 import com.kora.mobile.core.contracts.EngineContractDecoder
 import com.kora.mobile.core.contracts.decodeApplicationCatalog
-import com.kora.mobile.data.QueueResult
+import com.kora.mobile.data.ExecuteResult
 import com.kora.mobile.data.RowsLoad
 import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.till.TillContract
@@ -58,8 +58,8 @@ class FakeOpening(
     var session: RowsLoad = RowsLoad.Loaded(emptyList(), false),
     var counters: RowsLoad? = RowsLoad.Loaded(listOf(counter("REG-1", "Counter 1")), false),
     var lastClose: RowsLoad? = RowsLoad.Loaded(emptyList(), false),
-    var sendResult: (String) -> QueueResult = { QueueResult.Queued(it, "local") },
-    /** The session the Engine shows after a sync, or null while still offline. */
+    var sendResult: (String) -> ExecuteResult = { ExecuteResult.Completed(JSONObject()) },
+    /** The session the Engine shows once the open ran, or null while it still shows none. */
     var sessionAfterSync: JSONObject? = null,
 ) : TillOpening {
     val sent = mutableListOf<Pair<JSONObject, String>>()
@@ -77,13 +77,13 @@ class FakeOpening(
     override suspend fun send(
         body: JSONObject,
         key: String,
-    ): QueueResult {
+    ): ExecuteResult {
         sent += body to key
-        return sendResult(key)
-    }
-
-    override suspend fun sync() {
-        sessionAfterSync?.let { session = RowsLoad.Loaded(listOf(it), false) }
+        val result = sendResult(key)
+        if (result is ExecuteResult.Completed) {
+            sessionAfterSync?.let { session = RowsLoad.Loaded(listOf(it), false) }
+        }
+        return result
     }
 
     companion object {

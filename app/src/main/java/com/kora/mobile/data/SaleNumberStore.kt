@@ -1,10 +1,8 @@
 package com.kora.mobile.data
 
 import com.kora.mobile.core.contracts.EngineApplicationCatalog
-import com.kora.mobile.core.contracts.EnginePublishedOperation
 import com.kora.mobile.core.database.LocalDao
 import com.kora.mobile.core.database.LocalEntry
-import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.core.security.PayloadCipher
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.model.Scope
@@ -110,54 +108,46 @@ fun interface NumberReserver {
 
 /** Runs the published reserve operation online, under the given key so a repeated call returns the same block. */
 class OperationNumberReserver(
-    private val http: KoraHttpClient,
+    private val repository: TillRepository,
     private val scope: Scope,
-    private val operation: EnginePublishedOperation,
+    private val catalog: EngineApplicationCatalog,
+    private val operation: OperationRef,
     private val sessionField: String,
 ) : NumberReserver {
     override suspend fun reserve(
         tillSession: String,
         idempotencyKey: String,
-    ): String {
-        val schema = JSONObject().put("id", operation.inputSchema.id).put("version", operation.inputSchema.version)
-        val body =
-            JSONObject()
-                .put("meta", JSONObject().put("idempotency_key", idempotencyKey))
-                .put("input_schema", schema)
-                .put("input", JSONObject().put(sessionField, tillSession))
-        val path = "/api/v2/modules/operations/${operation.operationRef}/execute"
-        return reservedReference(http.postResponse(scope, path, body, idempotencyKey).body)
+    ): String =
+        when (val result = run(tillSession, idempotencyKey)) {
+            is ExecuteResult.Completed -> result.output.textOrNull("reference").orEmpty()
+            ExecuteResult.NotFinished ->
+                throw KoraError("operation_not_finished", "The numbers are not reserved yet", retryable = true)
+            ExecuteResult.NeedsConnection ->
+                throw KoraError("network_error", "Reserving numbers needs a connection", retryable = true)
+            is ExecuteResult.Refused -> throw result.error
+            ExecuteResult.NotPublished -> throw KoraError("operation_not_published", "Numbers cannot be reserved")
+        }
+
+    private suspend fun run(
+        tillSession: String,
+        idempotencyKey: String,
+    ): ExecuteResult {
+        val input = JSONObject().put(sessionField, tillSession)
+        return repository.execute(scope, catalog, operation, input, idempotencyKey)
     }
 
     companion object {
-        /** The reserver for [operation], or null when it is not published or does not take exactly one input. */
+        /** The reserver for [operation], or null when it does not take exactly one input. */
         fun of(
-            http: KoraHttpClient,
+            repository: TillRepository,
             scope: Scope,
             catalog: EngineApplicationCatalog,
             operation: OperationRef,
         ): OperationNumberReserver? {
-            val published = catalog.operations.firstOrNull { it.operationRef == operation.ref } ?: return null
             val field = operation.inputs.keys.singleOrNull() ?: return null
-            return OperationNumberReserver(http, scope, published, field)
+            return OperationNumberReserver(repository, scope, catalog, operation, field)
         }
     }
-}
-
-/**
- * The first sale name of a completed receipt, or "" when it carries none. A receipt that is not completed yet throws a
- * retryable [KoraError], so the same request key is asked again.
- */
-internal fun reservedReference(receipt: Any): String {
-    val json =
-        receipt as? JSONObject
-            ?: throw KoraError("invalid_receipt", "Engine returned an invalid receipt", retryable = true)
-    if (json.optString("status") != "completed") {
-        throw KoraError("operation_not_finished", "The numbers are not reserved yet", retryable = true)
-    }
-    val output = json.optJSONObject("output") ?: return ""
-    val declared = if (output.has("command")) output.optJSONObject("output") ?: output else output
-    return declared.textOrNull("reference").orEmpty()
 }
 
 /**
