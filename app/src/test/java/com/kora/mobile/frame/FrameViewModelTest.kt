@@ -76,7 +76,10 @@ class FrameViewModelTest {
         scope,
         sources,
         NotificationsRepository(db.localDao, plain, { _, _ -> emptyFlow<RealtimeFrame>() }),
-    ) { ended() }
+        FakeLinks(),
+        FakeLinks(),
+        endSession = { ended() },
+    )
 
     @Test
     fun opensWithTheNavigationOfEachShop() {

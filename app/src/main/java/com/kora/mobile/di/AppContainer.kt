@@ -12,6 +12,7 @@ import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.core.security.SecretVault
 import com.kora.mobile.data.AttentionRepository
 import com.kora.mobile.data.CloudAuthClient
+import com.kora.mobile.data.ConnectivityRepository
 import com.kora.mobile.data.CurrencyRepository
 import com.kora.mobile.data.EngineFrameSources
 import com.kora.mobile.data.NavigationRepository
@@ -62,6 +63,7 @@ class AppContainer(
             vault,
             workspace.localRecords,
         )
+    val connectivity = ConnectivityRepository(appContext, database.localDao)
     val saleNumbers = SaleNumberStore(database.localDao, vault)
     val currencySource = CurrencySource(currency::currency)
     val session =

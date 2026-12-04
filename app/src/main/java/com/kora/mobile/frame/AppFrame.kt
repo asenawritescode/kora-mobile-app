@@ -2,7 +2,6 @@ package com.kora.mobile.frame
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
@@ -122,9 +120,13 @@ private fun SignedInFrame(
             key = scope.key,
             factory =
                 factoryOf {
-                    FrameViewModel(scope, container.frameSources, container.notifications) {
-                        container.session.signOut()
-                    }
+                    FrameViewModel(
+                        scope = scope,
+                        sources = container.frameSources,
+                        notifications = container.notifications,
+                        network = container.connectivity,
+                        outbox = container.connectivity,
+                    ) { container.session.signOut() }
                 },
         )
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -135,10 +137,17 @@ private fun SignedInFrame(
         onLeave()
         viewModel.signOut()
     }
-    // The Engine no longer accepts this session (for example one restored after an upgrade): sign out cleanly.
-    LaunchedEffect(state.load) { if (state.load == FrameLoad.SessionEnded) signInAgain() }
     when (val load = state.load) {
-        FrameLoad.Loading, FrameLoad.SessionEnded -> LoadingPage()
+        FrameLoad.Loading -> LoadingPage()
+        // The Engine no longer accepts this session (for example one restored after an upgrade).
+        FrameLoad.SessionEnded ->
+            SessionEnded(
+                kicker = stringResource(R.string.session_ended_kicker),
+                title = stringResource(R.string.session_ended_title),
+                text = stringResource(R.string.session_ended_text),
+                actionLabel = stringResource(R.string.sign_in_again),
+                onSignIn = { signInAgain() },
+            )
         FrameLoad.Unavailable ->
             LoadErrorPage(
                 code = CODE_NAVIGATION,
@@ -146,7 +155,7 @@ private fun SignedInFrame(
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
                 onSignIn = { signInAgain() },
             )
-        is FrameLoad.Ready -> ReadyFrame(scope, user, load.model, state.creatable, viewModel, container)
+        is FrameLoad.Ready -> ReadyFrame(scope, user, load.model, state, viewModel, container)
     }
 }
 
@@ -155,7 +164,7 @@ private fun ReadyFrame(
     scope: Scope,
     user: SessionUser,
     model: FrameModel,
-    creatable: Set<String>,
+    frame: FrameUiState,
     viewModel: FrameViewModel,
     container: AppContainer,
 ) {
@@ -170,7 +179,13 @@ private fun ReadyFrame(
     val pages =
         FramePages(
             today = { actions -> todayPage(model, navController, actions) },
-            till = { till -> TillRoute(route = till.route, onBack = { navController.openTab(Today) }) },
+            till = { till ->
+                TillRoute(
+                    route = till.route,
+                    onBack = { navController.openTab(Today) },
+                    connection = frame.connection.till(),
+                )
+            },
             menu = {
                 MenuPage(
                     model = model,
@@ -234,10 +249,12 @@ private fun ReadyFrame(
         model = model,
         navController = navController,
         startDestination = start,
-        creatable = creatable,
+        creatable = frame.creatable,
         hasUnread = feed.any { !it.read },
         onCheckCreate = viewModel::checkCreate,
         pages = pages,
+        connection = frame.connection,
+        onTryNow = viewModel::tryNow,
     )
 }
 
@@ -278,6 +295,8 @@ internal fun FrameScaffold(
     onCheckCreate: (route: String) -> Unit,
     pages: FramePages,
     modifier: Modifier = Modifier,
+    connection: ConnectionState = ConnectionState(),
+    onTryNow: () -> Unit = {},
 ) {
     val entry by navController.currentBackStackEntryAsState()
     val chrome = chromeOf(entry?.destination)
@@ -316,9 +335,12 @@ internal fun FrameScaffold(
             )
         },
     ) { padding ->
-        val insets =
-            if (chrome.topBar || chrome.ownTopBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)
-        Box(Modifier.fillMaxSize().padding(padding).then(insets)) {
+        FrameBody(
+            chrome = chrome,
+            connection = connection,
+            onTryNow = onTryNow,
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) {
             ZanaNavHost(
                 navController,
                 startDestination,
