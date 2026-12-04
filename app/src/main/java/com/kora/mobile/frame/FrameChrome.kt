@@ -33,16 +33,18 @@ internal data class Chrome(
     val actions: Boolean = false,
     val back: Boolean = false,
     val newButton: Boolean = false,
+    val ownTopBar: Boolean = false,
 )
 
 /**
  * The frame around each destination. Menu, Search and sign-in are full screen. The till keeps the bar (a cashier
- * has no other way out until the till draws its own header) but no top bar. Pushed pages show Up.
+ * has no other way out until the till draws its own header) but no top bar. Pushed pages show Up. Today draws its
+ * own top bar ([Chrome.ownTopBar]), so the frame draws none and leaves it the status bar space.
  */
 internal fun chromeOf(destination: NavDestination?): Chrome =
     when {
         destination == null -> Chrome()
-        destination.hasRoute<Today>() -> Chrome(topBar = true, bar = true, actions = true)
+        destination.hasRoute<Today>() -> Chrome(bar = true, actions = true, ownTopBar = true)
         destination.hasRoute<Page>() -> Chrome(topBar = true, bar = true, actions = true, newButton = true)
         destination.hasRoute<Till>() || destination.hasRoute<Problem>() -> Chrome(bar = true)
         destination.hasRoute<Profile>() || destination.hasRoute<Notifications>() -> Chrome(topBar = true, back = true)

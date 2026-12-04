@@ -1,5 +1,6 @@
 package com.kora.mobile.feature.today
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,6 +21,7 @@ fun TodayRoute(
     onOpenPage: (route: String) -> Unit = {},
     onOpenRequest: (id: String) -> Unit = {},
     onOpenApp: (label: String) -> Unit = {},
+    topBarActions: @Composable RowScope.() -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val session by container.session.state.collectAsStateWithLifecycle()
@@ -45,5 +47,5 @@ fun TodayRoute(
                 onRefresh = viewModel::refresh,
             )
         }
-    TodayScreen(state = state, actions = actions, modifier = modifier)
+    TodayScreen(state = state, actions = actions, modifier = modifier, topBarActions = topBarActions)
 }

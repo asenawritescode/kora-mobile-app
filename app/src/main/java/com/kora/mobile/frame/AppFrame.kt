@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,6 +60,7 @@ import com.kora.mobile.feature.signin.SignInRoute
 import com.kora.mobile.feature.states.LoadErrorPage
 import com.kora.mobile.feature.states.NoAccessPage
 import com.kora.mobile.feature.states.ProblemKind
+import com.kora.mobile.feature.today.TodayRoute
 import com.kora.mobile.navigation.FramePages
 import com.kora.mobile.navigation.Menu
 import com.kora.mobile.navigation.Notifications
@@ -151,6 +153,7 @@ private fun ReadyFrame(
     val wording = notificationWording()
     val pages =
         FramePages(
+            today = { actions -> todayPage(model, navController, actions) },
             menu = {
                 MenuPage(
                     model = model,
@@ -222,6 +225,20 @@ private fun ReadyFrame(
 }
 
 @Composable
+private fun todayPage(
+    model: FrameModel,
+    navController: NavHostController,
+    topBarActions: @Composable RowScope.() -> Unit,
+) {
+    TodayRoute(
+        onOpenPage = { navController.navigate(destinationFor(model, it)) },
+        onOpenRequest = { navController.navigate(Page("${NavigationModel.APPROVALS_ROUTE}/$it")) },
+        onOpenApp = { navController.navigate(Menu) { launchSingleTop = true } },
+        topBarActions = topBarActions,
+    )
+}
+
+@Composable
 private fun notificationWording(): NotificationWording {
     val title = stringResource(R.string.shell_notification_title_fallback)
     val detail = stringResource(R.string.shell_notification_detail_fallback)
@@ -282,9 +299,15 @@ internal fun FrameScaffold(
             )
         },
     ) { padding ->
-        val insets = if (chrome.topBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)
+        val insets =
+            if (chrome.topBar || chrome.ownTopBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.statusBars)
         Box(Modifier.fillMaxSize().padding(padding).then(insets)) {
-            ZanaNavHost(navController, startDestination, pages = pages)
+            ZanaNavHost(
+                navController,
+                startDestination,
+                pages = pages,
+                todayActions = { if (chrome.actions) TopBarActions(navController, hasUnread) },
+            )
         }
     }
 }

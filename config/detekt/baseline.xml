@@ -2,92 +2,34 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:AppViewModel.kt$AppViewModel$(quantityConfig != null || actionConfig.optBoolean("decrement_stock")) &amp;&amp; stockField.isNotBlank() &amp;&amp; stockType.isNotBlank()</ID>
     <ID>ComplexCondition:FormPayloadSerializer.kt$FormPayloadSerializer$field.fieldtype in layoutFields || (!draft &amp;&amp; field.readOnly &amp;&amp; !(isNew &amp;&amp; field.editableOnCreate)) || !values.containsKey(field.fieldname)</ID>
     <ID>ComplexCondition:InstanceStore.kt$InstanceStore$uri.scheme !in setOf("https", "http") || uri.host.isNullOrBlank() || uri.userInfo != null || uri.query != null || uri.fragment != null</ID>
     <ID>ComplexCondition:OutboxSyncWorker.kt$OutboxSyncWorker$parts.size != 6 || parts[0] != instance.origin.trimEnd('/') || parts[1] != instance.siteRef.orEmpty() || parts[3] != user</ID>
     <ID>ComplexCondition:WorkspaceRepositoryPublishedContractsTest.kt$WorkspaceRepositoryPublishedContractsTest$path == "/api/v2/modules/catalog" || path == queryPath || path == projectionPath || path.endsWith("/execute") || path == "/api/v2/module-executions/lookup"</ID>
-    <ID>ComplexCondition:WorkspaceShell.kt$state.formOpen || state.selectedRecord != null || state.selectedDoctype != null || state.selectedPublishedQuery != null || state.selectedProjection != null || state.selectedPublishedOperation != null || state.selectedPublishedRow != null</ID>
-    <ID>ComplexCondition:WorkspaceShell.kt$state.selectedDoctype == null &amp;&amp; !state.formOpen &amp;&amp; state.selectedPublishedQuery == null &amp;&amp; state.selectedProjection == null &amp;&amp; state.selectedPublishedOperation == null &amp;&amp; state.selectedPublishedRow == null</ID>
-    <ID>CyclomaticComplexMethod:AppViewModel.kt$AppViewModel$fun completePosSale()</ID>
-    <ID>CyclomaticComplexMethod:AppViewModel.kt$AppViewModel$fun executePublishedOperation(operation: EnginePublishedOperation)</ID>
-    <ID>CyclomaticComplexMethod:AppViewModel.kt$AppViewModel$fun updateChildLinkedField(tableField: String, childDoctype: String, name: String, value: Any?)</ID>
-    <ID>CyclomaticComplexMethod:AppViewModel.kt$AppViewModel$private fun evaluateFieldCondition(condition: String?, values: Map&lt;String, Any?&gt;, fallback: Boolean): Boolean</ID>
-    <ID>CyclomaticComplexMethod:AppViewModel.kt$AppViewModel$private fun loadPosCatalog()</ID>
-    <ID>CyclomaticComplexMethod:DashboardScreen.kt$@Composable internal fun DashboardScreen(state: AppState, vm: AppViewModel)</ID>
     <ID>CyclomaticComplexMethod:EngineContractDecoder.kt$EngineContractDecoder$private fun validateNode(node: JSONObject, value: Any?, path: String): List&lt;Violation&gt;</ID>
-    <ID>CyclomaticComplexMethod:FormFields.kt$@Composable @OptIn(ExperimentalMaterial3Api::class) internal fun ChildTableField( field: FieldSchema, value: Any?, enabled: Boolean, onChange: (List&lt;Map&lt;String, Any?&gt;&gt;) -&gt; Unit, onLinkedChange: (String, String, Any?) -&gt; Unit, onLoadOptions: (String) -&gt; Unit, state: AppState, onLoadSchema: (String) -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:FormFields.kt$internal fun fieldConstraintHint(field: FieldSchema, value: Any?, values: Map&lt;String, Any?&gt;): String?</ID>
     <ID>CyclomaticComplexMethod:FormPayloadSerializer.kt$FormPayloadSerializer$fun serialize(fields: List&lt;FieldSchema&gt;, values: Map&lt;String, Any?&gt;, childSchemas: Map&lt;String, List&lt;FieldSchema&gt;&gt; = emptyMap(), draft: Boolean = false, isNew: Boolean = false): JSONObject</ID>
     <ID>CyclomaticComplexMethod:KoraHttpClient.kt$KoraHttpClient$private suspend fun requestResponse(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map&lt;String, String&gt; = emptyMap(), idempotencyKey: String? = null, authorization: String? = null): KoraHttpResponse</ID>
     <ID>CyclomaticComplexMethod:OfflineRecordRepository.kt$OfflineRecordRepository$private fun validateSnapshotIdentity(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, source: JSONObject, page: JSONObject, expectedHash: String?, expectedSubject: String?, expectedSnapshot: String?, expectedReplayPosition: String? = null)</ID>
     <ID>CyclomaticComplexMethod:OfflineRecordRepository.kt$OfflineRecordRepository$suspend fun pull(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, input: Any, checkpoint: JSONObject, limit: Int = 100): JSONObject</ID>
     <ID>CyclomaticComplexMethod:OfflineRecordRepository.kt$OfflineRecordRepository$suspend fun sync(scope: Scope, catalog: EngineApplicationCatalog): SyncResult</ID>
     <ID>CyclomaticComplexMethod:OutboxSyncWorker.kt$OutboxSyncWorker$override suspend fun doWork(): Result</ID>
-    <ID>CyclomaticComplexMethod:PointOfSaleScreen.kt$@Composable @OptIn(ExperimentalMaterial3Api::class) internal fun PointOfSaleScreen(state: AppState, vm: AppViewModel)</ID>
-    <ID>CyclomaticComplexMethod:RecordDetailScreen.kt$@Composable internal fun RecordDetailScreen(state: AppState, vm: AppViewModel)</ID>
-    <ID>CyclomaticComplexMethod:RecordFormScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun RecordForm(state: AppState, vm: AppViewModel)</ID>
-    <ID>CyclomaticComplexMethod:RecordListScreen.kt$@Composable internal fun RecordCard( record: JSONObject, titleField: String, columns: List&lt;String&gt;, fields: List&lt;FieldSchema&gt;, statusField: String?, userLabels: Map&lt;String, String&gt;, onClick: () -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:RecordListScreen.kt$@Composable internal fun RecordListScreen(state: AppState, vm: AppViewModel)</ID>
-    <ID>CyclomaticComplexMethod:ReportsScreen.kt$@Composable internal fun ReportChartCard(chart: MobileReportChart)</ID>
-    <ID>CyclomaticComplexMethod:ReportsScreen.kt$@Composable internal fun ReportsScreen(state: AppState, vm: AppViewModel)</ID>
-    <ID>CyclomaticComplexMethod:RequestsScreen.kt$@Composable internal fun RequestsScreen(state: AppState, vm: AppViewModel)</ID>
-    <ID>CyclomaticComplexMethod:WorkScreen.kt$@Composable internal fun PublishedOperationDetail(state: AppState, vm: AppViewModel)</ID>
-    <ID>CyclomaticComplexMethod:WorkScreen.kt$@Composable internal fun PublishedReadDetail(state: AppState, vm: AppViewModel)</ID>
-    <ID>CyclomaticComplexMethod:WorkScreen.kt$@Composable internal fun WorkScreen(state: AppState, vm: AppViewModel)</ID>
     <ID>CyclomaticComplexMethod:WorkspaceRepositoryPublishedContractsTest.kt$WorkspaceRepositoryPublishedContractsTest$@Test fun catalogQueryProjectionAndRegisteredActionStayWithinActorScope()</ID>
-    <ID>CyclomaticComplexMethod:WorkspaceShell.kt$@Composable @OptIn(ExperimentalMaterial3Api::class) internal fun WorkspaceShell(state: AppState, vm: AppViewModel)</ID>
-    <ID>ForEachOnRange:RequestsScreen.kt$0 until responses.length()</ID>
-    <ID>InstanceOfCheckForException:AppViewModel.kt$AppViewModel$error is IllegalArgumentException</ID>
-    <ID>LargeClass:AppViewModel.kt$AppViewModel : AndroidViewModel</ID>
-    <ID>LongMethod:AppViewModel.kt$AppViewModel$fun completePosSale()</ID>
     <ID>LongMethod:EngineContractDecoder.kt$EngineContractDecoder$private fun validateNode(node: JSONObject, value: Any?, path: String): List&lt;Violation&gt;</ID>
     <ID>LongMethod:OfflineRecordRepository.kt$OfflineRecordRepository$suspend fun pull(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, input: Any, checkpoint: JSONObject, limit: Int = 100): JSONObject</ID>
     <ID>LongMethod:OfflineRecordRepository.kt$OfflineRecordRepository$suspend fun sync(scope: Scope, catalog: EngineApplicationCatalog): SyncResult</ID>
     <ID>LongMethod:WorkspaceRepositoryPublishedContractsTest.kt$WorkspaceRepositoryPublishedContractsTest$@Test fun catalogQueryProjectionAndRegisteredActionStayWithinActorScope()</ID>
-    <ID>LongParameterList:AppViewModel.kt$AppViewModel$(active: Scope, actionId: String, request: JSONObject, idempotencyKey: String, saleType: String, projection: JSONObject, effect: JSONObject?)</ID>
     <ID>LongParameterList:OfflineRecordRepository.kt$OfflineRecordRepository$(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, source: JSONObject, checkpoint: JSONObject, page: JSONObject)</ID>
     <ID>LongParameterList:OfflineRecordRepository.kt$OfflineRecordRepository$(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, source: JSONObject, page: JSONObject, expectedHash: String?, expectedSubject: String?, expectedSnapshot: String?, expectedReplayPosition: String? = null)</ID>
     <ID>LongParameterList:WorkspaceRepository.kt$WorkspaceRepository$(scope: Scope, definitionId: String, version: Int, subjectType: String, subjectId: String, idempotencyKey: String)</ID>
     <ID>LongParameterList:WorkspaceRepository.kt$WorkspaceRepository$(scope: Scope, id: String, expectedRevision: String, stepId: String, outcome: String, evidenceRef: String, reason: String, idempotencyKey: String)</ID>
     <ID>LongParameterList:WorkspaceRepository.kt$WorkspaceRepository$(scope: Scope, requestId: String, assignmentId: String, expectedRevision: String, response: String, comment: String = "", idempotencyKey: String)</ID>
     <ID>LoopWithTooManyJumpStatements:EngineContractDecoder.kt$EngineContractDecoder$while</ID>
-    <ID>LoopWithTooManyJumpStatements:ReportsScreen.kt$for</ID>
-    <ID>MagicNumber:AppViewModel.kt$AppViewModel$100</ID>
-    <ID>MagicNumber:AppViewModel.kt$AppViewModel$12</ID>
-    <ID>MagicNumber:AppViewModel.kt$AppViewModel$401</ID>
-    <ID>MagicNumber:Formatting.kt$10</ID>
     <ID>MagicNumber:KoraHttpClient.kt$KoraHttpClient$15000</ID>
     <ID>MagicNumber:KoraHttpClient.kt$KoraHttpClient$200</ID>
     <ID>MagicNumber:KoraHttpClient.kt$KoraHttpClient$25000</ID>
     <ID>MagicNumber:KoraHttpClient.kt$KoraHttpClient$299</ID>
     <ID>MagicNumber:KoraHttpClient.kt$KoraHttpClient$429</ID>
     <ID>MagicNumber:KoraHttpClient.kt$KoraHttpClient$500</ID>
-    <ID>MagicNumber:KoraTheme.kt$.04045</ID>
-    <ID>MagicNumber:KoraTheme.kt$.05</ID>
-    <ID>MagicNumber:KoraTheme.kt$.055</ID>
-    <ID>MagicNumber:KoraTheme.kt$.0722</ID>
-    <ID>MagicNumber:KoraTheme.kt$.18f</ID>
-    <ID>MagicNumber:KoraTheme.kt$.2126</ID>
-    <ID>MagicNumber:KoraTheme.kt$.32f</ID>
-    <ID>MagicNumber:KoraTheme.kt$.38f</ID>
-    <ID>MagicNumber:KoraTheme.kt$.46f</ID>
-    <ID>MagicNumber:KoraTheme.kt$.5</ID>
-    <ID>MagicNumber:KoraTheme.kt$.7152</ID>
-    <ID>MagicNumber:KoraTheme.kt$.72f</ID>
-    <ID>MagicNumber:KoraTheme.kt$.92f</ID>
-    <ID>MagicNumber:KoraTheme.kt$0xFF272A2D</ID>
-    <ID>MagicNumber:KoraTheme.kt$0xFF383D44</ID>
-    <ID>MagicNumber:KoraTheme.kt$0xFFEFF1F4</ID>
-    <ID>MagicNumber:KoraTheme.kt$0xFFFAFBFC</ID>
-    <ID>MagicNumber:KoraTheme.kt$0xFFFFFFFF</ID>
-    <ID>MagicNumber:KoraTheme.kt$1.055</ID>
-    <ID>MagicNumber:KoraTheme.kt$12.92</ID>
-    <ID>MagicNumber:KoraTheme.kt$18</ID>
-    <ID>MagicNumber:KoraTheme.kt$2.4</ID>
-    <ID>MagicNumber:KoraTheme.kt$3</ID>
-    <ID>MagicNumber:KoraTheme.kt$360f</ID>
-    <ID>MagicNumber:KoraTheme.kt$8f</ID>
     <ID>MagicNumber:OfflineRecordRepository.kt$OfflineRecordRepository$0xff</ID>
     <ID>MagicNumber:OfflineRecordRepository.kt$OfflineRecordRepository$10_000</ID>
     <ID>MagicNumber:OfflineRecordRepository.kt$OfflineRecordRepository$256</ID>
@@ -107,160 +49,6 @@
     <ID>MagicNumber:WorkspaceRepository.kt$WorkspaceRepository$404</ID>
     <ID>MagicNumber:WorkspaceRepository.kt$WorkspaceRepository$60_000</ID>
     <ID>MatchingDeclarationName:OfflineContracts.kt$SyncResult</ID>
-    <ID>MatchingDeclarationName:ScopeStateGuard.kt$ScopeRequestContext</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$!field.hidden &amp;&amp; isFieldVisible(field, values) &amp;&amp; isFieldRequired(field, values) &amp;&amp; (values[field.fieldname] == null || values[field.fieldname] == JSONObject.NULL || values[field.fieldname].toString().isBlank())</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$"Date" -&gt; if (raw == "today" || raw == "__today__") java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) else raw</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$.</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$DocTypeNavItem(name, item.optString("resource_name", name), item.optString("label", name), item.optString("icon").ifBlank { null }, item.optBoolean("is_child"))</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$WorkManager.getInstance(app).enqueueUniqueWork("offline-intents:${active.key}", ExistingWorkPolicy.APPEND_OR_REPLACE, request)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { AppState(stage = AppStage.LOGIN, serverUrl = instance.origin, siteRef = instance.siteRef.orEmpty(), message = "Sign in to this server. Saved work stays with its original workspace.") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { AppState(stage = AppStage.SERVER, serverUrl = app.instanceStore.current().origin, siteRef = app.instanceStore.current().siteRef.orEmpty()) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { current -&gt; if (current.selectedRecord?.optString("name") == name) current.copy(detailLinkLabels = detailLabels) else current }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(busy = false, message = "If that account can sign in, a link will arrive by email.") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(busy = false, message = result?.error?.message ?: if (result == null) "Could not sync saved actions" else "Sync checked ${result.acknowledged} completed action(s)") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(linkLoading = it.linkLoading - doctype, linkErrors = it.linkErrors + (doctype to (error.message ?: "Could not load choices."))) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(linkOptions = it.linkOptions + (doctype to options), linkTitleFields = it.linkTitleFields + (doctype to titleField), linkLoading = it.linkLoading - doctype) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(message = if ((error as? com.kora.mobile.domain.model.KoraError)?.status == 401) "Sign in again to sync. Your saved work is safe on this device." else null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(navigation = null, publishedCatalog = catalog, availableEntityChoices = if (entityChoices.isNotEmpty()) entityChoices else it.availableEntityChoices, selectedPublishedQuery = null, selectedProjection = null, selectedPublishedOperation = null, publishedPage = null, tenantBranding = tenantBranding, themeMode = themeMode, posManifest = null, offline = catalogCached || app.workspace.lastResponseWasCached, message = null, surfaceError = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(operationInput = "{}", operationIdempotencyKey = java.util.UUID.randomUUID().toString(), operationMayHaveRun = false, operationReceipt = null, surfaceError = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(operationReceipt = receipt, surfaceLoading = false, operationMayHaveRun = receipt == null || receipt.status in setOf("accepted", "running", "outcome_unknown"), surfaceError = if (receipt == null) "No receipt is recorded for this intent yet. Retry only with the same input and key." else null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(operationReceipt = receipt, surfaceLoading = false, operationMayHaveRun = receipt.status in setOf("accepted", "running", "outcome_unknown"), surfaceError = if (receipt.status in setOf("rejected", "conflict", "failed", "outcome_unknown")) receipt.errorMessage ?: "Operation status: ${receipt.status}" else null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(posLoading = false, offline = true, message = error.message ?: "Could not load the product catalogue") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(posManifest = manifest, posProducts = productRows, posCategories = categoryNames, posLoading = false, offline = productsCached || productSchemaCached || categoriesCached || categorySchemaCached, message = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(posSaving = false, message = "This POS action is not available offline until its module publishes an operation contract") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(reportResult = result, reportLoading = false, reportError = null, offline = it.offline || cached) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(requests = (0 until items.length()).mapNotNull { i -&gt; items.optJSONObject(i) }, offline = app.workspace.lastResponseWasCached, message = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(section = "Work", selectedPublishedQuery = null, selectedProjection = null, selectedPublishedOperation = operation, operationInput = "{}", operationIdempotencyKey = java.util.UUID.randomUUID().toString(), operationMayHaveRun = false, operationReceipt = null, surfaceError = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(section = "Work", selectedPublishedQuery = null, selectedProjection = projection, publishedPage = null, selectedPublishedRow = null, surfaceLoading = true, surfaceError = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(section = "Work", selectedPublishedQuery = query, selectedProjection = null, publishedPage = null, selectedPublishedRow = null, publishedQueryInput = "{}", surfaceError = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(section = section, selectedDoctype = null, selectedRecord = null, editingRecord = null, formOpen = false, formValues = emptyMap(), selectedPublishedQuery = null, selectedProjection = null, selectedPublishedOperation = null, publishedPage = null, selectedPublishedRow = null, operationReceipt = null, surfaceError = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(selectedDoctype = item, selectedRecord = null, section = "Work", formOpen = false, formValues = emptyMap(), listSearch = "", busy = true, message = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(selectedRecord = null, editingRecord = null, formValues = defaults, formOpen = true, resolvingMutationId = null, message = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(selectedRecord = record, editingRecord = null, formOpen = false, detailLoading = true, detailLinkLabels = emptyMap(), message = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(selectedRecord = record, editingRecord = record, formValues = values, formOpen = true, resolvingMutationId = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(selectedReportName = "", selectedAnalyticsModel = model, selectedAnalyticsMeasure = measure, reportError = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(serverUrl = instance.origin, siteRef = instance.siteRef.orEmpty(), stage = AppStage.LOGIN, message = "Server is reachable. Sign in to continue.", busy = false) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(serverUrl = instance.origin, siteRef = instance.siteRef.orEmpty(), stage = AppStage.LOGIN, message = null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(serverUrl = url, siteRef = site, stage = AppStage.LOGIN, busy = false, message = if (unauthorized) null else error.message ?: "Could not reach this server") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(stage = AppStage.WORKSPACE, user = user, busy = false, message = null, offline = false) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(surfaceLoading = false, operationMayHaveRun = false, surfaceError = null, message = "Action saved on this device. It will sync when connected.") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(surfaceLoading = false, operationMayHaveRun = true, surfaceError = "The result is uncertain. The saved intent will recover by the same idempotency key.") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(surfaceLoading = false, operationMayHaveRun = true, surfaceError = error.message ?: "Could not check the operation receipt") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(surfaceLoading = false, operationMayHaveRun = uncertain, surfaceError = if (uncertain) "The response was not received. The action may have run; check its receipt before retrying." else error.message ?: "The action was not accepted") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(surfaceLoading = false, surfaceError = error.message ?: "Published projection is unavailable") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(surfaceLoading = false, surfaceError = error.message ?: "Published query is unavailable") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(userLabels = it.userLabels + labels, offline = it.offline || app.workspace.lastResponseWasCached) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(workflowBusy = false, message = "Response ${receipt.status.replace('_', ' ')}${receipt.continuationState?.let { state -&gt; " · follow-up $state" }.orEmpty()}") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$_state.update { it.copy(workflowBusy = false, message = "Workflow started") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$app.getSharedPreferences("kora_session", 0).edit().putString("last_user", user.name).putString("last_email", user.email).putString("last_full_name", user.fullName).apply()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$app.workspace.executeReport(active, saved.optString("name"), JSONObject().put("time", time).put("queries", JSONArray()))</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$app.workspace.queryAnalytics(active, JSONObject().put("queries", JSONArray().put(query)).put("time", time).put("limit", 100))</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$app.workspace.queuePublishedIntent(active, catalog, operation, parseJsonValue(_state.value.operationInput), _state.value.operationIdempotencyKey)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$app.workspace.reconcileWorkflow(active, id, revision, stepId, outcome, evidenceRef, reason, stableCommandKey("reconcile:$id:$revision:$stepId:$outcome:$evidenceRef:$reason"))</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$app.workspace.startWorkflow(active, definition.id, definition.version, subjectType, subjectId, idempotencyKey)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$catch (error: Exception) { _state.update { it.copy(workflowError = error.message ?: "Workflow definitions are unavailable") } }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$categoryNames = productRows.mapNotNull { row -&gt; row.optString(groupField).takeIf(String::isNotBlank) }.distinct().associateWith { it }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$current.schemaFields.filter { it.fieldtype == "Dynamic Link" &amp;&amp; it.options == name }.forEach { dynamic -&gt; values = values + (dynamic.fieldname to null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$else</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$fun</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$fun backFromForm()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$fun closePublishedSurface()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$fun setPublishedQueryInput(value: String)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$fun updateField(name: String, value: Any?)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$if</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$if (!record.has(field.fieldname) || record.isNull(field.fieldname)) null else field.fieldname to record.opt(field.fieldname)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$if (changed.fieldtype == "Dynamic Link") childFields.filter { it.fieldtype == "Dynamic Link" &amp;&amp; it.options == name }.forEach { updated = updated + (it.fieldname to null) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$if (current.posPaymentMethod !in methods) return@launch _state.update { it.copy(message = "Choose a payment method configured for this register") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$if (matchingLink.has(source) &amp;&amp; !matchingLink.isNull(source)) updated = updated + (field.fieldname to matchingLink.opt(source))</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$if (requestId.isBlank() || assignmentId.isBlank()) { _state.update { it.copy(message = "This request has no pending assignment to respond to") }; return@launch }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$if (viewName.isBlank() || componentId.isBlank() || saleAction.optString("id").isBlank()) return@launch _state.update { it.copy(message = "The POS view action configuration is incomplete") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$is JSONObject -&gt; buildMap { val keys = row.keys(); while (keys.hasNext()) { val key = keys.next(); put(key, row.opt(key)) } }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$it.optString("type") == "create_transaction" &amp;&amp; it.optJSONObject("config")?.optString("requires_operation_status").isNullOrBlank()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$jsonStringArray(raw.optJSONArray("admin_capabilities"))</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$model?.optString("time_dimension")?.takeIf(String::isNotBlank)?.let { query.put("dimensions", JSONArray().put(it)) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$private fun jsonStringArray(array: JSONArray?): List&lt;String&gt;</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$private fun stableCommandKey(command: String): String</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$private suspend</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$private val _state = MutableStateFlow(AppState(serverUrl = app.instanceStore.current().origin, siteRef = app.instanceStore.current().siteRef.orEmpty()))</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$put("_payment_intent", JSONObject().put("amount", subtotal.toPlainString()).put("method", context.optString("payment_method")).put("register", register))</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$require</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$return</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$return (0 until children.length()).mapNotNull { children.optJSONObject(it) }.firstOrNull { it.optString("component") == type }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$return CurrentUser(obj.optString("name"), obj.optString("email"), obj.optString("full_name"), (0 until roles.length()).map { roles.optString(it) })</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$return@launch _state.update { it.copy(message = "This checkout option is not available for this register") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$rows.firstOrNull { it.optString("_local_id") == selected.optString("_local_id") &amp;&amp; selected.has("_local_id") || it.optString("name") == selected.optString("name") } ?: selected</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$saved.getString("active_legal_entity_id", null) ?: throw IllegalArgumentException("Missing legal entity scope")</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$throw IllegalStateException("This legacy record is read-only until its module publishes an operation contract")</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$throw IllegalStateException("This legacy record surface is read-only until its module publishes a query and operation")</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$try</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val assignment = assignments?.let { rows -&gt; (0 until rows.length()).mapNotNull(rows::optJSONObject).firstOrNull { it.optString("status") == "pending" } }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val cachedUser = CurrentUser(userId, saved.getString("last_email", "").orEmpty(), saved.getString("last_full_name", "Your workspace").orEmpty())</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val categoryComponent = (0 until components.length()).mapNotNull { components.optJSONObject(it) }.firstOrNull { it.optString("component") == "category_tabs" }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val childSchema = runCatching { app.workspace.schema(active, resourceRoute(childType)) }.getOrNull() ?: return@forEach</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val children = _state.value.posManifest?.optJSONObject("spec")?.optJSONObject("layout")?.optJSONArray("children") ?: return null</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val choices = allowed.optJSONArray(field) ?: return@launch _state.update { it.copy(message = "The register rules need to be refreshed") }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val comparison = if (leftNumber != null &amp;&amp; rightNumber != null) leftNumber.compareTo(rightNumber) else left.toString().compareTo(right?.toString().orEmpty(), ignoreCase = true)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val connected = connectivityManager.activeNetwork?.let { connectivityManager.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } == true</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val defaults = _state.value.schemaFields.mapNotNull { field -&gt; field.defaultValue?.let { field.fieldname to parseDefault(field.fieldtype, it) } }.toMap()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val entityChoices = (catalog.allowedEntityChoices + catalog.availableScopes.filter { it.kind == "legal_entity" }).distinct()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val incomingSite = Regex("^/s/([^/]+)/workspace/auth/login/?$").matchEntire(uri.path.orEmpty())?.groupValues?.get(1)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val lineTotal = line.product.optString(priceField, "0").toBigDecimalOrNull().orZero() * line.quantity.toBigDecimal()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val matchingLink = current.linkOptions[target].orEmpty().firstOrNull { it.optString("name") == value?.toString() }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val methods = bindings.optString("methods").removePrefix("literal:").split(',').map { it.trim().lowercase() }.filter(String::isNotBlank)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val model = current.analyticsCatalog?.optJSONArray("models")?.let { models -&gt; (0 until models.length()).mapNotNull(models::optJSONObject).firstOrNull { it.optString("name") == current.selectedAnalyticsModel } }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val payload = FormPayloadSerializer.serialize(_state.value.schemaFields, values, _state.value.childSchemas, isNew = name == null)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val priceField = productComponent?.optJSONObject("props")?.optJSONObject("bindings")?.optString("price").orEmpty().ifBlank { "selling_price" }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val receipt = app.workspace.lookupPublishedOperation(active, catalog, operation, _state.value.operationIdempotencyKey)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val receipt = app.workspace.respondToRequest(active, requestId, assignmentId, request.optString("revision"), response, idempotencyKey = key)</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val related = runCatching { app.workspace.record(active, resourceRoute(targetType), reference) }.getOrNull()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val revision = _state.value.workflowInstances.firstOrNull { it.id == id }?.revision ?: throw IllegalStateException("Refresh workflow status before cancelling")</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val revision = _state.value.workflowInstances.firstOrNull { it.id == id }?.revision ?: throw IllegalStateException("Refresh workflow status before reconciling")</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val sourceDoctype = resources.optJSONObject(0)?.optJSONObject("params")?.optString("doctype").orEmpty().ifBlank { "Product" }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val stockType = quantityConfig?.optString("target_doctype") ?: productComponent?.optString("source_doctype").orEmpty()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val target = if (changed.fieldtype == "Dynamic Link") values[changed.options.orEmpty()]?.toString().orEmpty() else changed.options.orEmpty()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val titleField = categorySchema.optJSONObject("doctype")?.optString("title_field").orEmpty().ifBlank { "name" }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val titleField = targetSchema?.optJSONObject("doctype")?.optString("title_field").orEmpty().ifBlank { "name" }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val totalField = actionConfig.optJSONObject("totals")?.optJSONObject("lines")?.optString("line_total_field").orEmpty()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$val user = raw.optJSONObject("user")?.let { obj -&gt; CurrentUser(obj.optString("name"), obj.optString("email"), obj.optString("full_name"), jsonStringArray(obj.optJSONArray("roles"))) }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$value = if (item.has("value") &amp;&amp; !item.isNull("value")) item.opt("value")?.toString() else null</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$values = item.optJSONArray("values")?.let { values -&gt; (0 until values.length()).map(values::optString) }.orEmpty()</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$viewModelScope.launch { app.workspace.offline.collect { offline -&gt; _state.update { it.copy(offline = offline) } } }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$when (section) { "Requests" -&gt; { loadRequests(); loadWorkflowInstances() }; "Work" -&gt; loadWorkspace(); "Reports" -&gt; loadAnalytics() }</ID>
-    <ID>MaxLineLength:AppViewModel.kt$AppViewModel$}</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Box</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Box(Modifier.size(38.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.secondary, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Inventory2, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp)) }</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Box(Modifier.size(40.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.secondary, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Inventory2, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary) }</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Box(Modifier.size(44.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.secondary, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Inventory2, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary) }</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Card</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = color.copy(alpha = .08f)), shape = RoundedCornerShape(13.dp)) { Text(message, Modifier.padding(13.dp), color = color, fontSize = 13.sp) }</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Card(shape = RoundedCornerShape(14.dp)) { Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary); Spacer(Modifier.width(10.dp)); Column { Text(title, fontWeight = FontWeight.Medium); Text(detail, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) } } }</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Column { Text("Kora", fontSize = 23.sp, fontWeight = FontWeight.Bold); Text("WORKSPACE", fontSize = 10.sp, letterSpacing = 1.8.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary) }</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Icon(Icons.Outlined.ChevronRight, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Row</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) { Text(title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.weight(1f)); Text(detail, fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Spacer(Modifier.height(10.dp))</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Spacer(Modifier.width(11.dp))</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Spacer(Modifier.width(12.dp))</ID>
-    <ID>MaxLineLength:CommonComponents.kt$Text("K", color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:CommonComponents.kt$if (previews.isNotEmpty()) { Spacer(Modifier.height(14.dp)); Divider(color = androidx.compose.material3.MaterialTheme.colorScheme.outline.copy(alpha = .55f)); Spacer(Modifier.height(10.dp)); Text(previews.joinToString(" · "), fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }</ID>
-    <ID>MaxLineLength:CommonComponents.kt$val color = if (warning) androidx.compose.material3.MaterialTheme.colorScheme.error else androidx.compose.material3.MaterialTheme.colorScheme.primary</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$Button(onClick = { vm.selectSection("Work") }, shape = RoundedCornerShape(10.dp)) { Text("Browse published data"); Spacer(Modifier.width(8.dp)); Icon(Icons.Outlined.ArrowForward, null, Modifier.size(16.dp)) }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$Card</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$ModuleCard(module.id, queries.size + projections.size + operations.size, (queries.map { it.presentation.optString("title").ifBlank { it.name } } + projections.map { it.id } + operations.map { it.presentation.optString("title").ifBlank { it.operationRef } }).take(3)) { vm.selectSection("Work") }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$Text("Pick up where your team left off.", modifier = Modifier.padding(top = 4.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$Text("WORKSPACE", color = androidx.compose.material3.MaterialTheme.colorScheme.primary, fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$Text("Your work, ready when you are.", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$Text(state.user?.fullName?.ifBlank { state.user.email } ?: "Your workspace", fontSize = 28.sp, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$catalog?.projections?.filter { it.id.contains(normalizedQuery, true) || it.ownerModuleId.contains(normalizedQuery, true) }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$catalog?.queries?.filter { it.name.contains(normalizedQuery, true) || it.ownerModuleId.contains(normalizedQuery, true) }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$else</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$if</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$item { PublishedSurfaceRow(item.id, "Historical view · ${item.ownerModuleId}") { vm.openPublishedProjection(item) } }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$item { PublishedSurfaceRow(item.presentation.optString("title").ifBlank { item.name }, "Query · ${item.ownerModuleId}") { vm.openPublishedQuery(item) } }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$item { SectionHeading(if (normalizedQuery.isBlank()) "Your modules" else "Search results", "${modules.size} published modules") }</ID>
-    <ID>MaxLineLength:DashboardScreen.kt$normalizedQuery.isBlank() || module.id.lowercase().contains(normalizedQuery) || catalog?.queries?.any { it.ownerModuleId == module.id &amp;&amp; it.name.lowercase().contains(normalizedQuery) } == true || catalog?.projections?.any { it.ownerModuleId == module.id &amp;&amp; it.id.lowercase().contains(normalizedQuery) } == true</ID>
     <ID>MaxLineLength:EngineContractDecoder.kt$ContractDecodeException$IllegalArgumentException("$contract failed Engine schema validation: ${violations.joinToString { it.path + ": " + it.message }}")</ID>
     <ID>MaxLineLength:EngineContractDecoder.kt$EngineContractDecoder$for (index in 0 until value.length()) errors += validateNode(itemSchema, value.opt(index), "$path[$index]")</ID>
     <ID>MaxLineLength:EngineContractDecoder.kt$EngineContractDecoder$if</ID>
@@ -305,62 +93,6 @@
     <ID>MaxLineLength:EngineContracts.kt$val entityChoices = value.optJSONArray("allowed_entity_choices") ?: throw IllegalArgumentException("allowed_entity_choices must be an array")</ID>
     <ID>MaxLineLength:EngineContracts.kt$val modules = array("modules") { item -&gt; EngineCatalogModule(item.requiredString("id"), item.requiredString("version"), item.requiredString("state")) }</ID>
     <ID>MaxLineLength:EngineContracts.kt$val schemaDocuments = array("schemas") { item -&gt; EngineSchemaDocument(item.requiredObject("ref").asSchemaRef(), item.requiredObject("schema")) }</ID>
-    <ID>MaxLineLength:FormFields.kt$"Check" -&gt; Row(Modifier.fillMaxWidth().clickable(enabled = enabled &amp;&amp; !childField.readOnly) { onChange(rows.mapIndexed { ri, old -&gt; if (ri == index) old + (childField.fieldname to (old[childField.fieldname] != true)) else old }) }, verticalAlignment = Alignment.CenterVertically) { Checkbox(childValue == true || childValue.toString() == "1", { checked -&gt; onChange(rows.mapIndexed { ri, old -&gt; if (ri == index) old + (childField.fieldname to checked) else old }) }, enabled = enabled &amp;&amp; !childField.readOnly); Text(childLabel) }</ID>
-    <ID>MaxLineLength:FormFields.kt$"Int"</ID>
-    <ID>MaxLineLength:FormFields.kt$"regex" -&gt; constraint.pattern?.let { pattern -&gt; runCatching { !Regex(pattern).containsMatchIn(value.toString()) }.getOrDefault(false) } ?: false</ID>
-    <ID>MaxLineLength:FormFields.kt$Box(Modifier.size(44.dp).background(colors.primary.copy(alpha = .10f), CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Inventory2, null, tint = colors.primary) }</ID>
-    <ID>MaxLineLength:FormFields.kt$Card</ID>
-    <ID>MaxLineLength:FormFields.kt$Column</ID>
-    <ID>MaxLineLength:FormFields.kt$DatePickerDialog</ID>
-    <ID>MaxLineLength:FormFields.kt$Icon(Icons.Filled.ArrowDropDown, null, tint = if (expanded) colors.primary else colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:FormFields.kt$Icon(if (expanded) Icons.Filled.ArrowDropDown else Icons.Outlined.ChevronRight, contentDescription = if (expanded) "Collapse item" else "Expand item", tint = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:FormFields.kt$IconButton(enabled = enabled, onClick = { onChange(rows.filterIndexed { rowIndex, _ -&gt; rowIndex != index }); if (expandedRow == index) expandedRow = null }, modifier = Modifier.size(40.dp)) { Icon(Icons.Outlined.DeleteOutline, "Remove item", tint = colors.error) }</ID>
-    <ID>MaxLineLength:FormFields.kt$Modifier.fillMaxWidth().clickable { expandedRow = if (expanded) null else index }.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)</ID>
-    <ID>MaxLineLength:FormFields.kt$PickerField(childLabel, date, "Choose a date", enabled &amp;&amp; !childField.readOnly) { open = true }</ID>
-    <ID>MaxLineLength:FormFields.kt$PickerField(childLabel, display, if (target.isBlank()) "Choose a link type first" else "Choose ${childField.label.lowercase()}", enabled &amp;&amp; !childField.readOnly &amp;&amp; target.isNotBlank()) { open = true; onLoadOptions(target) }</ID>
-    <ID>MaxLineLength:FormFields.kt$Row</ID>
-    <ID>MaxLineLength:FormFields.kt$Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Text("Loading $childType fields…", color = colors.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:FormFields.kt$Text("Add a row to start building this section.", Modifier.padding(top = 4.dp), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text("Choose ${childField.label.lowercase()}", style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text("No ${childType.lowercase()} added", Modifier.padding(top = 12.dp), fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text("No options available", Modifier.padding(horizontal = 16.dp, vertical = 14.dp), color = colors.onSurfaceVariant, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text(if (expanded) "Editing item ${index + 1}" else "$filledCount details · Tap to edit", style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text(if (rows.isEmpty()) "Add line items to this record" else "${rows.size} ${if (rows.size == 1) "item" else "items"}", style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text(label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = colors.onSurface)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text(primaryValue.ifBlank { "Item ${index + 1}" }, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text(value.ifBlank { placeholder }, Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = if (value.isBlank()) colors.onSurfaceVariant else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:FormFields.kt$Text(value.ifBlank { placeholder }, Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = if (value.isBlank()) colors.onSurfaceVariant else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:FormFields.kt$TextButton(onClick = { onLinkedChange(childType, childField.fieldname, id); open = false }, modifier = Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth()) { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis); if (title != id) Text("Ref · $id", color = colors.onSurfaceVariant, style = androidx.compose.material3.MaterialTheme.typography.labelSmall) } }</ID>
-    <ID>MaxLineLength:FormFields.kt$border = androidx.compose.foundation.BorderStroke(if (expanded) 2.dp else 1.dp, if (expanded) colors.primary else colors.outlineVariant)</ID>
-    <ID>MaxLineLength:FormFields.kt$childFields.isEmpty() -&gt; EmptyCard("No editable columns", "This child type has no fields available for entry.")</ID>
-    <ID>MaxLineLength:FormFields.kt$childType !in state.childSchemas</ID>
-    <ID>MaxLineLength:FormFields.kt$childType.isBlank() -&gt; EmptyCard("Child type missing", "Set the table field’s child doctype in the website configuration.")</ID>
-    <ID>MaxLineLength:FormFields.kt$else</ID>
-    <ID>MaxLineLength:FormFields.kt$else -&gt; KoraTextField(childValue?.toString().orEmpty(), { typed -&gt; onChange(rows.mapIndexed { ri, old -&gt; if (ri == index) old + (childField.fieldname to typed) else old }) }, Modifier.fillMaxWidth(), label = childLabel, enabled = enabled &amp;&amp; !childField.readOnly, minLines = if (childField.fieldtype in setOf("Text", "Small Text", "Long Text")) 3 else 1)</ID>
-    <ID>MaxLineLength:FormFields.kt$if</ID>
-    <ID>MaxLineLength:FormFields.kt$modifier = Modifier.fillMaxWidth().height(48.dp).background(if (selected) colors.secondaryContainer else colors.surface)</ID>
-    <ID>MaxLineLength:FormFields.kt$modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = enabled) { expanded = true }</ID>
-    <ID>MaxLineLength:FormFields.kt$onChange(rows.mapIndexed { ri, old -&gt; if (ri == index) old + (childField.fieldname to formatted) else old })</ID>
-    <ID>MaxLineLength:FormFields.kt$onChange(rows.mapIndexed { ri, old -&gt; if (ri == index) old + (childField.fieldname to parsed.takeIf { typed.isNotEmpty() }) else old })</ID>
-    <ID>MaxLineLength:FormFields.kt$rows.isEmpty()</ID>
-    <ID>MaxLineLength:FormFields.kt$text = { Text(optionLabel, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) }</ID>
-    <ID>MaxLineLength:FormFields.kt$trailingIcon = { if (selected) Icon(Icons.Filled.CheckCircle, null, tint = colors.primary, modifier = Modifier.size(18.dp)) }</ID>
-    <ID>MaxLineLength:FormFields.kt$val childFields = state.childSchemas[childType].orEmpty().filter { !it.hidden &amp;&amp; it.fieldtype !in setOf("Section Break", "Column Break", "Heading", "Table") }</ID>
-    <ID>MaxLineLength:FormFields.kt$val choices = childField.options.orEmpty().lineSequence().map(String::trim).filter(String::isNotBlank).distinct().toList()</ID>
-    <ID>MaxLineLength:FormFields.kt$val comparator = listOf("==", "!=", "&gt;=", "&lt;=", "&gt;", "&lt;").firstOrNull(expr::contains) ?: return@all fieldTruthy(values[expr])</ID>
-    <ID>MaxLineLength:FormFields.kt$val comparison = if (leftNumber != null &amp;&amp; rightNumber != null) leftNumber.compareTo(rightNumber) else (left?.toString() ?: "").compareTo(right, ignoreCase = true)</ID>
-    <ID>MaxLineLength:FormFields.kt$val dateState = rememberDatePickerState(initialSelectedDateMillis = selected.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())</ID>
-    <ID>MaxLineLength:FormFields.kt$val defaults = childFields.mapNotNull { f -&gt; f.defaultValue?.let { f.fieldname to parseChildDefault(f.fieldtype, it) } }.toMap()</ID>
-    <ID>MaxLineLength:FormFields.kt$val display = linkedOptions.firstOrNull { it.optString("name") == childValue?.toString() }?.let { it.optString(titleKey).ifBlank { it.optString("name") } } ?: childValue?.toString().orEmpty()</ID>
-    <ID>MaxLineLength:FormFields.kt$val filledCount = childFields.count { row[it.fieldname]?.toString()?.isNotBlank() == true }</ID>
-    <ID>MaxLineLength:FormFields.kt$val formatted = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()</ID>
-    <ID>MaxLineLength:FormFields.kt$val parsed: Any? = if (childField.fieldtype == "Int") typed.toLongOrNull() ?: typed else typed.toDoubleOrNull() ?: typed</ID>
-    <ID>MaxLineLength:FormFields.kt$val primaryField = childFields.firstOrNull { it.fieldtype == "Link" || it.fieldname in setOf("name", "title", "item", "product") } ?: childFields.firstOrNull()</ID>
-    <ID>MaxLineLength:FormFields.kt$val rows = (value as? List&lt;*&gt;)?.mapNotNull { row -&gt; (row as? Map&lt;*, *&gt;)?.entries?.associate { it.key.toString() to it.value } }.orEmpty()</ID>
-    <ID>MaxLineLength:FormFields.kt$val selected = runCatching { LocalDate.parse(date) }.getOrDefault(LocalDate.now())</ID>
-    <ID>MaxLineLength:FormFields.kt$val target = if (childField.fieldtype == "Dynamic Link") row[childField.options.orEmpty()]?.toString().orEmpty() else childField.options.orEmpty()</ID>
-    <ID>MaxLineLength:FormFields.kt$var open by remember(field.fieldname, index, childField.fieldname) { mutableStateOf(false) }</ID>
-    <ID>MaxLineLength:FormFields.kt$}</ID>
     <ID>MaxLineLength:FormPayloadSerializer.kt$FormPayloadSerializer$"Float", "Currency", "Percent" -&gt; if (value == null || value == JSONObject.NULL || value.toString().isBlank()) JSONObject.NULL else value.toString().toBigDecimalOrNull()?.toPlainString() ?: value</ID>
     <ID>MaxLineLength:FormPayloadSerializer.kt$FormPayloadSerializer$"Int" -&gt; if (value == null || value == JSONObject.NULL || value.toString().isBlank()) JSONObject.NULL else value.toString().toLongOrNull() ?: value</ID>
     <ID>MaxLineLength:FormPayloadSerializer.kt$FormPayloadSerializer$"JSON" -&gt; if (value is String) runCatching { org.json.JSONTokener(value).nextValue() }.getOrElse { value } else wrap(value)</ID>
@@ -414,14 +146,6 @@
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$val queryString = query.entries.joinToString("&amp;") { (k, v) -&gt; "${URLEncoder.encode(k, "UTF-8")}=${URLEncoder.encode(v, "UTF-8")}" }</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$val rawMessage = when (error) { is String -&gt; error; is JSONObject -&gt; error.optString("message", "Request failed ($status)"); else -&gt; "Request failed ($status)" }</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$val setCookies = connection.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }.flatMap { it.value.orEmpty() }</ID>
-    <ID>MaxLineLength:KoraTheme.kt$KoraMeasures$/** Central measurement scale for Compose screens. Use semantic KoraTokens aliases for the shared scale; keep screen-specific dimensions here. */</ID>
-    <ID>MaxLineLength:KoraTheme.kt$KoraPaletteFamilies$KoraPaletteFamily("Forest", "#166534", "#0F766E", listOf(Color(0xFF166534), Color(0xFF0F766E), Color(0xFF94A3B8), Color(0xFF15803D), Color(0xFFB45309)))</ID>
-    <ID>MaxLineLength:KoraTheme.kt$KoraPaletteFamilies$KoraPaletteFamily("Ocean", "#1D4ED8", "#0891B2", listOf(Color(0xFF1D4ED8), Color(0xFF0891B2), Color(0xFF94A3B8), Color(0xFF059669), Color(0xFFD97706)))</ID>
-    <ID>MaxLineLength:KoraTheme.kt$KoraPaletteFamilies$KoraPaletteFamily("Plum", "#6D28D9", "#A21CAF", listOf(Color(0xFF6D28D9), Color(0xFFA21CAF), Color(0xFFA1A1AA), Color(0xFF059669), Color(0xFFB45309)))</ID>
-    <ID>MaxLineLength:KoraTheme.kt$KoraPaletteFamilies$KoraPaletteFamily("Slate", "#334155", "#0F766E", listOf(Color(0xFF334155), Color(0xFF5E718B), Color(0xFF919AA9), Color(0xFF1D8A5A), Color(0xFFB8791F)))</ID>
-    <ID>MaxLineLength:KoraTheme.kt$fun</ID>
-    <ID>MaxLineLength:KoraTheme.kt$headlineSmall = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontFamily = KoraFontFamily)</ID>
-    <ID>MaxLineLength:KoraTheme.kt$private fun luminance(color: Color)</ID>
     <ID>MaxLineLength:MainActivity.kt$AppStage.LOGIN -&gt; LoginScreen(state, onBack = { vm.logout() }, onMagicLink = vm::requestMagicLink, onChangeServer = { vm.logout() })</ID>
     <ID>MaxLineLength:MainActivity.kt$Surface</ID>
     <ID>MaxLineLength:Models.kt$BusinessScope$fun toWire(): org.json.JSONObject</ID>
@@ -536,243 +260,8 @@
     <ID>MaxLineLength:OutboxSyncWorker.kt$OutboxSyncWorker$else</ID>
     <ID>MaxLineLength:OutboxSyncWorker.kt$OutboxSyncWorker$if (parts.size != 6 || parts[0] != instance.origin.trimEnd('/') || parts[1] != instance.siteRef.orEmpty() || parts[3] != user) return Result.success()</ID>
     <ID>MaxLineLength:OutboxSyncWorker.kt$OutboxSyncWorker$}</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$(0 until actions.length()).mapNotNull { actions.optJSONObject(it) }.any { it.optString("type") == "initiate_external_operation" }</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Box</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Text("Loading products…", Modifier.padding(top = 12.dp), color = colors.onSurfaceVariant) } }</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Button</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Column</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$EmptyCard("No products available", state.message ?: "The product catalogue could not be loaded for this site.")</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$FilterChip</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Icon(Icons.Filled.Inventory2, null, tint = colors.primary, modifier = Modifier.size(17.dp))</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$IconButton(onClick = { vm.changePosQuantity(productName, -1) }, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.Remove, "Remove one ${line.product.optString(titleField)}") }</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$IconButton(onClick = { vm.changePosQuantity(productName, 1) }, modifier = Modifier.size(44.dp)) { Icon(Icons.Outlined.Add, "Add one ${line.product.optString(titleField)}") }</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Row</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("$inCart", Modifier.padding(horizontal = 8.dp, vertical = 3.dp), color = colors.onPrimary, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("$registerName · ${products.size} products", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("${cartLines.sumOf { it.quantity }} items · $registerName", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("${cartLines.sumOf { it.quantity }}", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.primary)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("${product.optInt(stockField)} in stock", style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("Current basket", style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("ITEMS", style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("KES ${"%.0f".format(line.product.optDouble(priceField))} each", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("KES ${"%.0f".format(product.optDouble(priceField))}", Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.primary, maxLines = 1)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("KES ${"%.0f".format(total)}", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = colors.primary)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("Mobile money prompts aren’t available in the native register yet.", Modifier.padding(top = 4.dp), style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("Payment method", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("Total", Modifier.weight(1f), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text("Your basket is empty. Close this panel and tap a product to add it.", Modifier.padding(vertical = 24.dp), color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text(if (cartLines.isEmpty()) "Basket is empty" else "${cartLines.sumOf { it.quantity }} items in basket", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text(if (cartLines.isEmpty()) "Tap products to add them" else "KES ${"%.0f".format(total)} total", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text(if (isMobileMoney &amp;&amp; configuredPayment) "${method.replace('_', ' ')} · soon" else method.replace('_', ' ').replaceFirstChar { it.uppercase() }, maxLines = 1)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text(if (search.isNotBlank()) "No products match ‘$search’" else "No products in this category", color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text(line.product.optString(titleField, "Product"), style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text(line.quantity.toString(), Modifier.width(24.dp), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text(metadata.optString("name", "Point of sale"), style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$Text(product.optString(titleField, "Product"), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, minLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$TextButton(onClick = vm::refreshPosCatalog) { Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(17.dp)); Text(" Try again") }</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$categories.forEach { item -&gt; FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) }) }</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$else</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$if</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$if (categoryLabel.isNotBlank()) Text(categoryLabel, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$matchesText &amp;&amp; (category == "All" || categoryName == category) &amp;&amp; product.optInt(stockField, 0) &gt; 0 &amp;&amp; product.optString("status", "Active").equals("Active", true)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$val categoryField = categoryBindings.optString("group_field").ifBlank { productBindings.optString("subtitle", "category") }</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$val matchesText = search.isBlank() || product.optString(titleField).contains(search, true) || product.optString("reference").contains(search, true)</ID>
-    <ID>MaxLineLength:PointOfSaleScreen.kt$val methods = paymentBindings.optString("methods").removePrefix("literal:").split(',').map { it.trim().lowercase() }.filter(String::isNotBlank)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$.</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Column</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Row</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Surface</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text("$count ${if (count == 1) "item" else "items"}", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = colors.onSurface)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text("${childRows.length()} ${if (childRows.length() == 1) "item" else "items"}", style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(child.opt(totalField.fieldname)?.toString().orEmpty(), style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = colors.primary)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(childField.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(field.label, Modifier.weight(.9f), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(field.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(field.label, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(primaryTable.label, style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer.copy(alpha = .76f))</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(recordName, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(sectionTitle, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(status, Modifier.padding(horizontal = 13.dp, vertical = 7.dp), style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = colors.primary, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(tableField.label, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(title, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall.copy(fontSize = 23.sp, lineHeight = 29.sp), fontWeight = FontWeight.SemiBold, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(value, Modifier.weight(1.1f), style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.End)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(value, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(value, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$Text(value, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, color = colors.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$childField.fieldtype == "Date" -&gt; formatHumanDate(raw.toString(), dateOnly = true)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$childField.fieldtype == "Datetime" -&gt; formatHumanDate(raw.toString(), dateOnly = false)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$childField.fieldtype == "Link" -&gt; state.detailLinkLabels["${childField.options}:$raw"].orEmpty().ifBlank { raw.toString() }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$field.fieldtype == "Datetime" -&gt; formatHumanDate(raw.toString(), dateOnly = false)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$field.fieldtype == "Link" -&gt; state.detailLinkLabels["${field.options}:$raw"].orEmpty().ifBlank { raw.toString() }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$field.fieldtype == "User" || (field.fieldtype == "Link" &amp;&amp; field.options.equals("User", true)) -&gt; state.userLabels[raw.toString()] ?: "Workspace user unavailable"</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$if</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$if (field.fieldtype == "Link") state.detailLinkLabels["${field.options}:$primaryId"].orEmpty().ifBlank { primaryId } else primaryId</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$if (index &lt; sectionFields.lastIndex) Divider(color = colors.outlineVariant.copy(alpha = .55f))</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$if (primaryLabel.isNotBlank()) Text(primaryLabel, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$if (secondary.isNotBlank()) Text(secondary, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$if (sectionTitle == "Details") Text("Record information", style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$item(key = "no-detail-fields") { EmptyCard("No additional details", "This record has no other fields to display.") }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$items</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$state.message?.takeUnless(::isPassiveConnectionMessage)?.let { message -&gt; item(key = "record-message") { MessageBanner(message, false) } }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val primaryMetric = summaryFields.firstOrNull { it.fieldname.lowercase() in setOf("grand_total", "total_amount", "total", "amount") }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val recordName = record.optString("name").let { if (it.startsWith("local:")) "Saved on this device" else it }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val regularFields = visibleFields.filterNot { it.fieldtype in setOf("Section Break", "Column Break", "Heading", "Table") || it.fieldname == state.titleField || it.fieldname == "status" }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val status = state.schemaFields.firstOrNull { it.fieldname == "status" }?.let { record.optString(it.fieldname) }.orEmpty()</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val summaryFieldNames = setOf("grand_total", "total_amount", "total", "amount", "transaction_date", "posting_date", "sale_date", "date", "payment_method", "customer", "supplier")</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val summaryFields = regularFields.filter { it.fieldname.lowercase() in summaryFieldNames &amp;&amp; record.opt(it.fieldname) != null &amp;&amp; record.opt(it.fieldname) != JSONObject.NULL &amp;&amp; record.optString(it.fieldname).isNotBlank() }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val summaryFields = visibleChildFields.filterNot { it.fieldname in setOf("line_total", "amount", "total", "sku", "code", "item_code") }</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$val value = if (field.fieldtype == "Currency") formatCurrency(record.opt(field.fieldname)) else record.opt(field.fieldname)?.toString().orEmpty()</ID>
-    <ID>MaxLineLength:RecordDetailScreen.kt$visibleChildFields.firstOrNull { it.fieldname in setOf("line_total", "amount", "total") }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$"Attach"</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$"Check"</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$"Heading" -&gt; Text(field.label, Modifier.padding(top = 8.dp), fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$"Time"</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Box</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Button(onClick = { vm.submitRecord() }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp).height(50.dp), enabled = !state.busy, shape = RoundedCornerShape(14.dp)) { if (state.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Save") }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Checkbox(checked = value == true || value.toString() == "1", onCheckedChange = { vm.updateField(field.fieldname, it) }, enabled = editable)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Column</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$DatePicker(state = dateState, title = { Text("Choose ${field.label.lowercase()}", Modifier.padding(start = 24.dp, top = 20.dp), style = androidx.compose.material3.MaterialTheme.typography.titleMedium) }, showModeToggle = true)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Icon(Icons.Filled.CloudOff, null, tint = colors.error, modifier = Modifier.size(32.dp))</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Icon(Icons.Filled.Inventory2, null, tint = if (isSelected) colors.primary else colors.onSurfaceVariant, modifier = Modifier.size(19.dp))</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$ModalBottomSheet</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$PickerField</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$PickerField(label, value?.toString()?.take(10)?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.getDefault())) }.getOrNull() }.orEmpty(), "Choose a date", enabled = editable, onClick = { pickerOpen = true })</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Row</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text("$filledRequired of ${requiredFields.size} required fields complete", fontSize = 12.sp, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text("Choose ${field.label.lowercase()}", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text("Couldn’t load records", Modifier.padding(top = 10.dp), fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text("Select a ${target.lowercase()} record to link to this form.", Modifier.padding(top = 5.dp, bottom = 16.dp), color = colors.onSurfaceVariant, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text(field.description, Modifier.padding(start = 4.dp, top = 4.dp), fontSize = 11.sp, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text(field.label, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text(if (pickerSearch.isBlank()) "${options.size} available" else "${matches.size} matches", style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text(if (state.editingRecord == null) "New ${state.selectedDoctype?.label ?: "record"}" else "Edit ${state.selectedDoctype?.label ?: "record"}", fontSize = 23.sp, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text(itemLabel, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text(state.linkErrors[target].orEmpty(), Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$Text(value?.toString()?.takeIf(String::isNotBlank) ?: "File uploads are not available in this app yet. Use the website to attach a file.", Modifier.padding(top = 4.dp), fontSize = 12.sp, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$TimePickerDialog(context, { _, h, m -&gt; vm.updateField(field.fieldname, "%02d:%02d".format(h, m)) }, pieces.getOrNull(0)?.toIntOrNull() ?: 9, pieces.getOrNull(1)?.toIntOrNull() ?: 0, true).show()</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$constraintHint?.let { Text(it, Modifier.padding(start = 4.dp, top = 4.dp), fontSize = 12.sp, color = colors.error) }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$dateState.selectedDateMillis = LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$else</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$if</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$if (isSelected) Icon(Icons.Filled.CheckCircle, null, tint = colors.primary) else Icon(Icons.Outlined.ChevronRight, null, tint = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$if (itemLabel != itemName) Text("Ref · $itemName", Modifier.padding(top = 2.dp), style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$if (selectedLabel.isNotBlank()) Text("Selected: $selectedLabel", style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$if (state.schemaFields.isEmpty()) item { EmptyCard("Form schema unavailable", "Connect to load the field layout for this record type.") }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$keyboardOptions = KeyboardOptions(keyboardType = if (field.fieldtype == "Int") KeyboardType.Number else KeyboardType.Decimal)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$keyboardOptions = KeyboardOptions(keyboardType = if (field.fieldtype == "Password") KeyboardType.Password else KeyboardType.Text)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$keyboardOptions = KeyboardOptions(keyboardType = when (field.options) { "Email" -&gt; KeyboardType.Email; "Phone" -&gt; KeyboardType.Phone; "URL" -&gt; KeyboardType.Uri; else -&gt; KeyboardType.Text })</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$leadingIcon = { Icon(Icons.Outlined.Search, null) }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$matches.isEmpty() -&gt; EmptyCard("No matches", "Try a different name or reference.")</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$minLines = if (field.fieldtype in setOf("Text", "Text Editor", "Small Text", "Long Text", "JSON")) 3 else 1</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$onLinkedChange = { childDoctype, childField, picked -&gt; vm.updateChildLinkedField(field.fieldname, childDoctype, childField, picked) }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$options.isEmpty() -&gt; EmptyCard("No records available", "There are no ${target.lowercase()} records to choose from.")</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$state.linkErrors[target] != null</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$target in state.linkLoading -&gt; Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Text("Loading ${target.lowercase()}…", Modifier.padding(top = 12.dp), color = colors.onSurfaceVariant) } }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val choices = field.options.orEmpty().lineSequence().map(String::trim).filter(String::isNotBlank).distinct().toList()</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val chosenDate = runCatching { LocalDate.parse(value?.toString()?.take(10)) }.getOrDefault(LocalDate.now())</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val dateState = rememberDatePickerState(initialSelectedDateMillis = chosenDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val filledRequired = requiredFields.count { field -&gt; state.formValues[field.fieldname]?.toString()?.isNotBlank() == true }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val isChoiceField = field.fieldtype == "Select" || (field.fieldtype == "Data" &amp;&amp; choices.size &gt; 1)</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val matches = options.filter { item -&gt; item.optString(targetTitleField).contains(pickerSearch, true) || item.optString("name").contains(pickerSearch, true) }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val next: Any? = if (field.fieldtype == "JSON") runCatching { org.json.JSONTokener(raw).nextValue() }.getOrElse { raw } else raw</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val parsed: Any? = when (field.fieldtype) { "Int" -&gt; raw.toLongOrNull() ?: raw; else -&gt; raw.toDoubleOrNull() ?: raw }</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$val target = if (field.fieldtype == "Dynamic Link") state.formValues[targetField]?.toString().orEmpty() else targetField</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$value = value?.toString().orEmpty()</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$visualTransformation = if (field.fieldtype == "Password") PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$vm.updateField(field.fieldname, Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString())</ID>
-    <ID>MaxLineLength:RecordFormScreen.kt$}</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$Card</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$RecordCard(record, titleField, mobileColumns, displayFields, statusField, state.userLabels) { vm.viewRecord(record) }</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$Row</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$Text("${visibleRecords.size} records", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$Text(record.optString(statusField), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = colors.onSecondary)</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$Text(tableProps.optString("title").ifBlank { doctype.label }, fontSize = 24.sp, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$Text(value, Modifier.weight(1.2f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$field.hidden || field.fieldtype in setOf("Section Break", "Column Break", "Heading", "Table", "JSON", "Password")</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$field?.fieldtype == "User" || (field?.fieldtype == "Link" &amp;&amp; field.options.equals("User", true)) -&gt; userLabels[raw.toString()] ?: "Workspace user unavailable"</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$if</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$if (titleField != "name") Text(if (record.optString("name").startsWith("local:")) "Saved on this device" else record.optString("name"), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$val label = fields.firstOrNull { it.fieldname == column }?.label ?: column.replace('_', ' ').replaceFirstChar { it.uppercase() }</ID>
-    <ID>MaxLineLength:RecordListScreen.kt$val listColumns = (if (displayFields.none { it.inListView }) listOf(state.titleField, "name") + displayFields.take(3).map { it.fieldname } else inferredColumns).distinct()</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$.</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Card</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Column</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$FilterChip(selected = state.selectedReportName == name, onClick = { vm.selectSavedReport(name) }, label = { Text(report.optString("label").ifBlank { name }) })</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$IconButton(onClick = vm::refreshAnalytics, enabled = !state.reportLoading) { Icon(Icons.Filled.Refresh, "Refresh report") }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$MobileReportChart</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Row</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Surface</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text("At a glance", style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text("Choose a report", style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text("Time period", style = androidx.compose.material3.MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(category, color = colors.onSurfaceVariant, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(chart.title, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(firstLabel, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(label, color = colors.onSurfaceVariant, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(lastLabel, style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(listOfNotNull(source.takeIf(String::isNotBlank), generated.takeIf(String::isNotBlank)).joinToString(" · "), style = androidx.compose.material3.MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(metric.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(metric.value, style = androidx.compose.material3.MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = colors.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(primary.ifBlank { "Result ${rowIndex + 1}" }, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(queryModel?.optString("label")?.ifBlank { result.optString("model") } ?: result.optString("model"), style = androidx.compose.material3.MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(value, color = colors.tertiary, style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$Text(value, fontWeight = FontWeight.Medium, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$chart.indexField.contains("date", ignoreCase = true) || chart.indexField.contains("time", ignoreCase = true) -&gt; formatHumanDate(rawCategory, dateOnly = true)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$drawLine(colors.outlineVariant.copy(alpha = .35f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$drawPath(area, Brush.verticalGradient(listOf(colors.tertiary.copy(alpha = .22f), colors.tertiary.copy(alpha = .015f)), 0f, size.height))</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$drawPath(linePath, colors.tertiary, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$drawRoundRect(colors.tertiary, Offset(x, size.height - height), androidx.compose.ui.geometry.Size(barWidth, height), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$item(key = "report-empty") { EmptyCard("Reports aren’t available", "Connect to the workspace or ask an administrator to enable an approved analytics model.") }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$item(key = "report-no-data") { EmptyCard("No data for this period", "Choose a longer time period or check again later.") }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$item(key = "report-not-configured") { EmptyCard("No reports are set up", "Ask your workspace administrator to add the reports your team needs.") }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$item(key = "report-skeleton") { Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } } }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$state.reportError?.let { error -&gt; item(key = "report-error") { MessageBanner("Reporting unavailable: $error", state.offline) } }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$timeRange.forEach { (days, label) -&gt; FilterChip(selected = state.reportWindowDays == days, onClick = { vm.setReportWindow(days) }, label = { Text(label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium) }) }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val dataColumns = (0 until columns.length()).map(columns::optString).filterNot { it == rowIndexField }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val dateAxis = chart.indexField.contains("date", ignoreCase = true) || chart.indexField.contains("time", ignoreCase = true)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val display = if (format == "currency") "KES ${java.text.NumberFormat.getNumberInstance().format(total)}" else java.text.NumberFormat.getNumberInstance().format(total)</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val field = series?.optString("field").orEmpty().ifBlank { query.optJSONArray("measures")?.optString(0).orEmpty() }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val index = visual.optString("x_field").ifBlank { query.optJSONArray("dimensions")?.optString(0).orEmpty() }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val label = queryModel?.optJSONArray("measures")?.let { list -&gt; (0 until list.length()).mapNotNull(list::optJSONObject).firstOrNull { it.optString("name") == column }?.optString("label") }?.ifBlank { column } ?: column.replace('_', ' ')</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val measure = model?.optJSONArray("measures")?.let { list -&gt; (0 until list.length()).mapNotNull(list::optJSONObject).firstOrNull { it.optString("name") == measureName } }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val modelName = queryDef?.optString("model")?.ifBlank { result.optString("model") } ?: result.optString("model")</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val queryIndex = (0 until reportQueries.length()).firstOrNull { reportQueries.optJSONObject(it)?.optString("id") == source } ?: continue</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val rowCount = (0 until results.length()).sumOf { results.optJSONObject(it)?.optJSONArray("rows")?.length() ?: 0 }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val total = (0 until rows.length()).sumOf { rowIndex -&gt; (rows.optJSONObject(rowIndex)?.opt(measureName) as? Number)?.toDouble() ?: 0.0 }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val values = (0 until chart.rows.length()).mapNotNull { index -&gt; (chart.rows.optJSONObject(index)?.opt(chart.seriesField) as? Number)?.toFloat() }</ID>
-    <ID>MaxLineLength:ReportsScreen.kt$val x = if (values.size == 1) size.width / 2f else 8.dp.toPx() + index.toFloat() / (values.size - 1) * (size.width - 16.dp.toPx())</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$OutlinedButton(onClick = { vm.cancelWorkflow(workflow.id, reason.trim()) }, enabled = !state.workflowBusy &amp;&amp; reason.isNotBlank()) { Text("Cancel workflow") }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$OutlinedButton(onClick = { vm.reconcileWorkflow(workflow.id, workflow.currentStep, outcome, evidence.trim(), reason.trim()) }, enabled = !state.workflowBusy &amp;&amp; reason.isNotBlank() &amp;&amp; evidence.isNotBlank()) { Text(outcome.removePrefix("confirmed_").replace('_', ' '), fontSize = 10.sp) }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$OutlinedButton(onClick = { vm.startWorkflow(definition, "record", subjectId.trim(), startKey) { startKey = java.util.UUID.randomUUID().toString() } }, enabled = !state.workflowBusy &amp;&amp; subjectId.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Start workflow") }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$OutlinedTextField(evidence, { evidence = it }, label = { Text("Evidence reference") }, singleLine = true, modifier = Modifier.fillMaxWidth())</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$OutlinedTextField(reason, { reason = it }, label = { Text("Cancellation reason") }, modifier = Modifier.fillMaxWidth())</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$OutlinedTextField(reason, { reason = it }, label = { Text("Reconciliation reason") }, modifier = Modifier.fillMaxWidth())</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$OutlinedTextField(subjectId, { subjectId = it }, label = { Text("Subject ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$Row</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$Row(verticalAlignment = Alignment.CenterVertically) { Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold); Text(status.replace('_', ' '), color = androidx.compose.material3.MaterialTheme.colorScheme.primary, fontSize = 11.sp) }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$Row(verticalAlignment = Alignment.CenterVertically) { Text(workflow.definitionId, Modifier.weight(1f), fontWeight = FontWeight.SemiBold); Text(workflow.status.replace('_', ' '), color = androidx.compose.material3.MaterialTheme.colorScheme.primary, fontSize = 11.sp) }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$Text("${event.optString("step_id")} · ${event.optString("kind")} · ${event.optString("status")}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$Text("${workflow.currentStep} · ${workflow.subjectType} ${workflow.subjectId}", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$Text("v${definition.version} · ${definition.digest.take(12)}", fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$else</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$if</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$if (message.isNotBlank()) Text(message, Modifier.padding(top = 5.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$if (state.requests.isEmpty()) item { EmptyCard("Nothing needs your attention", if (state.offline) "No cached requests are available. Reconnect to refresh." else "Requests assigned to you will show up here.") }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$if (state.workflowInstances.isEmpty()) item { EmptyCard("No recent workflows", "Workflow status will appear here when this workspace has activity.") }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$if (workflow.status == "outcome_unknown") Text("Outcome needs review. Reconcile it with the workflow owner before retrying.", color = androidx.compose.material3.MaterialTheme.colorScheme.error, fontSize = 12.sp)</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$if (workflow.status in setOf("waiting", "retrying", "outcome_unknown")) Text("Check the workflow history before taking another action.", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$item { OutlinedButton(onClick = vm::refreshRequests, enabled = !state.workflowBusy, modifier = Modifier.fillMaxWidth()) { Text("Refresh status") } }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$item { OutlinedButton(onClick = vm::refreshWorkflowDefinitions, enabled = !state.workflowBusy, modifier = Modifier.fillMaxWidth()) { Text("Load available workflows") } }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$val assignment = assignments?.let { rows -&gt; (0 until rows.length()).mapNotNull(rows::optJSONObject).firstOrNull { it.optString("status") == "pending" } }</ID>
-    <ID>MaxLineLength:RequestsScreen.kt$var startKey by rememberSaveable(definition.id, definition.version, subjectId) { mutableStateOf(java.util.UUID.randomUUID().toString()) }</ID>
     <ID>MaxLineLength:RestRecordDataSource.kt$RestRecordDataSource$http.post(scope, "/api/v2/module-executions/lookup", JSONObject().put("operation_ref", operationRef).put("idempotency_key", idempotencyKey)) as? JSONObject</ID>
     <ID>MaxLineLength:RestRecordDataSource.kt$RestRecordDataSource$suspend</ID>
-    <ID>MaxLineLength:ScopeStateGuardTest.kt$ScopeStateGuardTest$state.update { current -&gt; current.updateForRequestScope(ScopeRequestContext(alice, 1), activeScope, activeGeneration) { it.copy(message = oldResult) } }</ID>
-    <ID>MaxLineLength:ScopeStateGuardTest.kt$ScopeStateGuardTest$state.update { current -&gt; current.updateForRequestScope(ScopeRequestContext(entityA, 1), activeScope, activeGeneration) { it.copy(message = oldResult) } }</ID>
-    <ID>MaxLineLength:ScopeStateGuardTest.kt$ScopeStateGuardTest$val updated = state.updateForRequestScope(ScopeRequestContext(scope, 1), scope, 1, oldSelection.resourceName) { it.copy(message = "product-state") }</ID>
-    <ID>MaxLineLength:ScopeStateGuardTest.kt$ScopeStateGuardTest$val updated = state.updateForRequestScope(ScopeRequestContext(scope, 7), scope, 8) { it.copy(message = "previous-session-state") }</ID>
     <ID>MaxLineLength:SecretVault.kt$SecretVault$generator</ID>
     <ID>MaxLineLength:SessionCookieJar.kt$SessionCookieJar$(cookie.path.isNullOrBlank() || req.startsWith(cookie.path)) &amp;&amp; (!cookie.secure || scope.origin.startsWith("https://")) &amp;&amp; (cookie.maxAge &lt; 0 || cookie.maxAge &gt; 0)</ID>
     <ID>MaxLineLength:SessionCookieJar.kt$SessionCookieJar$cookies.values.forEach { cookie -&gt; rows.put(JSONObject().put("name", cookie.name).put("value", cookie.value).put("domain", cookie.domain ?: host).put("path", cookie.path ?: "/").put("secure", cookie.secure).put("httpOnly", cookie.isHttpOnly).put("maxAge", cookie.maxAge)) }</ID>
@@ -780,80 +269,6 @@
     <ID>MaxLineLength:SessionCookieJar.kt$SessionCookieJar$private fun key(scope: Scope): String</ID>
     <ID>MaxLineLength:SessionCookieJar.kt$SessionCookieJar$require(from.userId.isBlank() &amp;&amp; to.userId.isNotBlank() &amp;&amp; from.origin == to.origin &amp;&amp; from.siteRef == to.siteRef &amp;&amp; from.businessScope.tenantId == to.businessScope.tenantId)</ID>
     <ID>MaxLineLength:SessionCookieJar.kt$SessionCookieJar$source.forEach { cookie -&gt; rows.put(JSONObject().put("name", cookie.name).put("value", cookie.value).put("domain", cookie.domain ?: URI(to.origin).host).put("path", cookie.path ?: "/").put("secure", cookie.secure).put("httpOnly", cookie.isHttpOnly).put("maxAge", cookie.maxAge)) }</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Button</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Card</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Column</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Icon(Icons.Outlined.Lock, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))</ID>
-    <ID>MaxLineLength:SignInScreens.kt$IconButton</ID>
-    <ID>MaxLineLength:SignInScreens.kt$KoraTextField</ID>
-    <ID>MaxLineLength:SignInScreens.kt$KoraTextField(value = email, onValueChange = { email = it }, modifier = Modifier.fillMaxWidth(), label = "Email", singleLine = true)</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Text("Choose the Kora server where your team works. You can change this before signing in.", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 22.sp)</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Text("Connect your workspace", fontSize = if (compact) 25.sp else 28.sp, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Text("Default server · ${com.kora.mobile.BuildConfig.DEFAULT_SERVER_URL}", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Text("Sign in to continue to your workspace", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Text("The link opens this workspace on your device and can only be used once.", fontSize = 12.sp, lineHeight = 18.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:SignInScreens.kt$Text(url.removePrefix("https://").removePrefix("http://"), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:SignInScreens.kt$TextButton(onClick = { onNext(url, site.trim()) }, modifier = Modifier.fillMaxWidth(), enabled = !isBusy &amp;&amp; url.isNotBlank() &amp;&amp; site.isNotBlank()) { Text("Continue without checking") }</ID>
-    <ID>MaxLineLength:SignInScreens.kt$androidx.compose.foundation.lazy</ID>
-    <ID>MaxLineLength:SignInScreens.kt$if</ID>
-    <ID>MaxLineLength:SignInScreens.kt$if (site.isNotBlank()) Text("Site · $site", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:SignInScreens.kt$internal</ID>
-    <ID>MaxLineLength:SignInScreens.kt$}</ID>
-    <ID>MaxLineLength:SyncScreen.kt$"Saved actions stay scoped to this signed-in actor and are only complete when Engine returns a completed receipt."</ID>
-    <ID>MaxLineLength:SyncScreen.kt$Card</ID>
-    <ID>MaxLineLength:SyncScreen.kt$Text(intent.status.replace('_', ' ').replaceFirstChar { it.uppercase() }, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:SyncScreen.kt$if (state.message != null) item { MessageBanner(state.message, state.offline &amp;&amp; state.message.contains("waiting", true)) }</ID>
-    <ID>MaxLineLength:SyncScreen.kt$intent.lastError?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }</ID>
-    <ID>MaxLineLength:SyncScreen.kt$item { OutlinedButton(onClick = vm::syncOfflineIntents, enabled = !state.offline &amp;&amp; !state.busy, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Icon(Icons.Filled.Sync, null); Spacer(Modifier.width(8.dp)); Text("Check saved actions") } }</ID>
-    <ID>MaxLineLength:SyncScreen.kt$item { OutlinedButton(onClick = { vm.logout() }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Icon(Icons.Outlined.Logout, null); Spacer(Modifier.width(8.dp)); Text("Sign out") } }</ID>
-    <ID>MaxLineLength:SyncScreen.kt$item { Spacer(Modifier.height(8.dp)); Text("Connection", fontSize = 26.sp, fontWeight = FontWeight.Bold); Text(if (state.offline) "Offline" else "Connected", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Box(Modifier.size(34.dp).background(androidx.compose.material3.MaterialTheme.colorScheme.secondary, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Inventory2, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyCard("No published modules", "This actor has no module surfaces in the current business scope.") }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyCard("Published workspace unavailable", state.surfaceError ?: "Connect to Kora to load actor-authorized queries and actions.") }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Button(onClick = { vm.executePublishedOperation(operation) }, enabled = operation.availability == "available" &amp;&amp; !state.surfaceLoading, modifier = Modifier.fillMaxWidth()) { Text(if (state.surfaceLoading) "Submitting…" else if (operation.offlineEligible) "Submit or save offline" else "Submit action") }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Button(onClick = { vm.runPublishedQuery() }, enabled = !state.surfaceLoading, modifier = Modifier.fillMaxWidth()) { Text(if (state.surfaceLoading) "Loading…" else "Load published data") }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Card</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Card(Modifier.fillMaxWidth().clickable { vm.selectPublishedRow(row) }) { Text(row.toString(), modifier = Modifier.padding(14.dp), maxLines = 4, overflow = TextOverflow.Ellipsis) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Column</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Column(Modifier.weight(1f)) { Text(title, style = androidx.compose.material3.MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(subtitle, style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$IconButton(onClick = { vm.selectSection("Work") }) { Icon(Icons.Filled.Refresh, "Refresh published catalog") }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$OutlinedTextField(value = state.operationInput, onValueChange = vm::setOperationInput, enabled = !state.operationMayHaveRun, label = { Text("Action input JSON") }, modifier = Modifier.fillMaxWidth(), minLines = 4)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$OutlinedTextField(value = state.publishedQueryInput, onValueChange = vm::setPublishedQueryInput, label = { Text("Query input JSON") }, modifier = Modifier.fillMaxWidth(), minLines = 3)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$PublishedSurfaceRow(title, "Action · ${item.availability}", enabled = item.availability == "available") { vm.openPublishedOperation(item) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Row</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Spacer(Modifier.width(11.dp))</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text("${page.freshness.replaceFirstChar { it.uppercase() }} · as of ${page.asOf}", fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text("${receipt.status.replace('_', ' ').replaceFirstChar { it.uppercase() }} · execution ${receipt.executionId}", fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text("${ref.optString("provider_id")} · ${ref.optString("resource_type")} · ${ref.optString("id")}", fontWeight = FontWeight.SemiBold)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text("Input schema ${operation.inputSchema.id} v${operation.inputSchema.version}", style = androidx.compose.material3.MaterialTheme.typography.labelLarge)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text("Published workspace", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text("Revision ${receipt.revision} · scope ${receipt.businessScope.kind}", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text("Scope: ${ref.optJSONObject("scope")?.toString() ?: "not supplied"}", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text("Source revision: ${page.sourceRevision ?: "not supplied"}", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text(catalog?.let { "${it.queries.size} queries · ${it.projections.size} historical views · ${it.operations.size} actions" } ?: "Actor-authorized data and actions", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text(operation.presentation.optString("description").ifBlank { "Engine validates this action against its published input schema and current permissions." }, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$Text(query?.presentation?.optString("description").orEmpty().ifBlank { projection?.let { "Historical data from ${it.ownerModuleId}." }.orEmpty() }, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$definition.optString("description").takeIf(String::isNotBlank)?.let { Text(it, fontSize = 11.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$definition.optString("type") == "boolean"</ID>
-    <ID>MaxLineLength:WorkScreen.kt$enumValues.isNotEmpty()</ID>
-    <ID>MaxLineLength:WorkScreen.kt$if (catalog.blockers.isNotEmpty()) item { Text("Engine reported capability blockers: ${catalog.blockers.joinToString { "${it.code} (${it.count})" }}", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp)) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$if (enabled) Icon(Icons.Outlined.ChevronRight, null, tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$if (page.freshness in setOf("stale", "incomplete", "unknown")) Text("This result is ${page.freshness}; do not treat it as complete current data.", color = androidx.compose.material3.MaterialTheme.colorScheme.error)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$if (queries.isEmpty() &amp;&amp; projections.isEmpty() &amp;&amp; operations.isEmpty()) Text("No actor-authorized surfaces", modifier = Modifier.padding(start = 45.dp, bottom = 12.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$if (rows.length() == 0) Text("No rows were returned by this published surface.", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$if (state.operationMayHaveRun) OutlinedButton(onClick = vm::recoverPublishedOperation, enabled = !state.surfaceLoading, modifier = Modifier.fillMaxWidth()) { Text("Check operation receipt") }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$if (state.operationReceipt != null &amp;&amp; !state.operationMayHaveRun) OutlinedButton(onClick = vm::startNewPublishedOperation, modifier = Modifier.fillMaxWidth()) { Text("Start another action") }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$keyboardOptions = KeyboardOptions(keyboardType = if (definition.optString("type") in setOf("number", "integer")) KeyboardType.Decimal else KeyboardType.Text)</ID>
-    <ID>MaxLineLength:WorkScreen.kt$page.nextCursor?.let { cursor -&gt; OutlinedButton(onClick = { vm.runPublishedQuery(cursor) }, enabled = query != null &amp;&amp; !state.surfaceLoading) { Text("Next page") } }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$page.snapshotToken?.let { Text("Snapshot: $it", color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$projections.forEach { item -&gt; PublishedSurfaceRow(item.id, "Historical view · ${item.scopePolicy}") { vm.openPublishedProjection(item) } }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$queries.forEach { item -&gt; PublishedSurfaceRow(item.presentation.optString("title").ifBlank { item.name }, "Query · ${item.scopePolicy}") { vm.openPublishedQuery(item) } }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$receipt.errorMessage?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$state.surfaceError?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }</ID>
-    <ID>MaxLineLength:WorkScreen.kt$val enumValues = definition.optJSONArray("enum")?.let { values -&gt; (0 until values.length()).map { values.optString(it) } }.orEmpty()</ID>
-    <ID>MaxLineLength:WorkScreen.kt$val label = definition.optString("title").ifBlank { name.replace('_', ' ').replaceFirstChar { it.uppercase() } } + if (name in required) " *" else ""</ID>
-    <ID>MaxLineLength:WorkScreen.kt$val required = inputSchema?.optJSONArray("required")?.let { array -&gt; (0 until array.length()).map { array.optString(it) }.toSet() }.orEmpty()</ID>
-    <ID>MaxLineLength:WorkScreen.kt$}</ID>
     <ID>MaxLineLength:WorkspaceRepository.kt$WorkspaceRepository$(network { http.getResponse(scope, "/api/v2/workflow-instances/${pathSegment(id)}/history") }.body as? JSONArray) ?: JSONArray()</ID>
     <ID>MaxLineLength:WorkspaceRepository.kt$WorkspaceRepository$.</ID>
     <ID>MaxLineLength:WorkspaceRepository.kt$WorkspaceRepository$class</ID>
@@ -903,17 +318,6 @@
     <ID>MaxLineLength:WorkspaceRepositoryPublishedContractsTest.kt$WorkspaceRepositoryPublishedContractsTest$val scope = Scope("test-instance", "http://127.0.0.1:${server.localPort}", null, "alice", BusinessScope("tenant-a", "legal_entity", "entity-a"))</ID>
     <ID>MaxLineLength:WorkspaceRepositoryPublishedContractsTest.kt$WorkspaceRepositoryPublishedContractsTest$val status = if (path == "/api/v2/modules/catalog" || path == queryPath || path == projectionPath || path.endsWith("/execute") || path == "/api/v2/module-executions/lookup") 200 else 404</ID>
     <ID>MaxLineLength:WorkspaceRepositoryPublishedContractsTest.kt$WorkspaceRepositoryPublishedContractsTest$write("HTTP/1.1 $status $statusText\r\nContent-Type: application/json\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$IconButton(onClick = { vm.selectSection("Sync") }) { if (state.offline) Icon(Icons.Filled.CloudOff, "Offline. Open sync", tint = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) else Icon(Icons.Outlined.CloudDone, "Connected. Open sync", tint = androidx.compose.material3.MaterialTheme.colorScheme.primary) }</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$NavigationBarItem(selected = state.section == section, onClick = { vm.selectSection(section) }, icon = { Icon(icon, contentDescription = name) }, label = { Text(name) })</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$Text(if (current.kind == "legal_entity") current.legalEntityId ?: "Legal entity" else "Tenant", maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$TextButton</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$colors = TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.material3.MaterialTheme.colorScheme.background)</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$else</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$if</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$navigationIcon = { IconButton(onClick = { if (state.formOpen) vm.backFromForm() else if (state.selectedRecord != null) vm.closeRecordDetail() else if (state.selectedPublishedRow != null) vm.selectPublishedRow(null) else if (state.selectedPublishedQuery != null || state.selectedProjection != null || state.selectedPublishedOperation != null) vm.closePublishedSurface() else vm.selectSection("Work") }) { Icon(Icons.Outlined.ArrowBack, "Back") } }</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$state.selectedPublishedQuery != null || state.selectedProjection != null -&gt; PublishedReadDetail(state, vm)</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$title = { Column { Text(if (state.section in setOf("Reports", "Requests", "Sync")) state.section else "Kora", fontWeight = FontWeight.Bold); Text(state.navigation?.branding?.appName ?: "Workspace", fontSize = 12.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant) } }</ID>
-    <ID>MaxLineLength:WorkspaceShell.kt$title = { Text(when { state.formOpen -&gt; if (state.editingRecord == null) "New record" else "Edit record"; state.selectedRecord != null -&gt; state.selectedDoctype?.label ?: "Record"; state.selectedPublishedQuery != null -&gt; state.selectedPublishedQuery.presentation.optString("title").ifBlank { state.selectedPublishedQuery.name }; state.selectedProjection != null -&gt; state.selectedProjection.id; state.selectedPublishedOperation != null -&gt; state.selectedPublishedOperation.presentation.optString("title").ifBlank { state.selectedPublishedOperation.operationRef }; else -&gt; "Published data" }, maxLines = 1, overflow = TextOverflow.Ellipsis) }</ID>
     <ID>NestedBlockDepth:EngineContractDecoder.kt$EngineContractDecoder$private fun validateNode(node: JSONObject, value: Any?, path: String): List&lt;Violation&gt;</ID>
     <ID>NestedBlockDepth:FormPayloadSerializer.kt$FormPayloadSerializer$fun serialize(fields: List&lt;FieldSchema&gt;, values: Map&lt;String, Any?&gt;, childSchemas: Map&lt;String, List&lt;FieldSchema&gt;&gt; = emptyMap(), draft: Boolean = false, isNew: Boolean = false): JSONObject</ID>
     <ID>NestedBlockDepth:SessionCookieJar.kt$SessionCookieJar$fun save(scope: Scope, setCookies: List&lt;String&gt;)</ID>
@@ -922,38 +326,17 @@
     <ID>SwallowedException:KoraHttpClient.kt$KoraHttpClient$error: IOException</ID>
     <ID>ThrowsCount:InstanceStore.kt$InstanceStore$private fun normalize(raw: String): String</ID>
     <ID>ThrowsCount:OfflineRecordRepository.kt$OfflineRecordRepository$suspend fun bootstrap(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, input: Any, limit: Int? = null): JSONObject</ID>
-    <ID>TooGenericExceptionCaught:AppViewModel.kt$AppViewModel$error: Exception</ID>
     <ID>TooGenericExceptionCaught:EngineContractDecoder.kt$EngineContractDecoder$error: Exception</ID>
     <ID>TooGenericExceptionCaught:OfflineRecordRepository.kt$OfflineRecordRepository$error: Exception</ID>
     <ID>TooGenericExceptionCaught:WorkspaceRepository.kt$WorkspaceRepository$error: Exception</ID>
-    <ID>TooManyFunctions:AppViewModel.kt$AppViewModel : AndroidViewModel</ID>
     <ID>TooManyFunctions:EngineContracts.kt$com.kora.mobile.core.contracts.EngineContracts.kt</ID>
     <ID>TooManyFunctions:KoraDatabase.kt$LocalDao</ID>
     <ID>TooManyFunctions:KoraHttpClient.kt$KoraHttpClient</ID>
     <ID>TooManyFunctions:OfflineRecordRepository.kt$OfflineRecordRepository</ID>
     <ID>TooManyFunctions:WorkspaceRepository.kt$WorkspaceRepository</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$actionId: String</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$active: Scope</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$doctype: String</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$effect: JSONObject?</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$idempotencyKey: String</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$name: String?</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$projection: JSONObject</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$request: JSONObject</ID>
-    <ID>UnusedParameter:AppViewModel.kt$AppViewModel$saleType: String</ID>
-    <ID>UnusedParameter:SignInScreens.kt$onBack: () -&gt; Unit</ID>
     <ID>UnusedParameter:WorkspaceRepository.kt$WorkspaceRepository$doctype: String</ID>
     <ID>UnusedParameter:WorkspaceRepository.kt$WorkspaceRepository$name: String</ID>
     <ID>UnusedParameter:WorkspaceRepository.kt$WorkspaceRepository$scope: Scope</ID>
-    <ID>UnusedPrivateMember:AppViewModel.kt$AppViewModel$private fun parseNavigation(raw: JSONObject): NavigationConfig</ID>
-    <ID>UnusedPrivateProperty:AppViewModel.kt$AppViewModel$val displayName = payload.optString(titleField).ifBlank { payload.optString("reference") }.ifBlank { null }</ID>
-    <ID>UnusedPrivateProperty:PointOfSaleScreen.kt$val cartComponent = componentRows.firstOrNull { it.optString("component") == "cart_panel" }</ID>
-    <ID>UseCheckOrError:AppViewModel.kt$AppViewModel$throw IllegalStateException("Refresh workflow status before cancelling")</ID>
-    <ID>UseCheckOrError:AppViewModel.kt$AppViewModel$throw IllegalStateException("Refresh workflow status before reconciling")</ID>
-    <ID>UseCheckOrError:AppViewModel.kt$AppViewModel$throw IllegalStateException("Sign in again to sync this workspace")</ID>
-    <ID>UseCheckOrError:AppViewModel.kt$AppViewModel$throw IllegalStateException("This legacy record has no published operation contract for correction")</ID>
-    <ID>UseCheckOrError:AppViewModel.kt$AppViewModel$throw IllegalStateException("This legacy record is read-only until its module publishes an operation contract")</ID>
-    <ID>UseCheckOrError:AppViewModel.kt$AppViewModel$throw IllegalStateException("This legacy record surface is read-only until its module publishes a query and operation")</ID>
     <ID>UseCheckOrError:OfflineRecordRepository.kt$OfflineRecordRepository$throw IllegalStateException("Saved offline data could not be decrypted")</ID>
     <ID>UseCheckOrError:WorkspaceRepository.kt$WorkspaceRepository$throw IllegalStateException("Legacy DocType records are unavailable. Load a published module query instead.")</ID>
     <ID>UseCheckOrError:WorkspaceRepository.kt$WorkspaceRepository$throw IllegalStateException("Saved data could not be decrypted")</ID>
@@ -961,35 +344,10 @@
     <ID>UseRequire:InstanceStore.kt$InstanceStore$throw IllegalArgumentException("Use HTTPS except for localhost development servers")</ID>
     <ID>UseRequire:InstanceStore.kt$InstanceStore$throw IllegalArgumentException("Use a server origin such as https://api.kora.mradiafrica.com")</ID>
     <ID>UseRequire:WorkspaceRepository.kt$WorkspaceRepository$throw IllegalArgumentException("Published value failed ${ref.id} v${ref.version}: ${violations.joinToString { "${it.path}: ${it.message}" }}")</ID>
-    <ID>WildcardImport:CommonComponents.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:DashboardScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:DashboardScreen.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:FormFields.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:Formatting.kt$import com.kora.mobile.*</ID>
     <ID>WildcardImport:MainActivity.kt$import com.kora.mobile.ui.components.*</ID>
     <ID>WildcardImport:MainActivity.kt$import com.kora.mobile.ui.screens.*</ID>
     <ID>WildcardImport:OfflineRecordRepository.kt$import com.kora.mobile.core.contracts.*</ID>
     <ID>WildcardImport:OfflineRecordRepositoryTest.kt$import org.junit.Assert.*</ID>
-    <ID>WildcardImport:PointOfSaleScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:PointOfSaleScreen.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:RecordDetailScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:RecordDetailScreen.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:RecordFormScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:RecordFormScreen.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:RecordListScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:RecordListScreen.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:ReportsScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:ReportsScreen.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:RequestsScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:RequestsScreen.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:SignInScreens.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:SignInScreens.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:SyncScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:SyncScreen.kt$import com.kora.mobile.ui.components.*</ID>
-    <ID>WildcardImport:WorkScreen.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:WorkScreen.kt$import com.kora.mobile.ui.components.*</ID>
     <ID>WildcardImport:WorkspaceRepository.kt$import kotlinx.coroutines.*</ID>
-    <ID>WildcardImport:WorkspaceShell.kt$import com.kora.mobile.*</ID>
-    <ID>WildcardImport:WorkspaceShell.kt$import com.kora.mobile.ui.components.*</ID>
   </CurrentIssues>
 </SmellBaseline>
