@@ -134,6 +134,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.datastore:datastore-preferences:1.1.2")
 
+    // Idle lock (G1): BiometricPrompt with the phone lock as fallback.
+    implementation("androidx.biometric:biometric:1.1.0")
+
     // Camera scan (E14): CameraX preview + analysis, ML Kit barcode scanning (bundled model).
     implementation("androidx.camera:camera-core:1.4.1")
     implementation("androidx.camera:camera-camera2:1.4.1")
@@ -152,7 +155,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("io.github.takahirom.roborazzi:roborazzi:1.43.1")
     testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.43.1")
-
 }
 
 android.testOptions.unitTests.isIncludeAndroidResources = true
