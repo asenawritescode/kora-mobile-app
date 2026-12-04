@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Sign in to Zana</string>
+    <string name="signin_subtitle_email">Use the email you signed up with.</string>
+    <string name="signin_subtitle_password">Enter your password.</string>
+
+    <string name="signin_email_label">Email</string>
+    <string name="signin_password_label">Password</string>
+    <string name="signin_continue">Continue</string>
+    <string name="signin_submit">Sign in</string>
+    <string name="signin_submitting">Signing in…</string>
+    <string name="signin_change_email">Change</string>
+    <string name="signin_show_password">Show password</string>
+    <string name="signin_hide_password">Hide password</string>
+    <string name="signin_forgot_password">Forgot password?</string>
+
+    <string name="signin_error_email_empty">Enter your email address.</string>
+    <string name="signin_error_email_invalid">Use the form name@example.com.</string>
+    <string name="signin_error_password_empty">Enter your password.</string>
+
+    <string name="signin_offline_title">You’re offline.</string>
+    <string name="signin_offline_message">Connect to sign in. What you type stays here.</string>
+
+    <string name="signin_failure_wrong_title">That didn’t work.</string>
+    <string name="signin_failure_wrong_message">Check your email and password, then try again.</string>
+    <string name="signin_failure_no_workspace_title">No workspace on this account.</string>
+    <string name="signin_failure_no_workspace_message">Create one, or ask the owner to add you.</string>
+    <string name="signin_failure_unavailable_title">Zana is busy.</string>
+    <string name="signin_failure_unavailable_message">Try again in a moment.</string>
+    <string name="signin_failure_unexpected_title">Something went wrong.</string>
+    <string name="signin_failure_unexpected_message">Try again. If it keeps happening, contact Help.</string>
+    <string name="signin_preparing_title">Your workspace is being set up.</string>
+    <string name="signin_preparing_message">This takes about a minute. Sign in again shortly.</string>
+
+    <string name="signin_no_workspace_prompt">No workspace yet?</string>
+    <string name="signin_create_workspace">Create one</string>
+    <string name="signin_privacy">Privacy and terms</string>
+    <string name="signin_help">Help</string>
+</resources>
