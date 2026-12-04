@@ -1,5 +1,6 @@
 package com.kora.mobile.feature.till
 
+import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import com.kora.mobile.domain.till.SaleInputs
 import com.kora.mobile.domain.till.TillContract
 import com.kora.mobile.domain.till.TillContractResolver
 import com.kora.mobile.domain.till.TillContractResult
+import com.kora.mobile.domain.till.code
 import com.kora.mobile.feature.states.LoadErrorPage
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -43,11 +45,16 @@ import org.json.JSONObject
 /** The sale input that names where stock is counted; the page maps it from a session field. */
 private const val LOCATION_INPUT = "location"
 
+private const val LOG_TAG = "ZanaTill"
+
 /** What the till route reads before it can draw: the published catalogue, the page contract and the money. */
 private sealed interface TillSetup {
     data object Loading : TillSetup
 
-    data object Failed : TillSetup
+    /** [detail] is the first contract problem's code, null when the Engine could not be reached. */
+    data class Failed(
+        val detail: String?,
+    ) : TillSetup
 
     data class Ready(
         val catalog: EngineApplicationCatalog,
@@ -65,12 +72,17 @@ private suspend fun loadSetup(
         val catalog = container.workspace.publishedCatalog(scope)
         val manifest = container.workspace.pageManifest(scope, route)
         when (val resolved = TillContractResolver.resolve(manifest, catalog)) {
-            is TillContractResult.Resolved ->
+            is TillContractResult.Resolved -> {
+                resolved.skipped.forEach { Log.w(LOG_TAG, "hidden: $it") }
                 TillSetup.Ready(catalog, resolved.contract, container.currencySource.formatting(scope))
-            is TillContractResult.Unresolved -> TillSetup.Failed
+            }
+            is TillContractResult.Unresolved -> {
+                resolved.problems.forEach { Log.w(LOG_TAG, "unresolved: $it") }
+                TillSetup.Failed(resolved.problems.firstOrNull()?.code)
+            }
         }
     } catch (_: KoraError) {
-        TillSetup.Failed
+        TillSetup.Failed(null)
     }
 
 /** How the till leaves ([onBack]) and, when the frame knows it, the [connection] its header chip shows. */
@@ -108,8 +120,10 @@ fun TillRoute(
                     color = ZanaTheme.colors.ink2,
                 )
             }
-        TillSetup.Failed ->
-            LoadErrorPage(stringResource(R.string.till_setup_check_code), { attempt++ }, modifier)
+        is TillSetup.Failed -> {
+            val base = stringResource(R.string.till_setup_check_code)
+            LoadErrorPage(ready.detail?.let { "$base · $it" } ?: base, { attempt++ }, modifier)
+        }
         is TillSetup.Ready ->
             ReadyTill(container, signedIn.scope, signedIn.user, route, ready, TillLinks(onBack, connection), modifier)
     }
