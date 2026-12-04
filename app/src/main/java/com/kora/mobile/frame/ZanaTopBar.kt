@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -19,6 +21,12 @@ import com.kora.mobile.R
 import com.kora.mobile.design.components.ZanaIconButton
 import com.kora.mobile.design.theme.ZanaBorder
 import com.kora.mobile.design.theme.ZanaTheme
+
+/**
+ * Opens Ask Zana. The frame provides it when the Engine offers the assistant to this person; every [ZanaTopBar]
+ * under it then shows the Ask Zana button first among its actions. Null (the default) shows none.
+ */
+val LocalAskZana = compositionLocalOf<(() -> Unit)?> { null }
 
 /**
  * The top app bar of a signed-in page: [title] at page-title size on the paper colour, with a 1 dp line below.
@@ -54,7 +62,16 @@ fun ZanaTopBar(
                     )
                 }
             },
-            actions = actions,
+            actions = {
+                LocalAskZana.current?.let { open ->
+                    ZanaIconButton(
+                        icon = Icons.Outlined.AutoAwesome,
+                        contentDescription = stringResource(R.string.ask_zana_open),
+                        onClick = open,
+                    )
+                }
+                actions()
+            },
             colors =
                 TopAppBarDefaults.topAppBarColors(
                     containerColor = colors.paper,

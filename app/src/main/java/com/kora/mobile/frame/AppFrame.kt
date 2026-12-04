@@ -18,9 +18,11 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,6 +41,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.kora.mobile.BuildConfig
 import com.kora.mobile.R
+import com.kora.mobile.data.AskContext
 import com.kora.mobile.data.SessionState
 import com.kora.mobile.data.SessionUser
 import com.kora.mobile.design.components.ZanaIconButton
@@ -55,6 +58,7 @@ import com.kora.mobile.domain.GroupKind
 import com.kora.mobile.domain.NavigationModel
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.domain.startRoute
+import com.kora.mobile.feature.askzana.AskZanaRoute
 import com.kora.mobile.feature.signin.SignInLinks
 import com.kora.mobile.feature.signin.SignInRoute
 import com.kora.mobile.feature.states.LoadErrorPage
@@ -291,18 +295,27 @@ private fun ReadyFrame(
                 }
             },
         )
-    FrameScaffold(
-        model = model,
-        navController = navController,
-        startDestination = start,
-        creatable = frame.creatable,
-        hasUnread = feed.any { !it.read },
-        onCheckCreate = viewModel::checkCreate,
-        pages = pages,
-        connection = frame.connection,
-        onTryNow = viewModel::tryNow,
-        onOpenWaiting = { waitingOpen = true },
-    )
+    // The Ask Zana button shows unless the Engine refuses this person the assistant; the page is read when it opens.
+    val askAvailable by produceState(true, scope.key) { value = container.askZana.available(scope) }
+    var askFrom by remember { mutableStateOf<AskContext?>(null) }
+    CompositionLocalProvider(
+        LocalAskZana provides
+            if (askAvailable) ({ askFrom = navController.currentBackStackEntry.askContext() }) else null,
+    ) {
+        FrameScaffold(
+            model = model,
+            navController = navController,
+            startDestination = start,
+            creatable = frame.creatable,
+            hasUnread = feed.any { !it.read },
+            onCheckCreate = viewModel::checkCreate,
+            pages = pages,
+            connection = frame.connection,
+            onTryNow = viewModel::tryNow,
+            onOpenWaiting = { waitingOpen = true },
+        )
+    }
+    askFrom?.let { AskZanaRoute(scope, it) { askFrom = null } }
     if (waitingOpen) WaitingSalesRoute(scope) { waitingOpen = false }
 }
 
