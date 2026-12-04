@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="field_required">(required)</string>
+    <string name="field_optional">(optional)</string>
+    <!-- Character counter under a limited field: used characters, then the limit. -->
+    <string name="field_counter">%1$d / %2$d</string>
+</resources>
