@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.kapt")
+    id("io.github.takahirom.roborazzi")
 }
 
 android {
@@ -54,6 +55,17 @@ dependencies {
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.1")
 
+    // JVM screenshot tests (docs/redesign/ARCHITECTURE.md, "Screenshot tests").
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.43.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.43.1")
+
 }
 
 android.testOptions.unitTests.isIncludeAndroidResources = true
+android.testOptions.unitTests.all {
+    it.systemProperty("robolectric.graphicsMode", "NATIVE")
+    it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+}

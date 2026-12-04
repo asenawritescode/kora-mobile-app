@@ -20,7 +20,8 @@ local.properties
 .maestro/
 maestro/legacy/
 audit/
-docs/
+docs/*
+!docs/redesign/
 *.hprof
 *.log
 .DS_Store
