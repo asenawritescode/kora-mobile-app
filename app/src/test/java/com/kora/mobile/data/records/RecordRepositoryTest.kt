@@ -219,6 +219,26 @@ class RecordRepositoryTest {
         assertEquals("/expense", transport.calls.first().query["route"])
     }
 
+    @Test fun askingWhatAPageIsTwiceAsksTheEngineOnce() {
+        transport.answer("GET", "/api/v1/page-manifests", "page-manifest-not-found.json", 404)
+        val first = run { repository.pageKind(scope, "/workspace/expense") }
+        val second = run { repository.pageKind(scope, "/workspace/expense") }
+
+        assertEquals(first, second)
+        assertEquals(1, transport.calls.size)
+    }
+
+    @Test fun aFailedAnswerIsAskedAgain() {
+        transport.unreachable = true
+        run { repository.pageKind(scope, "/workspace/expense") }
+        transport.unreachable = false
+        transport.answer("GET", "/api/v1/page-manifests", "page-manifest-not-found.json", 404)
+        run { repository.pageKind(scope, "/workspace/expense") }
+
+        assertEquals(RecordResult.Ok(PageKind.List("expense")), run { repository.pageKind(scope, "/workspace/expense") })
+        assertEquals(2, transport.calls.size)
+    }
+
     @Test fun aManifestMeansAComposedPage() {
         transport.answer("GET", "/api/v1/page-manifests", "page-manifest.json")
         val kind = ok(run { repository.pageKind(scope, "/workspace/pos") })

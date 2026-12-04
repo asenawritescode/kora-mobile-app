@@ -84,20 +84,33 @@ class TillViewModel(
         }
     }
 
+    /**
+     * Shows the saved catalogue at once when there is one (the connection chip stays as it was), then reads the Engine
+     * and replaces it. A refresh that cannot be read at all is a failure even after the saved copy was shown.
+     */
     fun load() {
         viewModelScope.launch {
+            desk.savedCatalogue()?.let { apply(it, connection = null) }
             val catalogue = desk.catalogue()
             if (catalogue == null) {
                 mutable.update { it.copy(loading = false, loadFailed = true) }
                 return@launch
             }
-            items = catalogue.items.mapNotNull(rows::item)
-            val location = parts.locationField?.let { parts.session.textOrNull(it) }
-            stock = rows.stock(catalogue.stock, location)
-            categories = rows.categories(catalogue.categories, items)
-            mutable.update {
-                refresh(it.copy(loading = false, loadFailed = false, connection = connection(!catalogue.fromCache)))
-            }
+            apply(catalogue, connection(!catalogue.fromCache))
+        }
+    }
+
+    private fun apply(
+        catalogue: Catalogue,
+        connection: TillConnection?,
+    ) {
+        items = catalogue.items.mapNotNull(rows::item)
+        val location = parts.locationField?.let { parts.session.textOrNull(it) }
+        stock = rows.stock(catalogue.stock, location)
+        categories = rows.categories(catalogue.categories, items)
+        mutable.update {
+            val shown = it.copy(loading = false, loadFailed = false)
+            refresh(if (connection == null) shown else shown.copy(connection = connection))
         }
     }
 

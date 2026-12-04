@@ -18,6 +18,8 @@ import com.kora.mobile.domain.till.OperationRef
 import com.kora.mobile.domain.till.SaleInputs
 import com.kora.mobile.domain.till.TillContract
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONObject
 
@@ -86,6 +88,9 @@ interface TillDesk {
     /** The catalogue, or null when no item list can be read at all. */
     suspend fun catalogue(): Catalogue?
 
+    /** The catalogue saved by the last [catalogue], read without the Engine; null when none was saved. */
+    suspend fun savedCatalogue(): Catalogue? = null
+
     /**
      * Saves [input] under [key] (once per key) and sends what is waiting. [display] is what the waiting list shows
      * for a sale: its number and total.
@@ -122,12 +127,24 @@ class RepositoryTillDesk(
     private val inputs: SaleInputs? = null,
 ) : TillDesk,
     HeldDesk {
-    override suspend fun catalogue(): Catalogue? {
-        val items = repository.load(scope, catalog, contract.items) as? RowsLoad.Loaded ?: return null
-        val categories = contract.categories?.let { repository.load(scope, catalog, it) } as? RowsLoad.Loaded
-        val stock = contract.stock?.let { repository.load(scope, catalog, it) } as? RowsLoad.Loaded
-        val cached = items.fromCache || categories?.fromCache == true || stock?.fromCache == true
-        return Catalogue(items.rows, categories?.rows.orEmpty(), stock?.rows.orEmpty(), cached)
+    /** Items, categories and stock are independent reads, so they run side by side. */
+    override suspend fun catalogue(): Catalogue? =
+        coroutineScope {
+            val items = async { repository.load(scope, catalog, contract.items) }
+            val categories = contract.categories?.let { async { repository.load(scope, catalog, it) } }
+            val stock = contract.stock?.let { async { repository.load(scope, catalog, it) } }
+            val itemRows = items.await() as? RowsLoad.Loaded ?: return@coroutineScope null
+            val categoryRows = categories?.await() as? RowsLoad.Loaded
+            val stockRows = stock?.await() as? RowsLoad.Loaded
+            val cached = itemRows.fromCache || categoryRows?.fromCache == true || stockRows?.fromCache == true
+            Catalogue(itemRows.rows, categoryRows?.rows.orEmpty(), stockRows?.rows.orEmpty(), cached)
+        }
+
+    override suspend fun savedCatalogue(): Catalogue? {
+        val items = repository.savedRows(scope, contract.items) ?: return null
+        val categories = contract.categories?.let { repository.savedRows(scope, it) }.orEmpty()
+        val stock = contract.stock?.let { repository.savedRows(scope, it) }.orEmpty()
+        return Catalogue(items, categories, stock, fromCache = true)
     }
 
     override suspend fun save(
