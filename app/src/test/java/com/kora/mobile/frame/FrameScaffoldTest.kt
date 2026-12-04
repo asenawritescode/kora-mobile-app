@@ -38,7 +38,7 @@ class FrameScaffoldTest {
     private fun show(
         model: FrameModel,
         start: Any,
-        creatable: Set<String> = emptySet(),
+        creatable: Map<String, String> = emptyMap(),
         asked: MutableList<String> = mutableListOf(),
     ) {
         rule.setContent {
@@ -51,7 +51,13 @@ class FrameScaffoldTest {
                     creatable = creatable,
                     hasUnread = false,
                     onCheckCreate = { asked += it },
-                    pages = FramePages(menu = { Text("Menu page") }, notifications = { Text("Notifications page") }),
+                    pages =
+                        FramePages(
+                            page = { Text("List of ${it.route}") },
+                            recordForm = { Text("Form of ${it.type}") },
+                            menu = { Text("Menu page") },
+                            notifications = { Text("Notifications page") },
+                        ),
                 )
             }
         }
@@ -99,7 +105,7 @@ class FrameScaffoldTest {
         rule.onNodeWithText("Menu").assertDoesNotExist()
     }
 
-    private fun newButtonShown(creatable: Set<String>): Boolean {
+    private fun newButtonShown(creatable: Map<String, String>): Boolean {
         val asked = mutableListOf<String>()
         show(NavigationFixtures.noTillShop, Page("/workspace/item"), creatable, asked)
         assertEquals(listOf("/workspace/item"), asked)
@@ -107,17 +113,42 @@ class FrameScaffoldTest {
     }
 
     @Test
-    fun theNewButtonShowsWhenTheEngineAllowedCreateOnThatPage() = assertTrue(newButtonShown(setOf("/workspace/item")))
+    fun theNewButtonShowsWhenTheEngineAllowedCreateOnThatPage() =
+        assertTrue(newButtonShown(mapOf("/workspace/item" to "item")))
 
     @Test
-    fun theNewButtonStaysHiddenWhenTheEngineDidNotSayYes() = assertFalse(newButtonShown(emptySet()))
+    fun theNewButtonStaysHiddenWhenTheEngineDidNotSayYes() = assertFalse(newButtonShown(emptyMap()))
 
     @Test
-    fun theNewButtonStaysHiddenWhenAnotherPageWasAllowed() = assertFalse(newButtonShown(setOf("/workspace/other")))
+    fun theNewButtonStaysHiddenWhenAnotherPageWasAllowed() =
+        assertFalse(newButtonShown(mapOf("/workspace/other" to "other")))
 
     @Test
     fun theNewButtonNeverShowsOnToday() {
-        show(NavigationFixtures.noTillShop, Today, creatable = setOf("today", "/workspace/item"))
+        show(NavigationFixtures.noTillShop, Today, creatable = mapOf("today" to "x", "/workspace/item" to "item"))
         rule.onAllNodesWithContentDescription("New").assertCountEquals(0)
     }
+
+    private fun newOpensTheFormOf(
+        model: FrameModel,
+        route: String,
+        type: String,
+    ) {
+        // The route tail and the type differ, so a route built from the tail would open the wrong form.
+        show(model, Page(route), mapOf(route to type))
+        rule.onNodeWithText("List of $route").assertExists()
+        rule.onNodeWithContentDescription("New").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Form of $type").assertExists()
+        rule.onNodeWithContentDescription("Search").assertDoesNotExist()
+        rule.onAllNodesWithContentDescription("New").assertCountEquals(0)
+    }
+
+    @Test
+    fun newOpensTheTypeFormInAShopWithoutATill() =
+        newOpensTheFormOf(NavigationFixtures.noTillShop, "/workspace/item", "stock-line")
+
+    @Test
+    fun newOpensTheTypeFormInAShopWithATill() =
+        newOpensTheFormOf(NavigationFixtures.tillShop, "/workspace/sales", "receipt")
 }

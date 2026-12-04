@@ -1,6 +1,7 @@
 package com.kora.mobile.feature.records.list
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -16,7 +17,7 @@ import com.kora.mobile.feature.records.CurrencySupplier
 /**
  * The list of record type [type] for the signed-in workspace. [repository] is the app's record repository (the
  * frame passes it); [title] is the page's own name from navigation, and the type's label when null. Draws nothing
- * while no one is signed in.
+ * while no one is signed in. The frame draws the top bar, so [showTopBar] is false there.
  */
 @Composable
 fun RecordListRoute(
@@ -27,6 +28,7 @@ fun RecordListRoute(
     modifier: Modifier = Modifier,
     title: String? = null,
     onBack: () -> Unit = {},
+    showTopBar: Boolean = true,
 ) {
     val container = LocalAppContainer.current
     val session by container.session.state.collectAsStateWithLifecycle()
@@ -41,6 +43,8 @@ fun RecordListRoute(
                 },
         )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val saves by container.recordSaves.collectAsStateWithLifecycle()
+    LaunchedEffect(saves) { viewModel.onRecordsChanged(saves) }
     val actions =
         remember(viewModel, onOpen, onNew, onBack) {
             RecordListActions(
@@ -60,5 +64,6 @@ fun RecordListRoute(
         signedInAs = scope.userId,
         actions = actions,
         modifier = modifier,
+        showTopBar = showTopBar,
     )
 }

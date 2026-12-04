@@ -95,10 +95,10 @@ class FrameConnectionTest {
             return answer
         }
 
-        override suspend fun canCreate(
+        override suspend fun createTarget(
             scope: Scope,
             route: String,
-        ) = false
+        ): String? = null
     }
 
     private fun live() = NavigationLoad.Loaded(NavigationFixtures.tillShop, fromCache = false)

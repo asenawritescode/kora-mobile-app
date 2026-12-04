@@ -24,6 +24,7 @@ import java.util.Locale
  * (after [searchDelayMillis]), the next page when the end is reached, and refresh. A newer request cancels an older
  * one, so a late answer never replaces a fresher list.
  */
+@Suppress("TooManyFunctions")
 class RecordListViewModel(
     private val scope: Scope,
     private val type: String,
@@ -41,6 +42,7 @@ class RecordListViewModel(
     private var loadJob: Job? = null
     private var moreJob: Job? = null
     private var searchJob: Job? = null
+    private var seenChanges: Int? = null
 
     init {
         reload(showLoading = true)
@@ -53,6 +55,16 @@ class RecordListViewModel(
     fun refresh() {
         mutable.update { it.copy(refreshing = true) }
         reload(showLoading = false)
+    }
+
+    /**
+     * Records were saved somewhere in the app ([version] counts the saves). The first call only notes it; a later,
+     * different one reloads the list, so a list opened again after a save shows the new record.
+     */
+    fun onRecordsChanged(version: Int) {
+        val seen = seenChanges
+        seenChanges = version
+        if (seen != null && seen != version) reload(showLoading = false)
     }
 
     /** The person typed [text]; the list follows once they pause. */

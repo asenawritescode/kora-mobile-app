@@ -20,6 +20,8 @@ import com.kora.mobile.navigation.Page
 import com.kora.mobile.navigation.PayOutApprovalsPage
 import com.kora.mobile.navigation.Problem
 import com.kora.mobile.navigation.Profile
+import com.kora.mobile.navigation.Record
+import com.kora.mobile.navigation.RecordForm
 import com.kora.mobile.navigation.Search
 import com.kora.mobile.navigation.Till
 import com.kora.mobile.navigation.Today
@@ -38,7 +40,8 @@ internal data class Chrome(
 )
 
 /**
- * The frame around each destination. Menu, Search, sign-in and the till are full screen: the till draws its own
+ * The frame around each destination. Menu, Search, sign-in, the till, a record and its form are full screen:
+ * the till draws its own
  * header with Back and, as on the WS-Till board, no bottom bar. Pushed pages show Up. Today draws its own top bar
  * ([Chrome.ownTopBar]), so the frame draws none and leaves it the status bar space.
  */
@@ -51,7 +54,11 @@ internal fun chromeOf(destination: NavDestination?): Chrome =
         destination.hasRoute<Profile>() ||
             destination.hasRoute<Notifications>() ||
             destination.hasRoute<PayOutApprovalsPage>() -> Chrome(topBar = true, back = true)
-        destination.hasRoute<Menu>() || destination.hasRoute<Search>() || destination.hasRoute<Till>() -> Chrome()
+        destination.hasRoute<Menu>() ||
+            destination.hasRoute<Search>() ||
+            destination.hasRoute<Till>() ||
+            destination.hasRoute<Record>() ||
+            destination.hasRoute<RecordForm>() -> Chrome()
         else -> Chrome()
     }
 

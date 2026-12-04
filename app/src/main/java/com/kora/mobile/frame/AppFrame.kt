@@ -71,6 +71,7 @@ import com.kora.mobile.navigation.Notifications
 import com.kora.mobile.navigation.Page
 import com.kora.mobile.navigation.PayOutApprovalsPage
 import com.kora.mobile.navigation.Profile
+import com.kora.mobile.navigation.RecordForm
 import com.kora.mobile.navigation.Search
 import com.kora.mobile.navigation.Today
 import com.kora.mobile.navigation.ZanaNavHost
@@ -224,6 +225,9 @@ private fun ReadyFrame(
                     connection = frame.connection.till(),
                 )
             },
+            page = { page -> PageDestination(page, navController) },
+            record = { record -> RecordDestination(record, navController) },
+            recordForm = { form -> RecordFormDestination(form, navController) },
             payOutApprovals = { PayOutApprovalsRoute() },
             menu = {
                 val payOuts = rememberPayOutApprovalsOffered()
@@ -334,7 +338,7 @@ internal fun FrameScaffold(
     model: FrameModel,
     navController: NavHostController,
     startDestination: Any,
-    creatable: Set<String>,
+    creatable: Map<String, String>,
     hasUnread: Boolean,
     onCheckCreate: (route: String) -> Unit,
     pages: FramePages,
@@ -347,6 +351,7 @@ internal fun FrameScaffold(
     val chrome = chromeOf(entry?.destination)
     val pageRoute = entry?.pageRoute()
     LaunchedEffect(pageRoute) { pageRoute?.let(onCheckCreate) }
+    val newType = pageRoute?.let(creatable::get)
     val tabs = barTabs(model, stringResource(R.string.shell_today))
     val approvals = stringResource(R.string.frame_tab_approvals)
     val title = pageRoute?.let { pageTitle(model, it, approvals) } ?: fixedTitle(entry?.destination)
@@ -375,8 +380,8 @@ internal fun FrameScaffold(
         },
         floatingActionButton = {
             NewFab(
-                onClick = { pageRoute?.let { navController.navigate(Page("${it.trimEnd('/')}/new")) } },
-                canCreate = chrome.newButton && pageRoute in creatable,
+                onClick = { newType?.let { navController.navigate(RecordForm(it)) } },
+                canCreate = chrome.newButton && newType != null,
             )
         },
     ) { padding ->

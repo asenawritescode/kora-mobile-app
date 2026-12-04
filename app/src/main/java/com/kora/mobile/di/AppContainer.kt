@@ -25,8 +25,13 @@ import com.kora.mobile.data.SseRealtimeSource
 import com.kora.mobile.data.StoredWorkspaceInstances
 import com.kora.mobile.data.TillRepository
 import com.kora.mobile.data.WorkspaceRepository
+import com.kora.mobile.data.records.EngineRecordRepository
+import com.kora.mobile.data.records.EngineUploadRepository
+import com.kora.mobile.data.records.KoraHttpTransport
+import com.kora.mobile.data.records.UserDirectory
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.feature.till.CurrencySource
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * The app's dependencies, wired by hand and built once by the application. Screens reach it through
@@ -47,7 +52,13 @@ class AppContainer(
     val navigation = NavigationRepository(http, database, vault)
     val currency = CurrencyRepository(http, database, vault)
     val attention = AttentionRepository(http, database, vault)
-    val frameSources = EngineFrameSources(navigation, http)
+    val records = EngineRecordRepository(http, workspace)
+    val userDirectory = UserDirectory(KoraHttpTransport(http))
+    val uploads = EngineUploadRepository(http)
+
+    /** Counts the records saved by the forms; an open list reloads when it changes. */
+    val recordSaves = MutableStateFlow(0)
+    val frameSources = EngineFrameSources(navigation, records)
     val preferences = PreferencesStore.of(appContext)
     val notifications =
         NotificationsRepository(

@@ -51,10 +51,10 @@ data class ConnectionState(
     val lastSyncedAt: Long? = null,
 )
 
-/** [creatable] holds the page routes the Engine said the person may create records on. */
+/** [creatable] maps a page route to the record type the person may create there (absent: no New button). */
 data class FrameUiState(
     val load: FrameLoad = FrameLoad.Loading,
-    val creatable: Set<String> = emptySet(),
+    val creatable: Map<String, String> = emptyMap(),
     val connection: ConnectionState = ConnectionState(),
 )
 
@@ -160,7 +160,8 @@ class FrameViewModel(
     fun checkCreate(route: String) {
         if (!asked.add(route)) return
         viewModelScope.launch {
-            if (sources.canCreate(scope, route)) mutable.update { it.copy(creatable = it.creatable + route) }
+            val type = sources.createTarget(scope, route) ?: return@launch
+            mutable.update { it.copy(creatable = it.creatable + (route to type)) }
         }
     }
 

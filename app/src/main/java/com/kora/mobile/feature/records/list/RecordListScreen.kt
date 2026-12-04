@@ -42,7 +42,8 @@ import com.kora.mobile.feature.states.NoAccessPage
 import com.kora.mobile.frame.ZanaTopBar
 
 /**
- * The list of one record type: top bar, search box, then the body [state] says (rows, or one of the loading,
+ * The list of one record type: top bar (unless the frame draws it: [showTopBar]), search box, then the body
+ * [state] says (rows, or one of the loading,
  * empty, no-results, offline, no-access and failed pages). [signedInAs] is named on the no-access page.
  */
 @Composable
@@ -53,9 +54,10 @@ fun RecordListScreen(
     actions: RecordListActions,
     modifier: Modifier = Modifier,
     animated: Boolean = zanaAnimationsEnabled(),
+    showTopBar: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxSize().background(ZanaTheme.colors.paper)) {
-        ZanaTopBar(title = title)
+        if (showTopBar) ZanaTopBar(title = title)
         if (state.hasSearchBox()) SearchBox(state, actions)
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (state.body) {

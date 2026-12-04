@@ -44,6 +44,8 @@ fun ZanaNavHost(
         composable<Till> { entry -> pages.till(entry.toRoute<Till>()) }
         composable<Today> { pages.today(todayActions) }
         composable<Page> { entry -> pages.page(entry.toRoute<Page>()) }
+        composable<Record> { entry -> pages.record(entry.toRoute<Record>()) }
+        composable<RecordForm> { entry -> pages.recordForm(entry.toRoute<RecordForm>()) }
         composable<Menu> { pages.menu() }
         composable<Profile> { pages.profile() }
         composable<Notifications> { pages.notifications() }

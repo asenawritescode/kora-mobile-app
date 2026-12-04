@@ -169,6 +169,20 @@ class RecordListViewModelTest {
         assertFalse(model.state.value.loadingMore)
     }
 
+    @Test fun aSaveElsewhereReloadsTheListOnlyWhenTheCountChangesAfterTheFirstLook() {
+        answer(Shape.Flat)
+        val model = model("expense")
+        val loaded = repository.listCalls.size
+        model.onRecordsChanged(4)
+        scheduler.runCurrent()
+        model.onRecordsChanged(4)
+        scheduler.runCurrent()
+        assertEquals(loaded, repository.listCalls.size)
+        model.onRecordsChanged(5)
+        scheduler.runCurrent()
+        assertEquals(loaded + 1, repository.listCalls.size)
+    }
+
     @Test fun refreshKeepsRowsAndAFailedRefreshOnlyFlagsIt() {
         answer(Shape.Flat)
         val model = model(Shape.Flat.type)

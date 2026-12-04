@@ -54,18 +54,18 @@ class FrameViewModelTest {
 
     private class Sources(
         var navigation: () -> NavigationLoad,
-        val creatable: Set<String> = emptySet(),
+        val creatable: Map<String, String> = emptyMap(),
     ) : FrameSources {
         val asked = mutableListOf<String>()
 
         override suspend fun navigation(scope: Scope) = navigation()
 
-        override suspend fun canCreate(
+        override suspend fun createTarget(
             scope: Scope,
             route: String,
-        ): Boolean {
+        ): String? {
             asked += route
-            return route in creatable
+            return creatable[route]
         }
     }
 
@@ -117,12 +117,12 @@ class FrameViewModelTest {
 
     @Test
     fun theNewButtonRoutesAreOnlyThoseTheEngineAllowsAndEachIsAskedOnce() {
-        val sources = Sources({ NavigationLoad.Unavailable }, creatable = setOf("/workspace/item"))
+        val sources = Sources({ NavigationLoad.Unavailable }, creatable = mapOf("/workspace/item" to "item"))
         val vm = viewModel(sources)
         for (route in listOf("/workspace/item", "/workspace/other", "/workspace/item")) {
             vm.checkCreate(route)
         }
-        assertEquals(setOf("/workspace/item"), vm.state.value.creatable)
+        assertEquals(mapOf("/workspace/item" to "item"), vm.state.value.creatable)
         assertEquals(listOf("/workspace/item", "/workspace/other"), sources.asked)
     }
 

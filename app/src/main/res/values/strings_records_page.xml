@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="records_page_not_yet_title">Not on the phone yet</string>
+    <string name="records_page_not_yet_text">Open Zana on a computer for this page.</string>
+    <string name="records_page_not_yet_back">Go back</string>
+    <string name="records_page_loading">Loading page</string>
+    <string name="records_page_load_code">records.page</string>
+</resources>

@@ -21,6 +21,20 @@ data class Page(
     val route: String,
 )
 
+/** One record of type [type], by its [name]. Full screen: its own top bar with Up. */
+@Serializable
+data class Record(
+    val type: String,
+    val name: String,
+)
+
+/** The form that creates a record of [type], or edits the record [name] when it is set. Full screen. */
+@Serializable
+data class RecordForm(
+    val type: String,
+    val name: String? = null,
+)
+
 /** A register page (layout type `register`). Full screen, no tabs. */
 @Serializable
 data class Till(

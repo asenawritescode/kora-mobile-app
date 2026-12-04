@@ -39,7 +39,7 @@ class FrameAssemblyScreenshotTest {
         model = model,
         navController = rememberNavController(),
         startDestination = start,
-        creatable = emptySet(),
+        creatable = emptyMap(),
         hasUnread = true,
         onCheckCreate = {},
         pages = FramePages(),

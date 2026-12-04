@@ -20,6 +20,8 @@ class FramePages(
     },
     val till: @Composable (Till) -> Unit = { EmptyPage() },
     val page: @Composable (Page) -> Unit = { EmptyPage() },
+    val record: @Composable (Record) -> Unit = { EmptyPage() },
+    val recordForm: @Composable (RecordForm) -> Unit = { EmptyPage() },
     val menu: @Composable () -> Unit = { EmptyPage() },
     val profile: @Composable () -> Unit = { EmptyPage() },
     val notifications: @Composable () -> Unit = { EmptyPage() },
