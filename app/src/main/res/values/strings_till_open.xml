@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="till_open_title">Open the till</string>
+    <string name="till_open_subtitle_separator" translatable="false">" · "</string>
+    <string name="till_open_card_title">Opening float</string>
+    <string name="till_open_amount_label">Cash in the drawer</string>
+    <string name="till_open_cash_only">Only cash.</string>
+    <string name="till_open_button">Open till and start selling</string>
+    <string name="till_open_button_busy">Opening the till…</string>
+    <string name="till_open_back">Not now, back to Sales</string>
+    <string name="till_open_counter_label">Counter</string>
+    <string name="till_open_counter_close">Close</string>
+    <string name="till_open_counter_search">Search counters</string>
+    <string name="till_open_counter_none">No counter matches</string>
+    <string name="till_open_last_cashier">The last cashier</string>
+    <string name="till_open_closed_night">"%1$s closed this counter last night at %2$s and left "</string>
+    <string name="till_open_closed_on">"%1$s closed this counter on %2$s and left "</string>
+    <string name="till_open_closed_unknown">"%1$s closed this counter and left "</string>
+    <string name="till_open_left_suffix">" in the drawer. Count what’s there now."</string>
+    <string name="till_open_error_title">The till could not be opened</string>
+    <string name="till_open_error_text">Check the amount and try again.</string>
+    <string name="till_open_waiting_title">You are offline</string>
+    <string name="till_open_waiting_text">The till opens when you are back online.</string>
+    <string name="till_open_checking">Checking your till…</string>
+    <string name="till_open_not_set_up">Opening a till is not set up for you yet.</string>
+    <string name="till_open_no_counters">No counters are set up for you yet.</string>
+    <string name="till_open_check_code" translatable="false">till-session</string>
+    <string name="till_open_done">Till open with a %1$s float. Start selling.</string>
+</resources>
