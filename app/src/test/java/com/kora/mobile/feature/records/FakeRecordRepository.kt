@@ -54,13 +54,21 @@ internal class FakeRecordRepository : RecordRepository {
     val records = mutableMapOf<Pair<String, String>, JSONObject>()
     var getFailure: RecordResult<Nothing>? = null
 
+    /** Types whose schema the person may not read, and single records they may not read. */
+    val refusedSchemas = mutableSetOf<String>()
+    val refusedRecords = mutableSetOf<Pair<String, String>>()
+
     override suspend fun schema(
         scope: Scope,
         type: String,
     ): RecordResult<RecordType> {
-        schemaFailure?.let { return it }
-        val found = schemas[type] ?: return RecordResult.NotFound
-        return RecordResult.Ok(RecordTypeDecoder.decode(found))
+        val found = schemas[type]
+        return when {
+            schemaFailure != null -> checkNotNull(schemaFailure)
+            type in refusedSchemas -> RecordResult.Refused(403)
+            found == null -> RecordResult.NotFound
+            else -> RecordResult.Ok(RecordTypeDecoder.decode(found))
+        }
     }
 
     override suspend fun list(
@@ -79,6 +87,7 @@ internal class FakeRecordRepository : RecordRepository {
     ): RecordResult<JSONObject> {
         getCalls += type to name
         getFailure?.let { return it }
+        if (type to name in refusedRecords) return RecordResult.Refused(403)
         return records[type to name]?.let { RecordResult.Ok(it) } ?: RecordResult.NotFound
     }
 

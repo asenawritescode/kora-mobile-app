@@ -41,9 +41,19 @@ data class ZanaRecordMarker(
 )
 
 /**
+ * The taps inside a read-only card: [title] opens the record the title names, [lines] opens the record a line's value
+ * names (by the line's index). [labelOf] is what a screen reader says for a tap, given the text that was tapped.
+ */
+data class ZanaRecordLinks(
+    val labelOf: (String) -> String,
+    val title: (() -> Unit)? = null,
+    val lines: Map<Int, () -> Unit> = emptyMap(),
+)
+
+/**
  * A tappable record row. [lines] are label and value pairs in the same order on every row; text wraps, so a long
  * name or an amount is never cut, even at the largest font size. With [onClick] the whole card is one button of at
- * least 48 dp; with null it is a plain read-only row.
+ * least 48 dp; with null it is a plain read-only row, which may hold [links] to other records.
  */
 @Composable
 fun ZanaRecordCard(
@@ -53,6 +63,7 @@ fun ZanaRecordCard(
     modifier: Modifier = Modifier,
     badge: ZanaRecordBadge? = null,
     marker: ZanaRecordMarker? = null,
+    links: ZanaRecordLinks? = null,
 ) {
     val colors = ZanaTheme.colors
     val shape = RoundedCornerShape(ZanaRadius.lg)
@@ -69,7 +80,7 @@ fun ZanaRecordCard(
                     .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                     .heightIn(min = ZanaSize.touch)
                     .padding(ZanaSpace.m)
-                    .semantics(mergeDescendants = true) {},
+                    .then(if (links == null) Modifier.semantics(mergeDescendants = true) {} else Modifier),
             horizontalArrangement = Arrangement.spacedBy(ZanaSpace.m),
         ) {
             InitialsTile(title)
@@ -77,8 +88,10 @@ fun ZanaRecordCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(ZanaSpace.xs),
             ) {
-                Text(text = title, style = ZanaTheme.type.bodyStrong, color = colors.ink)
-                lines.forEach { (label, value) -> FactLine(label, value) }
+                CardTitle(title, links)
+                lines.forEachIndexed { index, (label, value) ->
+                    FactLine(label, value, links?.let { l -> l.lines[index]?.let { it to l.labelOf(value) } })
+                }
                 if (badge != null || marker != null) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(ZanaSpace.s),
@@ -90,6 +103,24 @@ fun ZanaRecordCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CardTitle(
+    title: String,
+    links: ZanaRecordLinks?,
+) {
+    val open = links?.title
+    if (open == null) {
+        Text(text = title, style = ZanaTheme.type.bodyStrong, color = ZanaTheme.colors.ink)
+    } else {
+        ZanaLinkText(
+            text = title,
+            onClick = open,
+            onClickLabel = links.labelOf(title),
+            style = ZanaTheme.type.bodyStrong,
+        )
     }
 }
 
@@ -112,6 +143,7 @@ private fun InitialsTile(title: String) {
 private fun FactLine(
     label: String,
     value: String,
+    link: Pair<() -> Unit, String>? = null,
 ) {
     val colors = ZanaTheme.colors
     Row(
@@ -124,6 +156,16 @@ private fun FactLine(
             color = colors.ink3,
             modifier = Modifier.weight(1f, fill = true),
         )
-        Text(text = value, style = ZanaTheme.type.smallStrong, color = colors.ink, textAlign = TextAlign.End)
+        if (link == null) {
+            Text(text = value, style = ZanaTheme.type.smallStrong, color = colors.ink, textAlign = TextAlign.End)
+        } else {
+            ZanaLinkText(
+                text = value,
+                onClick = link.first,
+                onClickLabel = link.second,
+                style = ZanaTheme.type.smallStrong,
+                textAlign = TextAlign.End,
+            )
+        }
     }
 }

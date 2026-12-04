@@ -43,13 +43,22 @@ private val SECTION_TYPES = setOf("Section Break", "Heading")
 private val NOT_COLUMNS = setOf("Table", "Attach Image")
 
 /**
+ * What reading the linked records found: [labels] holds the label of each (target, value) pair, and [refused] the
+ * pairs the person may not read. A refused pair is shown but does not open.
+ */
+internal data class LinkLookup(
+    val labels: Map<Pair<String, String>, String> = emptyMap(),
+    val refused: Set<Pair<String, String>> = emptySet(),
+)
+
+/**
  * Turns one record answer into the page's state. It dispatches on `fieldtype` and the schema's own flags only.
- * [labels] holds the label found for each linked (target, value) pair; a pair without one reads as its stored name.
+ * [lookup] holds the label found for each linked (target, value) pair; a pair without one reads as its stored name.
  */
 internal class RecordPageBuilder(
     private val currency: Currency,
     private val locale: Locale,
-    private val labels: Map<Pair<String, String>, String>,
+    private val lookup: LinkLookup,
 ) {
     fun build(
         schema: RecordType,
@@ -84,12 +93,14 @@ internal class RecordPageBuilder(
                 }
                 FormRules.isLayout(field) || !FormRules.visible(field, values) -> Unit
                 field.fieldtype == TABLE -> {
-                    val rows = childRows(childRowsOf(row, field.fieldname), children[field.options])
-                    items += RecordItem.Rows(field.label, rows)
+                    val (rows, links) = childRows(childRowsOf(row, field.fieldname), children[field.options])
+                    items += RecordItem.Rows(field.label, rows, links)
                 }
                 else -> {
                     val shown = read(field, row.valueOrNull(field.fieldname))
-                    if (shown != Shown.Empty) items += RecordItem.Fact(RecordFact(field.label, shown))
+                    if (shown != Shown.Empty) {
+                        items += RecordItem.Fact(RecordFact(field.label, shown), linkOf(field, row))
+                    }
                 }
             }
         }
@@ -104,17 +115,45 @@ internal class RecordPageBuilder(
     private fun childRows(
         rows: List<JSONObject>,
         child: RecordType?,
-    ): List<RecordRow> {
+    ): Pair<List<RecordRow>, List<RowLinks>> {
         val fields = child?.fields.orEmpty()
         val picked = ListColumns.pick(child?.titleField.orEmpty(), fields)
         val titled = child?.titleField?.isNotBlank() == true
         val columns = picked.columns.ifEmpty { firstVisible(fields, picked.title.takeIf { titled }) }
-        return rows.map { row ->
-            val cells = columns.map { RecordFact(it.label, read(it, row.valueOrNull(it.fieldname))) }
-            val first = (cells.firstOrNull()?.shown as? Shown.Text)?.text
-            val title = if (titled) textOf(row, picked.title, fields) else first
-            RecordRow(row.optString(NAME), title ?: row.optString(NAME), if (titled) cells else cells.drop(1))
-        }
+        val titleField = if (titled) fields.firstOrNull { it.fieldname == picked.title } else columns.firstOrNull()
+        val skipped = if (titled) 0 else 1
+        val built =
+            rows.map { row ->
+                val cells = columns.map { RecordFact(it.label, read(it, row.valueOrNull(it.fieldname))) }
+                val first = (cells.firstOrNull()?.shown as? Shown.Text)?.text
+                val title = if (titled) textOf(row, picked.title, fields) else first
+                val facts = if (titled) cells else cells.drop(1)
+                val links =
+                    RowLinks(
+                        title = titleField?.let { linkOf(it, row) },
+                        facts =
+                            columns
+                                .drop(skipped)
+                                .mapIndexedNotNull { index, field -> linkOf(field, row)?.let { index to it } }
+                                .toMap(),
+                    )
+                RecordRow(row.optString(NAME), title ?: row.optString(NAME), facts) to links
+            }
+        return built.map { it.first } to built.map { it.second }
+    }
+
+    /**
+     * The record a Link field's value opens, from the field's own type and options only. Null for an empty value, a
+     * field that is not a Link (a User field has no page) and a record the person may not read.
+     */
+    private fun linkOf(
+        field: FieldSchema,
+        row: JSONObject,
+    ): RecordLink? {
+        val target = field.options?.takeIf(String::isNotBlank)
+        val value = row.valueOrNull(field.fieldname)?.toString()?.takeIf(String::isNotBlank)
+        if (field.fieldtype != LINK || target == null || value == null) return null
+        return RecordLink(target, value).takeIf { (target to value) !in lookup.refused }
     }
 
     private fun firstVisible(
@@ -149,6 +188,6 @@ internal class RecordPageBuilder(
     ): Shown {
         val shown = FieldDisplay.display(field, value, currency, locale)
         if (field.fieldtype != LINK || shown !is Shown.Text) return shown
-        return labels[field.options.orEmpty() to shown.text]?.let { Shown.Text(it) } ?: shown
+        return lookup.labels[field.options.orEmpty() to shown.text]?.let { Shown.Text(it) } ?: shown
     }
 }

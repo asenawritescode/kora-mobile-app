@@ -3,6 +3,7 @@
     <string name="records_detail_title_fallback">Record</string>
     <string name="records_detail_this_record">this record</string>
     <string name="records_detail_edit">Edit</string>
+    <string name="records_detail_open_link">Open %1$s</string>
     <string name="records_detail_loading">Loading record</string>
     <string name="records_detail_yes">Yes</string>
     <string name="records_detail_no">No</string>

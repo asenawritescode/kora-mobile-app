@@ -100,6 +100,52 @@ class RecordViewModelTest {
         assertTrue(LINKED in texts)
     }
 
+    private fun RecordUiState.linkOf(label: String): RecordLink? =
+        items().filterIsInstance<RecordItem.Fact>().single { it.fact.label == label }.link
+
+    private fun RecordUiState.rowTitleLink(): RecordLink? {
+        val table = tables().single()
+        return table.links.single().title
+    }
+
+    private fun RecordUiState.linkCount(): Int = items().filterIsInstance<RecordItem.Fact>().count { it.link != null }
+
+    @Test fun aLinkedValueOpensTheRecordItNamesFromTheFieldsOptions() {
+        val state = open(Shape.Flat).state.value
+        assertEquals(RecordLink("Currency", LINKED), state.linkOf("Currency"))
+        assertEquals(1, state.linkCount())
+    }
+
+    @Test fun aLinkedValueInAChildRowOpensTheRecordItNames() {
+        val state = open(Shape.WithTable).state.value
+        assertEquals(RecordLink("Currency", LINKED), state.rowTitleLink())
+    }
+
+    @Test fun aLinkIsNotTappableWhenTheTypeOrTheRecordIsRefused() {
+        repository.refusedSchemas += "Currency"
+        val noType = open(Shape.Flat).state.value
+        assertEquals(null, noType.linkOf("Currency"))
+        assertEquals(null, open(Shape.WithTable).state.value.rowTitleLink())
+        assertTrue(LABEL !in noType.texts())
+        repository.refusedSchemas.clear()
+        repository.refusedRecords += "currency" to LINKED
+        assertEquals(null, open(Shape.Flat).state.value.linkOf("Currency"))
+    }
+
+    @Test fun aLinkStaysTappableWhenItsTargetCannotBeReadOffline() {
+        repository.schemas.remove("Currency")
+        assertEquals(RecordLink("Currency", LINKED), open(Shape.Flat).state.value.linkOf("Currency"))
+    }
+
+    @Test fun aUserFieldAndAnEmptyLinkAreNotLinks() {
+        val withUser = Shape.Flat.record()
+        withUser.put("recorded_by", "alice")
+        withUser.put("currency", "")
+        val state = open(Shape.Flat, withUser).state.value
+        assertTrue(state.facts().any { it.shown == Shown.Text("alice") })
+        assertEquals(0, state.linkCount())
+    }
+
     @Test fun aTableShowsItsRowsAsTitleAndFacts() {
         val state = open(Shape.WithTable).state.value
         val table = state.tables().single()
