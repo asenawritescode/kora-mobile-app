@@ -62,7 +62,7 @@ fun SignedOutPage(
             )
             Text(
                 text = text,
-                style = type.lead,
+                style = type.compact,
                 color = colors.ink2,
                 textAlign = TextAlign.Center,
             )

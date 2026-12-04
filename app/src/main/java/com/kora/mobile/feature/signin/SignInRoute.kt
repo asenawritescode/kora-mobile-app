@@ -45,8 +45,8 @@ fun SignInRoute(modifier: Modifier = Modifier) {
                 onContinue = viewModel::onContinue,
                 onChangeEmail = viewModel::onChangeEmail,
                 onForgotPassword = { uri.openUri(links.reset) },
-                onCreateWorkspace = { uri.openUri(links.create) },
-                onPrivacy = { uri.openUri(links.privacy) },
+                onCreateWorkspace = links.create?.let { url -> { uri.openUri(url) } },
+                onPrivacy = links.privacy?.let { url -> { uri.openUri(url) } },
                 onHelp = { uri.openUri(links.help) },
             )
         }

@@ -33,12 +33,10 @@ import com.kora.mobile.design.components.ZanaBadge
 import com.kora.mobile.design.components.ZanaBadgeTone
 import com.kora.mobile.design.components.ZanaSegmented
 import com.kora.mobile.design.theme.ZanaRadius
-import com.kora.mobile.design.theme.ZanaRow
 import com.kora.mobile.design.theme.ZanaSize
 import com.kora.mobile.design.theme.ZanaSpace
 import com.kora.mobile.design.theme.ZanaTheme
 import com.kora.mobile.design.theme.ZanaThemeMode
-import com.kora.mobile.design.theme.row
 import com.kora.mobile.design.theme.zanaKeyFocus
 
 /** Who is signed in and which theme they chose. [role] is empty when the Engine names no role. */
@@ -135,7 +133,7 @@ private fun ThemeRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZanaSpace.l),
     ) {
-        Text(text = stringResource(R.string.profile_theme), style = ZanaTheme.type.row, color = ZanaTheme.colors.ink2)
+        Text(text = stringResource(R.string.profile_theme), style = ZanaTheme.type.compact, color = ZanaTheme.colors.ink2)
         ZanaSegmented(
             options = labels,
             selectedIndex = ProfileThemeOrder.indexOf(selected),
@@ -161,10 +159,10 @@ private fun ProfileRow(
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(horizontal = ZanaSpace.l),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(ZanaRow.gap),
+        horizontalArrangement = Arrangement.spacedBy(ZanaSpace.compact),
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(ZanaRow.icon))
-        Text(text = label, style = ZanaTheme.type.row, color = ink)
+        Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(ZanaSize.icon))
+        Text(text = label, style = ZanaTheme.type.compact, color = ink)
     }
 }
 

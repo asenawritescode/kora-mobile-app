@@ -14,22 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Receipt
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.ShoppingCart
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -165,7 +153,7 @@ private fun MenuSection(
     group.items.forEach { item ->
         MenuRow(
             label = item.label,
-            icon = menuIcon(item.icon),
+            icon = EngineIcons.symbol(item.icon),
             onClick = { onOpen(item.route) },
         )
     }
@@ -210,23 +198,3 @@ private fun MenuRow(
 }
 
 private fun ApprovalCount.badge(): String? = if (count > 0) label else null
-
-/** Engine icon names (kebab-case, see [NavigationModel]) mapped to Material symbols; others get a generic icon. */
-private val menuIcons: Map<String, ImageVector> =
-    mapOf(
-        "flag" to Icons.Outlined.Flag,
-        "receipt" to Icons.Outlined.Receipt,
-        "users" to Icons.Outlined.Group,
-        "shopping-cart" to Icons.Outlined.ShoppingCart,
-        "package" to Icons.Outlined.Inventory2,
-        "box" to Icons.Outlined.Inventory2,
-        "arrow-left-right" to Icons.Outlined.SwapHoriz,
-        "settings" to Icons.Outlined.Settings,
-        "star" to Icons.Outlined.Star,
-        "dashboard" to Icons.Outlined.Dashboard,
-        "file-text" to Icons.Outlined.Description,
-        "wallet" to Icons.Outlined.AccountBalanceWallet,
-        "truck" to Icons.Outlined.LocalShipping,
-    )
-
-private fun menuIcon(name: String?): ImageVector = menuIcons[name.orEmpty()] ?: Icons.Outlined.Apps

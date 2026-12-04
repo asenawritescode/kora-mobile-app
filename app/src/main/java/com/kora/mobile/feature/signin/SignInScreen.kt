@@ -66,7 +66,7 @@ fun SignInScreen(
             if (state.offline) OfflineNotice()
             Heading(state.step)
             Form(state, actions)
-            if (state.step == SignInStep.Email) CreateWorkspace(actions.onCreateWorkspace)
+            if (state.step == SignInStep.Email) actions.onCreateWorkspace?.let { CreateWorkspace(it) }
             Footer(actions)
         }
     }
@@ -210,11 +210,13 @@ private fun Footer(actions: SignInActions) {
         horizontalArrangement = Arrangement.spacedBy(ZanaSpace.l),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ZanaButton(
-            label = stringResource(R.string.signin_privacy),
-            onClick = actions.onPrivacy,
-            variant = ZanaButtonVariant.Quiet,
-        )
+        actions.onPrivacy?.let { onPrivacy ->
+            ZanaButton(
+                label = stringResource(R.string.signin_privacy),
+                onClick = onPrivacy,
+                variant = ZanaButtonVariant.Quiet,
+            )
+        }
         ZanaButton(
             label = stringResource(R.string.signin_help),
             onClick = actions.onHelp,

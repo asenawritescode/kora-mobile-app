@@ -10,6 +10,7 @@ import com.kora.mobile.core.contracts.EngineContractDecoder
 import com.kora.mobile.core.database.KoraDatabase
 import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.core.security.SecretVault
+import com.kora.mobile.data.AttentionRepository
 import com.kora.mobile.data.CloudAuthClient
 import com.kora.mobile.data.NavigationRepository
 import com.kora.mobile.data.PreferencesSessionMemory
@@ -35,6 +36,7 @@ class AppContainer(
     val workspace =
         WorkspaceRepository(http, database, vault, EngineContractDecoder.fromAssets(appContext), canSync)
     val navigation = NavigationRepository(http, database, vault)
+    val attention = AttentionRepository(http, database, vault)
     val session =
         SessionRepository(
             CloudAuthClient(BuildConfig.CLOUD_BASE_URL),

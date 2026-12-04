@@ -198,9 +198,6 @@ object ZanaSize {
     /** Coloured dot of a sync marker (board: 6 px). */
     val statusDot: Dp = 6.dp
 
-    /** Icon of an inline alert or banner (board: 18 px). */
-    val iconBanner: Dp = 18.dp
-
     /** Leading icon of a button (board: 20 px). */
     val iconButton: Dp = 20.dp
 
@@ -213,7 +210,7 @@ object ZanaSize {
     val avatarLarge: Dp = 40.dp
     val avatarXLarge: Dp = 56.dp
 
-    /** Row icons in the Menu (board: 18 px). */
+    /** Standard icon of an alert, banner, or menu and profile row (board: 18 px). */
     val icon: Dp = 18.dp
 
     /** Header dropdown arrow in the Menu (board: 16 px). */

@@ -70,7 +70,7 @@ fun ZanaAlert(
             modifier = Modifier.padding(horizontal = ZanaSpace.comfy, vertical = ZanaSpace.compact),
             horizontalArrangement = Arrangement.spacedBy(ZanaSpace.m),
         ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ZanaSize.iconBanner))
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(ZanaSize.icon))
             Column(verticalArrangement = Arrangement.spacedBy(ZanaSpace.s)) {
                 Text(
                     text =

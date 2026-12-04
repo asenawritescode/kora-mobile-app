@@ -42,19 +42,22 @@ data class SignInActions(
     val onContinue: () -> Unit,
     val onChangeEmail: () -> Unit,
     val onForgotPassword: () -> Unit,
-    val onCreateWorkspace: () -> Unit,
-    val onPrivacy: () -> Unit,
+    /** Null while the page it opens does not exist: the screen then leaves the link out. */
+    val onCreateWorkspace: (() -> Unit)?,
+    val onPrivacy: (() -> Unit)?,
     val onHelp: () -> Unit,
 )
 
 /**
  * Pages the sign-in screen opens in the browser. Cloud serves the password reset; the website serves the rest.
- * The paths are the ones the design board links to; Cloud has no reset page yet, so that link is a spec gap.
+ * A null link is left off the screen. Checked 2026-12-04: the website returns 404 for /signup and /legal, so
+ * [create] and [privacy] stay null until those pages exist (then set them to "$WEBSITE/signup" and "$WEBSITE/legal").
+ * Cloud answers 200 for every path, so [reset] cannot be verified from the status code.
  */
 data class SignInLinks(
     val reset: String,
-    val create: String,
-    val privacy: String,
+    val create: String?,
+    val privacy: String?,
     val help: String,
 ) {
     companion object {
@@ -63,8 +66,8 @@ data class SignInLinks(
         fun of(cloudBaseUrl: String) =
             SignInLinks(
                 reset = cloudBaseUrl.trimEnd('/') + "/reset",
-                create = "$WEBSITE/signup",
-                privacy = "$WEBSITE/legal",
+                create = null,
+                privacy = null,
                 help = "$WEBSITE/contact",
             )
     }
