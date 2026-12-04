@@ -66,6 +66,28 @@ sealed interface QueueResult {
     data object Rejected : QueueResult
 }
 
+/** What came of running one published operation online under an intent key. Nothing here is ever queued. */
+sealed interface ExecuteResult {
+    /** The Engine finished the operation; [output] is the declared output (empty when it declares none). */
+    data class Completed(
+        val output: JSONObject,
+    ) : ExecuteResult
+
+    /** Accepted or still running, or the Engine failed to answer: repeat the call under the same key. */
+    data object NotFinished : ExecuteResult
+
+    /** The Engine could not be reached. The operation is online-only, so it is never queued: ask for a connection. */
+    data object NeedsConnection : ExecuteResult
+
+    /** The Engine refused the operation (a 4xx answer or a rejected receipt); repeating it will not help. */
+    data class Refused(
+        val error: KoraError,
+    ) : ExecuteResult
+
+    /** The operation is not in the actor's catalogue. */
+    data object NotPublished : ExecuteResult
+}
+
 enum class QueueStatus { Waiting, Done, NeedsReview }
 
 /** One saved write as the screens show it. */
@@ -187,6 +209,40 @@ class TillRepository(
             }
         }
 
+    /**
+     * Runs [operation] online under [key] and returns its receipt: POST `/api/v2/modules/operations/{ref}/execute` with
+     * the key as `Idempotency-Key`, so a repeat with the same key returns the same receipt and never runs twice. For
+     * operations that are not offline-eligible (open, close, cash in and out, number reservation): it never queues.
+     */
+    suspend fun execute(
+        scope: Scope,
+        catalog: EngineApplicationCatalog,
+        operation: OperationRef,
+        input: JSONObject,
+        key: String,
+    ): ExecuteResult {
+        val published =
+            catalog.operations.firstOrNull { it.operationRef == operation.ref } ?: return ExecuteResult.NotPublished
+        val schema = JSONObject().put("id", published.inputSchema.id).put("version", published.inputSchema.version)
+        val body =
+            JSONObject()
+                .put("meta", JSONObject().put("idempotency_key", key))
+                .put("input_schema", schema)
+                .put("input", input)
+        val path = "/api/v2/modules/operations/${operation.ref}/execute"
+        return try {
+            receiptResult(http.postResponse(scope, path, body, key).body)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: KoraError) {
+            when {
+                error.code == NETWORK_ERROR -> ExecuteResult.NeedsConnection
+                error.retryable -> ExecuteResult.NotFinished
+                else -> ExecuteResult.Refused(error)
+            }
+        }
+    }
+
     /** Sends the saved writes; failures stay on the writes and show in [queueState]. */
     suspend fun sync(
         scope: Scope,
@@ -198,11 +254,6 @@ class TillRepository(
         offline.observeIntents(scope).map { intents ->
             QueueState(intents.map { QueuedWrite(it.idempotencyKey, it.operationRef, statusOf(it.status)) })
         }
-
-    private fun publishedRoute(
-        catalog: EngineApplicationCatalog,
-        query: QueryRef,
-    ): String? = catalog.queries.firstOrNull { it.ownerModuleId == query.ownerModuleId && it.name == query.name }?.route
 
     private suspend fun save(
         scope: Scope,
@@ -232,6 +283,27 @@ class TillRepository(
     ): String = "till/${query.ownerModuleId}/${query.name}/${digest(input.toString())}"
 }
 
+/** Reads an execute receipt: only a completed one is done; running ones are retried, rejected ones are refused. */
+internal fun receiptResult(receipt: Any): ExecuteResult {
+    val json = receipt as? JSONObject ?: return ExecuteResult.NotFinished
+    return when (val status = json.optString("status")) {
+        "completed" -> {
+            val output = json.optJSONObject("output") ?: JSONObject()
+            ExecuteResult.Completed(if (output.has("command")) output.optJSONObject("output") ?: output else output)
+        }
+        "rejected", "conflict", "failed" -> {
+            val detail = json.optJSONObject("error")?.optString("message").orEmpty()
+            ExecuteResult.Refused(KoraError(status, detail.ifBlank { "Operation $status" }))
+        }
+        else -> ExecuteResult.NotFinished
+    }
+}
+
+private fun publishedRoute(
+    catalog: EngineApplicationCatalog,
+    query: QueryRef,
+): String? = catalog.queries.firstOrNull { it.ownerModuleId == query.ownerModuleId && it.name == query.name }?.route
+
 private fun org.json.JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 
 private fun statusOf(status: String) =
@@ -246,6 +318,7 @@ private fun digest(value: String): String =
         "%02x".format(it.toInt() and BYTE_MASK)
     }
 
+private const val NETWORK_ERROR = "network_error"
 private const val MAX_PAGES = 200
 private const val DIGEST_BYTES = 8
 private const val BYTE_MASK = 0xff

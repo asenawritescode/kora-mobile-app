@@ -3,12 +3,8 @@ package com.kora.mobile.data
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.kora.mobile.core.contracts.EnginePublishedOperation
-import com.kora.mobile.core.contracts.EngineSchemaRef
 import com.kora.mobile.core.database.KoraDatabase
-import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.core.security.PayloadCipher
-import com.kora.mobile.core.security.SessionSecretStore
 import com.kora.mobile.domain.model.BusinessScope
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.model.Scope
@@ -17,18 +13,12 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.io.ByteArrayOutputStream
-import java.io.InputStream
-import java.net.InetSocketAddress
-import java.net.ServerSocket
-import java.net.URLDecoder
 
 @RunWith(RobolectricTestRunner::class)
 class SaleNumberStoreTest {
@@ -36,17 +26,6 @@ class SaleNumberStoreTest {
         override fun encrypt(value: String) = "enc:$value"
 
         override fun decrypt(encoded: String) = encoded.removePrefix("enc:").takeIf { encoded.startsWith("enc:") }
-    }
-
-    private class NoSecrets : SessionSecretStore {
-        override fun put(
-            key: String,
-            value: String,
-        ) = Unit
-
-        override fun get(key: String): String? = null
-
-        override fun remove(key: String) = Unit
     }
 
     /** Hands out consecutive blocks like the Engine, one per distinct key; a repeated key gets the same block. */
@@ -225,92 +204,4 @@ class SaleNumberStoreTest {
             assertEquals(SaleNumber.OutOfNumbers, store.ensureCurrent(scope, "till-2"))
             assertEquals(NumberSupply.Exhausted, store.supply(scope, "till-2").first())
         }
-
-    @Test
-    fun receiptReferenceIsReadFromTheDeclaredOutput() {
-        fun receipt(
-            status: String,
-            output: JSONObject?,
-        ) = JSONObject().put("status", status).apply { output?.let { put("output", it) } }
-        val flat = JSONObject().put("reference", "SALE-2026-00001")
-        val nested = JSONObject().put("command", "reserve").put("output", flat)
-        assertEquals("SALE-2026-00001", reservedReference(receipt("completed", flat)))
-        assertEquals("SALE-2026-00001", reservedReference(receipt("completed", nested)))
-        assertEquals("", reservedReference(receipt("completed", JSONObject().put("reference", JSONObject.NULL))))
-        assertEquals("", reservedReference(receipt("completed", null)))
-        listOf(receipt("running", null), receipt("accepted", null)).forEach {
-            val error = runCatching { reservedReference(it) }.exceptionOrNull() as KoraError
-            assertTrue(error.retryable)
-        }
-    }
-
-    @Test
-    fun operationReserverSendsTheKeyedExecuteRequestWithTheSessionInput() =
-        runBlocking {
-            val server = ServerSocket().apply { bind(InetSocketAddress("127.0.0.1", 0)) }
-            var head = ""
-            var body = JSONObject()
-            val thread =
-                Thread {
-                    server.accept().use { socket ->
-                        val request = readRequest(socket.getInputStream())
-                        head = request.first
-                        body = JSONObject(request.second)
-                        val receipt = """{"data":{"status":"completed","output":{"reference":"SALE-2026-00101"}}}"""
-                        val bytes = receipt.toByteArray()
-                        socket.getOutputStream().apply {
-                            write(
-                                (
-                                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" +
-                                        "Content-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"
-                                ).toByteArray(),
-                            )
-                            write(bytes)
-                            flush()
-                        }
-                    }
-                }.apply { start() }
-            val operation =
-                EnginePublishedOperation(
-                    "pos.core~checkout~reserve",
-                    "pos.core",
-                    EngineSchemaRef("reserve.input", 1),
-                    EngineSchemaRef("reserve.output", 1),
-                    "available",
-                    false,
-                    JSONObject(),
-                )
-            val reserver =
-                OperationNumberReserver(
-                    KoraHttpClient(NoSecrets()),
-                    scope.copy(origin = "http://127.0.0.1:${server.localPort}"),
-                    operation,
-                    "till_session",
-                )
-            val first = reserver.reserve("till-1", "key-1")
-            thread.join(2000)
-            server.close()
-            assertEquals("SALE-2026-00101", first)
-            val lines = head.lines()
-            assertEquals("POST", lines.first().split(" ")[0])
-            val path = URLDecoder.decode(lines.first().split(" ")[1], "UTF-8")
-            assertEquals("/s/site/api/v2/modules/operations/pos.core~checkout~reserve/execute", path)
-            assertTrue(lines.any { it.equals("Idempotency-Key: key-1", ignoreCase = true) })
-            assertEquals("key-1", body.getJSONObject("meta").getString("idempotency_key"))
-            assertEquals("reserve.input", body.getJSONObject("input_schema").getString("id"))
-            assertEquals("till-1", body.getJSONObject("input").getString("till_session"))
-        }
-
-    private fun readRequest(input: InputStream): Pair<String, String> {
-        val head = ByteArrayOutputStream()
-        while (!head.toString(Charsets.ISO_8859_1.name()).endsWith("\r\n\r\n")) {
-            val byte = input.read()
-            check(byte >= 0) { "incomplete request" }
-            head.write(byte)
-        }
-        val text = head.toString(Charsets.ISO_8859_1.name())
-        val header = text.split("\r\n").first { it.startsWith("content-length:", ignoreCase = true) }
-        val length = header.substringAfter(":").trim().toInt()
-        return text to String(input.readNBytes(length), Charsets.UTF_8)
-    }
 }

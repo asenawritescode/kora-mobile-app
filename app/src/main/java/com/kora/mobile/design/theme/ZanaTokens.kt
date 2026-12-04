@@ -170,6 +170,9 @@ object ZanaRadius {
 
     /** Toast corner (board: 10 px). */
     val snug: Dp = 10.dp
+
+    /** Card corner of the till boards (14 px). */
+    val card: Dp = 14.dp
     val sheet: Dp = 28.dp
     val pill: Dp = 999.dp
 }
