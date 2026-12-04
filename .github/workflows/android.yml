@@ -38,4 +38,6 @@ jobs:
         with:
           cache-provider: basic
       - name: Lint, test, and build
-        run: ./gradlew --no-daemon :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
+        run: >-
+          ./gradlew --no-daemon :app:ktlintCheck :app:detekt :app:lintDebug :app:testDebugUnitTest
+          :app:verifyRoborazziDebug :app:assembleDebug :app:assembleRelease

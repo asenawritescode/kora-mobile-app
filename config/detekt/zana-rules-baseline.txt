@@ -1,0 +1,14 @@
+ui/components/CommonComponents.kt
+ui/components/FormFields.kt
+ui/screens/DashboardScreen.kt
+ui/screens/PointOfSaleScreen.kt
+ui/screens/RecordDetailScreen.kt
+ui/screens/RecordFormScreen.kt
+ui/screens/RecordListScreen.kt
+ui/screens/ReportsScreen.kt
+ui/screens/RequestsScreen.kt
+ui/screens/SignInScreens.kt
+ui/screens/SyncScreen.kt
+ui/screens/WorkScreen.kt
+ui/screens/WorkspaceShell.kt
+ui/theme/KoraTheme.kt
