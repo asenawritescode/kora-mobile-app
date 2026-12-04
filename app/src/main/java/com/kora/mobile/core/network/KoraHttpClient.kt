@@ -115,7 +115,7 @@ class KoraHttpClient(vault: SessionSecretStore) {
         path: String,
     ): String {
         val uri = URI(scope.origin)
-        val sitePath = scope.siteRef?.takeIf { it.isNotBlank() }?.let { "/s/${it.trim('/')}" }.orEmpty()
+        val sitePath = sitePathOf(scope)
         val basePath = (uri.path.trimEnd('/') + sitePath).replace("//", "/").trimEnd('/')
         return (basePath + path).split('/').filter(String::isNotBlank).joinToString("/", prefix = "/") { segment ->
             if (segment.contains('%')) segment else URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
@@ -318,3 +318,9 @@ private val UPLOAD_SUCCESS = 200..299
 /** The whole body of an answer as text; empty when the Engine sent none. */
 private fun bodyText(stream: java.io.InputStream?): String =
     stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+
+/** `/s/<site>` for a path-routed workspace; empty otherwise. */
+private fun sitePathOf(scope: Scope): String {
+    val site = scope.siteRef?.takeIf { it.isNotBlank() } ?: return ""
+    return "/s/${site.trim('/')}"
+}
