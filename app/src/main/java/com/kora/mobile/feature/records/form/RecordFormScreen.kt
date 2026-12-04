@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.kora.mobile.R
 import com.kora.mobile.design.components.ZanaDialog
@@ -141,8 +143,13 @@ private fun FormBody(
     modifier: Modifier,
 ) {
     val requesters = remember { mutableMapOf<String, BringIntoViewRequester>() }
-    LaunchedEffect(state.issues, state.tableIssues) {
-        state.firstProblem?.let { requesters[it]?.bringIntoView() }
+    val focusers = remember { mutableMapOf<String, FocusRequester>() }
+    // Keyed on the count of refused saves, not the problems: typing clears a sentence and must not move the page.
+    LaunchedEffect(state.refusedSaves) {
+        val first = state.firstProblem ?: return@LaunchedEffect
+        requesters[first]?.bringIntoView()
+        // A field with no text entry (a switch, a table) cannot take focus; the scroll alone is then the answer.
+        focusers[first]?.let { runCatching { it.requestFocus() } }
     }
     Column(modifier.fillMaxWidth()) {
         Column(
@@ -157,7 +164,9 @@ private fun FormBody(
             Notices(state, actions)
             for (field in state.shownFields) {
                 val requester = requesters.getOrPut(field.fieldname) { BringIntoViewRequester() }
-                FormField(field, state, actions, slots, currency, Modifier.bringIntoViewRequester(requester))
+                val focuser = focusers.getOrPut(field.fieldname) { FocusRequester() }
+                val place = Modifier.bringIntoViewRequester(requester).focusRequester(focuser)
+                FormField(field, state, actions, slots, currency, place)
             }
         }
         if (state.supported && state.allowed) SaveBar(state, actions.onSave)

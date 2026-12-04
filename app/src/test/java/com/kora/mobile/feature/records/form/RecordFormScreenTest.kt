@@ -1,8 +1,13 @@
 package com.kora.mobile.feature.records.form
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -83,5 +88,29 @@ class RecordFormScreenTest {
         show(fresh().copy(issues = issues))
         assertTrue(shows("Check 1 field"))
         assertTrue(shows("Fill this in."))
+    }
+
+    private fun problem(vararg names: String) =
+        names.associateWith { FieldIssue.Checked(FieldProblem(FieldProblemKind.Required)) }
+
+    @Test fun aBlockedSaveFocusesTheFirstMissingFieldAndRecountsTheBanner() {
+        var state by mutableStateOf(fresh().copy(issues = problem("payee", "reason"), refusedSaves = 1))
+        rule.setContent {
+            ZanaTheme(dark = false) {
+                CompositionLocalProvider(LocalStaticSpinner provides true) {
+                    RecordFormScreen(state, actions, FieldSlots(), animated = false)
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertTrue(shows("Check 2 fields"))
+        rule.onNode(isFocused() and hasSetTextAction()).assertExists()
+
+        // The person fixed "payee" and saved again: only "reason" is missing, and the page moves to it.
+        state = state.copy(issues = problem("reason"), refusedSaves = 2)
+        rule.waitForIdle()
+        assertTrue(shows("Check 1 field"))
+        assertTrue(!shows("Check 2 fields"))
+        rule.onNode(isFocused() and hasSetTextAction()).assertExists()
     }
 }

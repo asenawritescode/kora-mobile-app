@@ -60,6 +60,43 @@ class RecordListViewModelTest {
         hasMore = hasMore,
     )
 
+    /** Makes the Link field the only list column of the fixture type and gives the rows [values] for it. */
+    private fun withLinkColumn(vararg values: String?) {
+        val doctype = repository.schemas.getValue("expense").getJSONObject("doctype")
+        val fields = doctype.getJSONArray("fields")
+        for (i in 0 until fields.length()) {
+            val field = fields.getJSONObject(i)
+            field.put("in_list_view", field.getString("fieldtype") == "Link")
+        }
+        val rows = JSONArray()
+        values.forEachIndexed { i, value ->
+            val row = JSONObject()
+            row.put("name", "EXPE-000$i")
+            row.put("payee", "Payee $i")
+            row.put("currency", value ?: JSONObject.NULL)
+            rows.put(row)
+        }
+        val objects = (0 until rows.length()).map { rows.getJSONObject(it) }
+        repository.listAnswer = { _, _ -> RecordResult.Ok(RecordPage(objects, objects.size, false)) }
+    }
+
+    private fun RecordRow.linkText() = (facts.single { it.label == "Currency" }.shown as Shown.Text).text
+
+    @Test fun aLinkCellShowsTheLinkedRecordsTitleNotItsId() {
+        withLinkColumn("CURR-0001", "CURR-0001")
+        repository.records["currency" to "CURR-0001"] = JSONObject().put("name", "CURR-0001").put("code", "KES")
+        val state = model("expense").state.value
+        assertEquals(listOf("KES", "KES"), state.rows.map { it.linkText() })
+        assertEquals("the same link is read once", 1, repository.getCalls.count { it == "currency" to "CURR-0001" })
+    }
+
+    @Test fun aLinkCellFallsBackToItsIdWhenThereIsNoTitle() {
+        withLinkColumn("CURR-0001", "CURR-0002")
+        repository.records["currency" to "CURR-0001"] = JSONObject().put("name", "CURR-0001").put("code", "")
+        val state = model("expense").state.value
+        assertEquals(listOf("CURR-0001", "CURR-0002"), state.rows.map { it.linkText() })
+    }
+
     @Test fun bothTypesLoadTheirFirstPageInTheTypesOwnOrder() {
         for (shape in Shape.entries) {
             repository.listCalls.clear()
