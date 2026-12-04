@@ -60,7 +60,7 @@ class PayCashTest {
                 )
             }
         }
-        rule.onNodeWithText("Take cash").assertIsNotEnabled()
+        rule.onNodeWithText("Confirm cash payment").assertIsNotEnabled()
     }
 
     @Test
@@ -78,7 +78,7 @@ class PayCashTest {
             }
         }
         rule.onNodeWithText("Change").assertExists()
-        rule.onNodeWithText("Take cash").assertIsEnabled().performClick()
+        rule.onNodeWithText("Confirm cash payment").assertIsEnabled().performClick()
         assertEquals(1, taken)
     }
 }

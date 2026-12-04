@@ -32,6 +32,7 @@ class MoneyFormatTest(
                 arrayOf("negative keeps its sign", -150L, twoPlaces, "-KES 1.50"),
                 arrayOf("no decimals", 1_250L, Currency("UGX", 0), "UGX 1,250"),
                 arrayOf("three decimals", 1_234L, Currency("KWD", 3), "KWD 1.234"),
+                arrayOf("unknown currency is plain", 98_500L, Currency.PLAIN, "985.00"),
             )
     }
 }

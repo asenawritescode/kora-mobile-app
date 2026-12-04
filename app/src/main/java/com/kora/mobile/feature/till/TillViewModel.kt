@@ -1,0 +1,333 @@
+package com.kora.mobile.feature.till
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.kora.mobile.data.NumberSupply
+import com.kora.mobile.data.SaleNumber
+import com.kora.mobile.data.newIntentKey
+import com.kora.mobile.data.textOrNull
+import com.kora.mobile.domain.Currency
+import com.kora.mobile.domain.Money
+import com.kora.mobile.domain.till.Cart
+import com.kora.mobile.domain.till.CashBalance
+import com.kora.mobile.domain.till.DraftLine
+import com.kora.mobile.domain.till.OperationRef
+import com.kora.mobile.domain.till.QuantityQuery
+import com.kora.mobile.domain.till.SaleDraft
+import com.kora.mobile.domain.till.SaleInputs
+import com.kora.mobile.domain.till.cashBalance
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.time.Clock
+import java.time.Instant
+
+/** The parts of the contract the till needs besides the desk: what to send and how to read rows. */
+@Suppress("LongParameterList")
+class TillParts(
+    val currency: Currency,
+    val session: JSONObject,
+    val inputs: SaleInputs,
+    val recordSale: OperationRef?,
+    val holdSale: OperationRef?,
+    val bindings: Map<String, String>,
+    /** The session row field that names the location, for stock counts; null when the page maps none. */
+    val locationField: String?,
+)
+
+/**
+ * The till screen: finder, open sale, cash payment. A sale keeps one intent key from the first "Take cash" until it
+ * is saved, so a retry never saves it twice. Sales are saved on the device first (`queue`) and then sent (`sync`),
+ * so they also work offline.
+ */
+@Suppress("TooManyFunctions")
+class TillViewModel(
+    private val desk: TillDesk,
+    private val numbers: SaleNumbers,
+    private val parts: TillParts,
+    private val clock: Clock = Clock.systemUTC(),
+) : ViewModel() {
+    private val currency = parts.currency
+    private val rows = ItemRows(parts.bindings, parts.inputs.keyField, currency)
+    private var items: List<CatalogItem> = emptyList()
+    private var categories: List<FinderCategory> = emptyList()
+    private var stock: Map<String, Int> = emptyMap()
+    private var recent: List<String> = emptyList()
+    private var cart = Cart()
+    private var number: SaleNumber? = null
+    private var supply: NumberSupply? = null
+    private var saleKey: String? = null
+    private var shown = SHOWN_STEP
+
+    private val mutable =
+        MutableStateFlow(refresh(TillUiState(currency, finder = FinderState(currency), sale = sheet())))
+    val state: StateFlow<TillUiState> = mutable.asStateFlow()
+
+    init {
+        load()
+        viewModelScope.launch {
+            numbers.refill()
+            numbers.supply().collect { onSupply(it) }
+        }
+    }
+
+    fun load() {
+        viewModelScope.launch {
+            val catalogue = desk.catalogue()
+            if (catalogue == null) {
+                mutable.update { it.copy(loading = false, loadFailed = true) }
+                return@launch
+            }
+            items = catalogue.items.mapNotNull(rows::item)
+            val location = parts.locationField?.let { parts.session.textOrNull(it) }
+            stock = rows.stock(catalogue.stock, location)
+            categories = rows.categories(catalogue.categories, items)
+            mutable.update {
+                refresh(it.copy(loading = false, loadFailed = false, connection = connection(!catalogue.fromCache)))
+            }
+        }
+    }
+
+    private suspend fun onSupply(next: NumberSupply) {
+        supply = next
+        if (next is NumberSupply.Low || next is NumberSupply.Exhausted) numbers.refill()
+        if (number is SaleNumber.OutOfNumbers && next !is NumberSupply.Exhausted && !cart.lines.isEmpty()) {
+            number = numbers.ensureCurrent()
+        }
+        mutable.update { refresh(it) }
+    }
+
+    fun onQueryChange(text: String) {
+        shown = SHOWN_STEP
+        mutable.update { refresh(it.copy(finder = it.finder.copy(query = text))) }
+    }
+
+    fun onTabChange(tab: FinderTab) = mutable.update { refresh(it.copy(finder = it.finder.copy(tab = tab))) }
+
+    fun onOpenCategory(category: FinderCategory) =
+        mutable.update { refresh(it.copy(finder = it.finder.copy(openCategory = category))) }
+
+    fun onAllCategories() = mutable.update { refresh(it.copy(finder = it.finder.copy(openCategory = null))) }
+
+    fun onShowMore() {
+        shown += SHOWN_STEP
+        mutable.update { refresh(it) }
+    }
+
+    fun onToggleInStock() =
+        mutable.update { refresh(it.copy(finder = it.finder.copy(inStockOnly = !it.finder.inStockOnly))) }
+
+    fun onUseSuggestion(text: String) = onQueryChange(text)
+
+    /** Adds [quantity] of [item]. The first line of a sale takes the sale's number. */
+    fun onAdd(
+        item: FinderItem,
+        quantity: Int = 1,
+    ) {
+        val found = items.firstOrNull { it.key == item.key } ?: return
+        if (state.value.step != SaleStep.Items || quantity < 1) return
+        viewModelScope.launch {
+            val first = cart.lines.isEmpty()
+            cart = cart.add(found.key, found.price, quantity)
+            recent = (listOf(found.key) + recent.filter { it != found.key }).take(RECENT_LIMIT)
+            if (first || number !is SaleNumber.Assigned) number = numbers.ensureCurrent()
+            mutable.update { refresh(it.copy(finder = it.finder.copy(query = ""), problem = null)) }
+        }
+    }
+
+    fun onSetQuantity(
+        itemKey: String,
+        quantity: Int,
+    ) {
+        if (quantity < 1) return onRemove(itemKey)
+        cart = cart.setQuantity(itemKey, quantity)
+        mutable.update { refresh(it.copy(problem = null)) }
+    }
+
+    fun onRemove(itemKey: String) {
+        cart = cart.remove(itemKey)
+        if (cart.lines.isEmpty()) {
+            number = null
+            viewModelScope.launch { numbers.clear() }
+            mutable.update { refresh(it.copy(step = SaleStep.Items, cashGiven = "")) }
+        } else {
+            mutable.update { refresh(it) }
+        }
+    }
+
+    fun onReview() = mutable.update { if (it.step == SaleStep.Items) it.copy(step = SaleStep.Review) else it }
+
+    fun onCloseSheet() =
+        mutable.update {
+            when (it.step) {
+                SaleStep.Pay -> it.copy(step = SaleStep.Review, problem = null)
+                SaleStep.Review -> it.copy(step = SaleStep.Items)
+                else -> it
+            }
+        }
+
+    fun onTakePayment() {
+        if (!state.value.sale.canTakePayment) return
+        mutable.update { it.copy(step = SaleStep.Pay, cashGiven = "", problem = null) }
+    }
+
+    fun onCashGiven(text: String) = mutable.update { it.copy(cashGiven = text, problem = null) }
+
+    /** Saves the sale as a cash sale when the cash covers the total. Ignored while a save is running. */
+    fun onTakeCash() {
+        val current = state.value
+        if (current.step != SaleStep.Pay || current.busy || !current.sale.canTakePayment) return
+        val sale = (number as? SaleNumber.Assigned)?.sale
+        val operation = parts.recordSale
+        val balance = currency.cashAmount(current.cashGiven)?.let { cashBalance(current.sale.total, it) }
+        if (sale == null || operation == null || balance !is CashBalance.Change) return
+        val key = saleKey ?: newIntentKey().also { saleKey = it }
+        val input = parts.inputs.sale(operation, draft(sale), parts.session)
+        mutable.update { it.copy(busy = true, problem = null) }
+        viewModelScope.launch {
+            when (val result = desk.save(SaleWrite.Sale, input, key)) {
+                is SaveResult.Saved -> paid(sale, current.sale.total, balance.amount, result.sent)
+                SaveResult.Rejected -> mutable.update { it.copy(busy = false, problem = SaleProblem.NotAccepted) }
+                SaveResult.Failed -> mutable.update { it.copy(busy = false, problem = SaleProblem.CannotSave) }
+            }
+        }
+    }
+
+    private suspend fun paid(
+        sale: String,
+        total: Money,
+        change: Money,
+        sent: Boolean,
+    ) {
+        stock = stock.mapValues { (key, left) -> left - (cart.lines.firstOrNull { it.itemKey == key }?.quantity ?: 0) }
+        saleKey = null
+        cart = Cart()
+        endSale()
+        mutable.update {
+            refresh(
+                it.copy(
+                    busy = false,
+                    step = SaleStep.Done,
+                    paid = PaidSale(sale, total, change),
+                    connection = connection(sent),
+                ),
+            )
+        }
+    }
+
+    /** Puts the open sale on hold: saved under its own key, then the till is free for the next sale. */
+    fun onHold() {
+        val current = state.value
+        val operation = parts.holdSale ?: return
+        val sale = (number as? SaleNumber.Assigned)?.sale ?: return
+        if (current.busy || !current.sale.canHold) return
+        val input = parts.inputs.hold(operation, draft(sale), parts.session, Instant.now(clock).toString())
+        mutable.update { it.copy(busy = true, problem = null) }
+        viewModelScope.launch {
+            when (val result = desk.save(SaleWrite.Hold, input, newIntentKey())) {
+                is SaveResult.Saved -> {
+                    cart = Cart()
+                    endSale()
+                    mutable.update {
+                        refresh(
+                            it.copy(
+                                busy = false,
+                                step = SaleStep.Items,
+                                cashGiven = "",
+                                message = TillMessage.Held,
+                                connection = connection(result.sent),
+                            ),
+                        )
+                    }
+                }
+                SaveResult.Rejected -> mutable.update { it.copy(busy = false, problem = SaleProblem.NotAccepted) }
+                SaveResult.Failed -> mutable.update { it.copy(busy = false, problem = SaleProblem.CannotSave) }
+            }
+        }
+    }
+
+    fun onNewSale() {
+        mutable.update { refresh(it.copy(step = SaleStep.Items, cashGiven = "", paid = null, problem = null)) }
+    }
+
+    fun onMessageShown() = mutable.update { it.copy(message = null) }
+
+    private suspend fun endSale() {
+        number = null
+        numbers.clear()
+    }
+
+    private fun connection(online: Boolean) = if (online) TillConnection.Online else TillConnection.Offline
+
+    private fun draft(sale: String) =
+        SaleDraft(
+            lines =
+                cart.lines.mapNotNull { line ->
+                    items.firstOrNull { it.key == line.itemKey }?.let { DraftLine(it.row, line.quantity) }
+                },
+            total = cart.total,
+            number = sale,
+            currency = currency.takeIf { it.code.isNotEmpty() },
+        )
+
+    private fun sheet() =
+        SaleSheetState(
+            lines =
+                cart.lines.map { line ->
+                    val name = items.firstOrNull { it.key == line.itemKey }?.name.orEmpty()
+                    SaleLineView(line, name, stock[line.itemKey])
+                },
+            currency = currency,
+            number = number,
+            supply = supply,
+            holdOffered = parts.holdSale != null,
+        )
+
+    private fun inSale(key: String) = cart.lines.firstOrNull { it.itemKey == key }?.quantity ?: 0
+
+    /** Recomputes everything derived from the catalogue, the sale and the numbers. */
+    private fun refresh(state: TillUiState): TillUiState {
+        val finder = state.finder
+
+        fun card(item: CatalogItem) = item.toFinder(stock, inSale(item.key))
+
+        val visible = if (finder.inStockOnly) items.filter { (stock[it.key] ?: 1) > 0 } else items
+        val typed = QuantityQuery.parse(finder.query)
+        val matched = visible.filter { it.matches(typed.query) }
+        val byCode = matched.size == 1 && matched.first().hasCode(typed.query)
+        val flagged = visible.filter { it.favourite != null }.sortedBy { it.favourite }
+        val favourites = flagged.ifEmpty { visible.take(FAVOURITE_FALLBACK) }
+        val open = finder.openCategory
+        return state.copy(
+            finder =
+                finder.copy(
+                    favourites = favourites.map(::card),
+                    recent = recent.mapNotNull { key -> items.firstOrNull { it.key == key } }.map(::card),
+                    categories = categories,
+                    categoryItems = open?.let { c -> visible.filter { it.category == c.id }.map(::card) }.orEmpty(),
+                    results =
+                        FinderResults(
+                            items = matched.take(shown).map(::card),
+                            total = matched.size,
+                            byCode = byCode,
+                            highlight = typed.query.split(' ').filter { it.isNotBlank() },
+                        ),
+                    scanAvailable = false,
+                ),
+            sale = sheet(),
+            holdOffered = parts.holdSale != null,
+        )
+    }
+
+    private companion object {
+        const val SHOWN_STEP = 20
+        const val RECENT_LIMIT = 12
+        const val FAVOURITE_FALLBACK = 30
+    }
+}
+
+/** The cash typed in a money field as [Money], or null when it is empty or not a number. */
+internal fun Currency.cashAmount(text: String): Money? = minorUnits(text)

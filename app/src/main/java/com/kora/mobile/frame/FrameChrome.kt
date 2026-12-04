@@ -37,18 +37,18 @@ internal data class Chrome(
 )
 
 /**
- * The frame around each destination. Menu, Search and sign-in are full screen. The till keeps the bar (a cashier
- * has no other way out until the till draws its own header) but no top bar. Pushed pages show Up. Today draws its
- * own top bar ([Chrome.ownTopBar]), so the frame draws none and leaves it the status bar space.
+ * The frame around each destination. Menu, Search, sign-in and the till are full screen: the till draws its own
+ * header with Back and, as on the WS-Till board, no bottom bar. Pushed pages show Up. Today draws its own top bar
+ * ([Chrome.ownTopBar]), so the frame draws none and leaves it the status bar space.
  */
 internal fun chromeOf(destination: NavDestination?): Chrome =
     when {
         destination == null -> Chrome()
         destination.hasRoute<Today>() -> Chrome(bar = true, actions = true, ownTopBar = true)
         destination.hasRoute<Page>() -> Chrome(topBar = true, bar = true, actions = true, newButton = true)
-        destination.hasRoute<Till>() || destination.hasRoute<Problem>() -> Chrome(bar = true)
+        destination.hasRoute<Problem>() -> Chrome(bar = true)
         destination.hasRoute<Profile>() || destination.hasRoute<Notifications>() -> Chrome(topBar = true, back = true)
-        destination.hasRoute<Menu>() || destination.hasRoute<Search>() -> Chrome()
+        destination.hasRoute<Menu>() || destination.hasRoute<Search>() || destination.hasRoute<Till>() -> Chrome()
         else -> Chrome()
     }
 

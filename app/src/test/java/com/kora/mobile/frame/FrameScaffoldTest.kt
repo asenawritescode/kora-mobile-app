@@ -70,11 +70,10 @@ class FrameScaffoldTest {
     }
 
     @Test
-    fun aTillShopKeepsTheTillFirstAndShowsApprovals() {
+    fun theTillIsFullScreenWithNeitherTopBarNorBottomBar() {
         show(NavigationFixtures.tillShop, Till("/workspace/till"))
-        rule.onNode(hasText("Till") and isSelectable()).assertIsSelected()
-        for (label in listOf("Today", "Approvals", "Menu")) rule.onNodeWithText(label).assertExists()
-        // The till draws its own header: no top bar, so no search or bell here.
+        // The till draws its own header and, as on the WS-Till board, no bottom bar.
+        for (label in listOf("Today", "Approvals", "Menu")) rule.onNodeWithText(label).assertDoesNotExist()
         rule.onNodeWithContentDescription("Search").assertDoesNotExist()
     }
 

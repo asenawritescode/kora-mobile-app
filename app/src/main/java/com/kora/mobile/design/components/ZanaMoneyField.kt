@@ -42,7 +42,7 @@ fun ZanaMoneyField(
         hint = hint,
         error = error,
         placeholder = placeholder,
-        prefix = currency.code,
+        prefix = currency.code.ifEmpty { null },
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         textStyle = ZanaTheme.type.input.tabular(),

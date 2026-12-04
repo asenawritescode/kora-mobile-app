@@ -8,7 +8,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.kora.mobile.feature.signin.SignInRoute
-import com.kora.mobile.feature.till.TillRoute
 
 /**
  * Every destination of the app. Each one calls a `<Name>Route` composable of its feature package, so tickets that
@@ -25,7 +24,7 @@ fun ZanaNavHost(
 ) {
     NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
         composable<SignIn> { SignInRoute() }
-        composable<Till> { entry -> TillRoute(route = entry.toRoute<Till>().route) }
+        composable<Till> { entry -> pages.till(entry.toRoute<Till>()) }
         composable<Today> { pages.today(todayActions) }
         composable<Page> { entry -> pages.page(entry.toRoute<Page>()) }
         composable<Menu> { pages.menu() }
