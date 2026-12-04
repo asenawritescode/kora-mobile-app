@@ -39,6 +39,10 @@ data object Profile
 @Serializable
 data object Notifications
 
+/** The pay-outs waiting for the owner's or a manager's answer. Offered only when the user's contract publishes it. */
+@Serializable
+data object PayOutApprovalsPage
+
 /** Search over the pages of the workspace. */
 @Serializable
 data object Search

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,6 +57,7 @@ fun MenuPage(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onSwitchWorkspace: (() -> Unit)? = null,
+    onOpenPayOutApprovals: (() -> Unit)? = null,
 ) {
     val colors = ZanaTheme.colors
     LazyColumn(
@@ -72,6 +74,15 @@ fun MenuPage(
                     icon = Icons.Outlined.Flag,
                     badge = approvals.badge(),
                     onClick = { onOpen(NavigationModel.APPROVALS_ROUTE) },
+                )
+            }
+        }
+        onOpenPayOutApprovals?.let { open ->
+            item(key = "pay-out-approvals") {
+                MenuRow(
+                    label = stringResource(R.string.payout_menu_row),
+                    icon = Icons.Outlined.Payments,
+                    onClick = open,
                 )
             }
         }

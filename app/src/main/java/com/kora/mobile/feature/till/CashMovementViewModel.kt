@@ -101,6 +101,16 @@ data class CashRecorded(
     val amount: Money,
 )
 
+/**
+ * How a pay-out over the limit is asked for: the [ask] operation (a pay-out's inputs, no cash moves), the optional
+ * [cancel] operation (it takes only the request) and where the cashier's requests and their answers are read.
+ */
+class ApprovalParts(
+    val ask: CashOption,
+    val cancel: OperationRef?,
+    val requests: RequestsSource,
+)
+
 /** What the cashier can do on the cash in and out step. */
 class CashMovementActions(
     val onBack: () -> Unit,
@@ -109,6 +119,9 @@ class CashMovementActions(
     val onReason: (String) -> Unit,
     val onNote: (String) -> Unit,
     val onRecord: () -> Unit,
+    val onAsk: () -> Unit = {},
+    val onCancelRequest: (String) -> Unit = {},
+    val onRefresh: () -> Unit = {},
 )
 
 /** Everything the cash in and out step shows. */
@@ -126,20 +139,35 @@ data class CashMovementUiState(
     val busy: Boolean = false,
     val problem: CashProblem? = null,
     val recorded: CashRecorded? = null,
+    /** True only while the Engine's refusal of this pay-out can be answered by asking for approval. */
+    val canAsk: Boolean = false,
+    /** The cashier's pay-out requests of this till, newest first; empty when asking is not published. */
+    val requests: List<PayOutRequest> = emptyList(),
+    /** The request being cancelled right now. */
+    val cancelling: String? = null,
+    val refreshing: Boolean = false,
+    /** Whether this user can pull the requests at all (the Engine publishes them). */
+    val tracksRequests: Boolean = false,
 )
 
 /**
  * Records cash in and out of the drawer. Each distinct input gets one intent key, kept until the Engine confirms
- * it, so a retry after a lost answer never moves cash twice; a changed input starts a new intent.
+ * it, so a retry after a lost answer never moves cash twice; a changed input starts a new intent. With [approval], a
+ * pay-out the Engine refuses can be asked for instead, and the cashier's requests are read on entry, on refresh and
+ * when a notification arrives (never on a timer).
  */
+@Suppress("TooManyFunctions")
 class CashMovementViewModel(
     private val drawer: CashDrawer,
     private val options: List<CashOption>,
     private val currency: Currency,
+    private val approval: ApprovalParts? = null,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(blank(options.first()))
     val state: StateFlow<CashMovementUiState> = mutable.asStateFlow()
-    private var attempt: Pair<String, String>? = null
+    private val keys = mutableMapOf<String, String>()
+    private var lastNotice: String? = null
+    private var noticeSeen = false
 
     private fun blank(first: CashOption) =
         CashMovementUiState(
@@ -148,6 +176,7 @@ class CashMovementViewModel(
             direction = first.direction,
             reasons = first.movement.reasons,
             takesNote = NOTE in first.movement.operation.inputs,
+            tracksRequests = approval != null,
         )
 
     fun onDirection(direction: Direction) {
@@ -163,16 +192,19 @@ class CashMovementViewModel(
                     reason = null,
                     reasonError = false,
                     problem = null,
+                    canAsk = false,
                 )
             }
         }
     }
 
-    fun onAmount(text: String) = mutable.update { it.copy(amount = text, amountError = false, problem = null) }
+    fun onAmount(text: String) =
+        mutable.update { it.copy(amount = text, amountError = false, problem = null, canAsk = false) }
 
-    fun onReason(reason: String) = mutable.update { it.copy(reason = reason, reasonError = false, problem = null) }
+    fun onReason(reason: String) =
+        mutable.update { it.copy(reason = reason, reasonError = false, problem = null, canAsk = false) }
 
-    fun onNote(text: String) = mutable.update { it.copy(note = text, problem = null) }
+    fun onNote(text: String) = mutable.update { it.copy(note = text, problem = null, canAsk = false) }
 
     fun onRecord() {
         val form = mutable.value
@@ -185,12 +217,87 @@ class CashMovementViewModel(
         }
         val option = options.first { it.direction == form.direction }
         val body = bodyOf(option, form, reason)
-        val signature = "${option.movement.operation.ref}|$body"
-        if (attempt?.first != signature) attempt = signature to newIntentKey()
-        val key = attempt?.second.orEmpty()
-        mutable.update { it.copy(busy = true, problem = null) }
+        val key = keyOf("${option.movement.operation.ref}|$body")
+        mutable.update { it.copy(busy = true, problem = null, canAsk = false) }
         viewModelScope.launch { send(option, body, key, CashRecorded(option.direction, amount)) }
     }
+
+    /** Asks for approval of the pay-out in the form: the same amount, reason and note the Engine just refused. */
+    fun onAsk() {
+        val parts = approval ?: return
+        val form = mutable.value
+        val reason = form.reason
+        if (form.busy || reason == null || currency.minorUnits(form.amount)?.takeIf { it.minor > 0 } == null) return
+        val body = bodyOf(parts.ask, form, reason)
+        val operation = parts.ask.movement.operation
+        val key = keyOf("${operation.ref}|$body")
+        mutable.update { it.copy(busy = true, problem = null, canAsk = false) }
+        viewModelScope.launch {
+            val result = drawer.send(operation, body, key)
+            if (result is ExecuteResult.Completed) keys.remove("${operation.ref}|$body")
+            mutable.update {
+                val problem = problemOf(result)
+                if (problem == null) {
+                    it.copy(busy = false, amount = "", reason = null, note = "", problem = null)
+                } else {
+                    it.copy(busy = false, problem = problem)
+                }
+            }
+            if (result is ExecuteResult.Completed) readRequests()
+        }
+    }
+
+    /** Withdraws the request [id] while it is still waiting; the Engine's own answer decides the result. */
+    fun onCancelRequest(id: String) {
+        val operation = approval?.cancel ?: return
+        val field = operation.inputs.keys.singleOrNull() ?: return
+        if (mutable.value.cancelling != null || mutable.value.busy) return
+        val body = JSONObject().put(field, id)
+        val key = keyOf("${operation.ref}|$body")
+        mutable.update { it.copy(cancelling = id, problem = null) }
+        viewModelScope.launch {
+            val result = drawer.send(operation, body, key)
+            if (result is ExecuteResult.Completed) keys.remove("${operation.ref}|$body")
+            mutable.update { it.copy(cancelling = null, problem = problemOf(result)) }
+            readRequests()
+        }
+    }
+
+    /** Reads the requests again: on entering the screen and on pull-to-refresh. */
+    fun onRefresh() {
+        if (approval == null) return
+        mutable.update { it.copy(refreshing = true) }
+        viewModelScope.launch { readRequests() }
+    }
+
+    /**
+     * The newest notification's id, as the feed shows it. The first value is the starting point; a different one
+     * later means something arrived, so the requests are read again.
+     */
+    fun onNotice(latest: String?) {
+        val changed = noticeSeen && latest != lastNotice
+        noticeSeen = true
+        lastNotice = latest
+        if (changed) onRefresh()
+    }
+
+    private suspend fun readRequests() {
+        val source = approval?.requests ?: return
+        val read = source.read()
+        mutable.update {
+            when (read) {
+                is RequestsRead.Rows -> {
+                    val requests = read.rows.mapNotNull { row -> payOutRequestOf(row, currency) }
+                    it.copy(refreshing = false, requests = requests)
+                }
+                RequestsRead.NeedsConnection,
+                RequestsRead.Failed,
+                -> it.copy(refreshing = false)
+            }
+        }
+    }
+
+    private fun keyOf(signature: String): String = keys.getOrPut(signature) { newIntentKey() }
 
     private suspend fun send(
         option: CashOption,
@@ -199,20 +306,33 @@ class CashMovementViewModel(
         recorded: CashRecorded,
     ) {
         val result = drawer.send(option.movement.operation, body, key)
-        if (result is ExecuteResult.Completed) attempt = null
+        if (result is ExecuteResult.Completed) keys.remove("${option.movement.operation.ref}|$body")
         mutable.update {
-            when (result) {
-                is ExecuteResult.Completed -> it.copy(busy = false, recorded = recorded)
-                is ExecuteResult.Refused -> it.copy(busy = false, problem = CashProblem.Refused(result.error.message))
-                ExecuteResult.NeedsConnection -> it.copy(busy = false, problem = CashProblem.NeedsConnection)
-                ExecuteResult.NotFinished -> it.copy(busy = false, problem = CashProblem.NotConfirmed)
-                ExecuteResult.NotPublished -> it.copy(busy = false, problem = CashProblem.Refused(""))
+            val problem = problemOf(result)
+            when {
+                problem == null -> it.copy(busy = false, recorded = recorded)
+                else -> it.copy(busy = false, problem = problem, canAsk = canAsk(option, problem))
             }
         }
     }
 
+    private fun canAsk(
+        option: CashOption,
+        problem: CashProblem,
+    ) = approval != null && option.direction == Direction.Out && problem is CashProblem.Refused
+
+    private fun problemOf(result: ExecuteResult): CashProblem? =
+        when (result) {
+            is ExecuteResult.Completed -> null
+            is ExecuteResult.Refused -> CashProblem.Refused(result.error.message)
+            ExecuteResult.NeedsConnection -> CashProblem.NeedsConnection
+            ExecuteResult.NotFinished -> CashProblem.NotConfirmed
+            ExecuteResult.NotPublished -> CashProblem.Refused("")
+        }
+
     /** The screen showed the toast and left: the next visit starts with an empty form. */
-    fun onRecordedShown() = mutable.update { blank(options.first { o -> o.direction == it.direction }) }
+    fun onRecordedShown() =
+        mutable.update { blank(options.first { o -> o.direction == it.direction }).copy(requests = it.requests) }
 
     private fun bodyOf(
         option: CashOption,
@@ -224,7 +344,7 @@ class CashMovementViewModel(
         body.put(movement.sessionField, option.session)
         body.put(AMOUNT, amountValue(movement.amountType, form.amount))
         body.put(REASON, reason)
-        if (form.takesNote && form.note.isNotBlank()) body.put(NOTE, form.note.trim())
+        if (NOTE in movement.operation.inputs && form.note.isNotBlank()) body.put(NOTE, form.note.trim())
         if (movement.takesDirection) body.put(DIRECTION, directionWord(movement, option.direction))
         return body
     }

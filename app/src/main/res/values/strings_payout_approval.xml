@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="payout_ask">Ask for approval</string>
+    <string name="payout_ask_busy">Asking…</string>
+    <string name="payout_requests_title">Your pay-out requests</string>
+    <string name="payout_status_waiting">Waiting for approval</string>
+    <string name="payout_status_approved">Approved</string>
+    <string name="payout_status_declined">Declined</string>
+    <string name="payout_status_cancelled">Cancelled</string>
+    <string name="payout_approved_hint">Approved. Take the cash out and hand it over.</string>
+    <string name="payout_approved_by">Approved by %1$s</string>
+    <string name="payout_declined_hint">Not approved. No cash left the drawer.</string>
+    <string name="payout_declined_by">Declined by %1$s</string>
+    <string name="payout_cancel">Cancel request</string>
+    <string name="payout_cancel_busy">Cancelling…</string>
+    <string name="payout_cancel_description">Cancel the request for %1$s</string>
+
+    <string name="payout_page_title">Pay-out approvals</string>
+    <string name="payout_page_back">Back</string>
+    <string name="payout_page_count">%1$d waiting</string>
+    <string name="payout_page_empty">No pay-outs are waiting for you.</string>
+    <string name="payout_page_loading">Loading pay-out requests…</string>
+    <string name="payout_page_unavailable_title">Could not load</string>
+    <string name="payout_page_unavailable_text">The pay-out requests could not be read. Pull down to try again.</string>
+    <string name="payout_page_offline_title">No connection</string>
+    <string name="payout_page_offline_text">Answering a pay-out needs a connection. Nothing was changed. Try again when you are online.</string>
+    <string name="payout_page_refused_title">Not saved</string>
+    <string name="payout_page_refused_fallback">The till did not accept this answer. Pull down to see where the request stands.</string>
+    <string name="payout_page_unconfirmed_title">Not confirmed yet</string>
+    <string name="payout_page_unconfirmed_text">The till has not confirmed this answer. Try again: it will not be applied twice.</string>
+    <string name="payout_row_waited_now">Just now</string>
+    <plurals name="payout_row_waited">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <string name="payout_approve">Approve</string>
+    <string name="payout_approve_busy">Approving…</string>
+    <string name="payout_approve_description">Approve the pay-out of %1$s</string>
+    <string name="payout_decline_busy">Declining…</string>
+    <string name="payout_decline">Decline</string>
+    <string name="payout_decline_description">Decline the pay-out of %1$s</string>
+    <string name="payout_decline_title">Decline pay-out of %1$s</string>
+    <string name="payout_decline_close">Close</string>
+    <string name="payout_decline_note">Note for the cashier</string>
+    <string name="payout_decline_note_hint">Why not</string>
+    <string name="payout_decline_confirm">Decline pay-out</string>
+    <string name="payout_approved_toast">Pay-out of %1$s approved.</string>
+    <string name="payout_declined_toast">Pay-out of %1$s declined.</string>
+    <string name="payout_menu_row">Pay-out approvals</string>
+</resources>

@@ -439,8 +439,10 @@ private class Resolution(
      * that takes a direction input serves both directions when neither has its own.
      */
     private fun cashMovements(owned: List<OperationRef>): Pair<CashMovement?, CashMovement?> {
+        // A request for approval has a pay-out's shape but moves no cash: CashierApprovals finds it.
+        // TEMPORARY name match (asksForApproval), to be replaced by Engine-published meanings (ticket E1c).
         val fitting =
-            owned.mapNotNull { operation ->
+            owned.filterNot { it.asksForApproval() }.mapNotNull { operation ->
                 val inputs = operation.inputs
                 val sessionFields = inputs.keys.filter { it !in CASH_NON_SESSION }
                 val reasons = inputs[Field.REASON]?.options.orEmpty()
