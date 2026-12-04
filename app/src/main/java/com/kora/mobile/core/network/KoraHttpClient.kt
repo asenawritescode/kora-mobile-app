@@ -178,7 +178,7 @@ class KoraHttpClient(vault: SessionSecretStore) {
                     .flatMap { it.value.orEmpty() }
             cookies.save(call.scope, setCookies)
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val text = bodyText(stream)
             val headers = connection.headerFields.filterKeys { it != null }.mapKeys { it.key!! }
             return RawResponse(status, headers, text)
         } finally {
@@ -314,3 +314,7 @@ private const val NANOS_PER_MS = 1_000_000L
 private const val UPLOAD_CONNECT_TIMEOUT_MS = 15_000
 private const val UPLOAD_READ_TIMEOUT_MS = 60_000
 private val UPLOAD_SUCCESS = 200..299
+
+/** The whole body of an answer as text; empty when the Engine sent none. */
+private fun bodyText(stream: java.io.InputStream?): String =
+    stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
