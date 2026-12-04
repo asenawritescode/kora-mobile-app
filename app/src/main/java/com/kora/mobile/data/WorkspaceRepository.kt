@@ -64,11 +64,11 @@ class WorkspaceRepository(private val http: KoraHttpClient, private val db: Kora
 
     suspend fun probe(scope: Scope) { http.get(scope, "/api/ping") }
 
-    /** Actor-filtered capabilities are the only source for module-owned workspace surfaces. */
+    /** The actor-filtered catalogue: network first, else this user's saved copy (see [latest]). */
     suspend fun publishedCatalog(scope: Scope): EngineApplicationCatalog {
-        val response = network { http.getResponse(scope, "/api/v2/modules/catalog") }
-        val catalog = decoder.decodeApplicationCatalog(response.body.toString())
-        require(catalog.businessScope == scope.businessScope) { "Engine catalog scope does not match the active workspace" }
+        val fetch: suspend () -> Any = { http.getResponse(scope, "/api/v2/modules/catalog").body }
+        val catalog =
+            decodeCatalog(scope, latest(scope, CATALOG_KEY, "navigation", fetch).toString())
         localRecords.rememberCatalog(scope, catalog)
         return catalog
     }
@@ -162,7 +162,7 @@ class WorkspaceRepository(private val http: KoraHttpClient, private val db: Kora
     suspend fun branding(scope: Scope): JSONObject = cached(scope, "tenant-branding", "navigation") {
         http.get(scope, "/api/v1/system/branding") as? JSONObject ?: JSONObject()
     } as? JSONObject ?: JSONObject()
-    suspend fun pageManifest(scope: Scope, route: String): JSONObject = cached(scope, "page-manifest:$route", "navigation") {
+    suspend fun pageManifest(scope: Scope, route: String): JSONObject = latest(scope, "page-manifest:$route", "navigation") {
         http.get(scope, "/api/v1/page-manifests", mapOf("route" to route)) as? JSONObject ?: JSONObject()
     } as? JSONObject ?: JSONObject()
     suspend fun records(scope: Scope, doctype: String): JSONArray {
@@ -285,4 +285,50 @@ class WorkspaceRepository(private val http: KoraHttpClient, private val db: Kora
     suspend fun enqueuePublishedIntent(scope: Scope, catalog: EngineApplicationCatalog, operation: EnginePublishedOperation, input: Any, idempotencyKey: String, expectedRevision: String? = null): String =
         localRecords.enqueue(scope, catalog, operation, input, idempotencyKey, expectedRevision)
 
+    private fun decodeCatalog(
+        scope: Scope,
+        body: String,
+    ): EngineApplicationCatalog =
+        decoder.decodeApplicationCatalog(body).also {
+            require(it.businessScope == scope.businessScope) { "Engine catalog scope differs" }
+        }
+
+    /**
+     * Network first: saves the answer of [fetch] encrypted under this user's scope. When the Engine cannot be
+     * reached, returns the saved copy; with none, the original error is thrown. A refusal (401, 403) never falls
+     * back, so a signed-out or revoked user does not keep a stale contract.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun latest(
+        scope: Scope,
+        key: String,
+        category: String,
+        fetch: suspend () -> Any,
+    ): Any {
+        val value =
+            try {
+                network { fetch() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                return savedOrThrow(scope, key, error)
+            }
+        dao.putEntry(LocalEntry(scope.key, key, vault.encrypt(value.toString()), System.currentTimeMillis(), category))
+        return value
+    }
+
+    private suspend fun savedOrThrow(
+        scope: Scope,
+        key: String,
+        error: Exception,
+    ): Any {
+        if ((error as? com.kora.mobile.domain.model.KoraError)?.status in REFUSED) throw error
+        val saved = dao.getEntry(scope.key, key)?.let { vault.decrypt(it.encryptedPayload) }
+        return saved?.let { runCatching { JSONTokener(it).nextValue() }.getOrNull() } ?: throw error
+    }
+
+    private companion object {
+        const val CATALOG_KEY = "till:published-catalog"
+        val REFUSED = setOf(401, 403)
+    }
 }
