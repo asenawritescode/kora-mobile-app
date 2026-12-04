@@ -1,11 +1,14 @@
 package com.kora.mobile.navigation
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.kora.mobile.di.AppContainer
+import com.kora.mobile.di.LocalAppContainer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -24,7 +27,9 @@ class ZanaNavHostTest {
         lateinit var controller: NavHostController
         rule.setContent {
             controller = rememberNavController()
-            ZanaNavHost(controller, start)
+            CompositionLocalProvider(LocalAppContainer provides AppContainer(rule.activity, canSync = { false })) {
+                ZanaNavHost(controller, start)
+            }
         }
         rule.waitForIdle()
         return controller
