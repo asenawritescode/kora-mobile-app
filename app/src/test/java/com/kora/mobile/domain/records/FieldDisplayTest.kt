@@ -11,6 +11,8 @@ import java.util.Locale
 
 private val KES = Currency("KES", 2)
 
+private fun field(fieldtype: String) = FieldSchema("f", fieldtype = fieldtype)
+
 @RunWith(Parameterized::class)
 class FieldDisplayTableTest(
     private val name: String,
@@ -20,7 +22,7 @@ class FieldDisplayTableTest(
 ) {
     @Test
     fun showsValueForFieldType() {
-        assertEquals(name, expected, FieldDisplay.display(FieldSchema("f", fieldtype = fieldtype), value, KES, Locale.US))
+        assertEquals(name, expected, FieldDisplay.display(field(fieldtype), value, KES, Locale.US))
     }
 
     companion object {
@@ -62,12 +64,12 @@ class FieldDisplayTableTest(
 class FieldDisplayDateTimeTest {
     @Test
     fun datetimeWithoutOffsetKeepsItsWallClock() {
-        val shown = FieldDisplay.display(FieldSchema("f", fieldtype = "Datetime"), "2026-12-04 10:30:00", KES, Locale.US) as Shown.Text
+        val shown = FieldDisplay.display(field("Datetime"), "2026-12-04 10:30:00", KES, Locale.US) as Shown.Text
         assertTrue(shown.text, shown.text.startsWith("Dec 4, 2026"))
     }
 
     @Test
     fun unparsableDatetimeIsShownAsStored() {
-        assertEquals(Shown.Text("soon"), FieldDisplay.display(FieldSchema("f", fieldtype = "Datetime"), "soon", KES, Locale.US))
+        assertEquals(Shown.Text("soon"), FieldDisplay.display(field("Datetime"), "soon", KES, Locale.US))
     }
 }

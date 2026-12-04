@@ -61,6 +61,7 @@ data class Scope(
 ) {
     val key: String get() = listOf(origin.trimEnd('/'), siteRef.orEmpty(), businessScope.tenantId, userId, businessScope.kind, businessScope.legalEntityId.orEmpty()).joinToString("|")
 }
+
 data class KoraError(
     val code: String,
     override val message: String,

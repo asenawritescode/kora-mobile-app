@@ -67,7 +67,8 @@ class ListColumnsRuleTest {
 
     @Test
     fun titleIsNeverRepeatedAsAColumn() {
-        val fields = listOf(FieldSchema("reference", fieldtype = "Data", label = "Reference", inListView = true), amount)
+        val reference = FieldSchema("reference", fieldtype = "Data", label = "Reference", inListView = true)
+        val fields = listOf(reference, amount)
         assertEquals(listOf("amount"), ListColumns.pick("reference", fields).columns.map { it.fieldname })
     }
 }
