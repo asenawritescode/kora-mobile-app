@@ -17,6 +17,7 @@ import com.kora.mobile.domain.tabsWithToday
 import com.kora.mobile.navigation.Menu
 import com.kora.mobile.navigation.Notifications
 import com.kora.mobile.navigation.Page
+import com.kora.mobile.navigation.PayOutApprovalsPage
 import com.kora.mobile.navigation.Problem
 import com.kora.mobile.navigation.Profile
 import com.kora.mobile.navigation.Search
@@ -47,7 +48,9 @@ internal fun chromeOf(destination: NavDestination?): Chrome =
         destination.hasRoute<Today>() -> Chrome(bar = true, actions = true, ownTopBar = true)
         destination.hasRoute<Page>() -> Chrome(topBar = true, bar = true, actions = true, newButton = true)
         destination.hasRoute<Problem>() -> Chrome(bar = true)
-        destination.hasRoute<Profile>() || destination.hasRoute<Notifications>() -> Chrome(topBar = true, back = true)
+        destination.hasRoute<Profile>() ||
+            destination.hasRoute<Notifications>() ||
+            destination.hasRoute<PayOutApprovalsPage>() -> Chrome(topBar = true, back = true)
         destination.hasRoute<Menu>() || destination.hasRoute<Search>() || destination.hasRoute<Till>() -> Chrome()
         else -> Chrome()
     }
@@ -72,6 +75,7 @@ internal fun fixedTitle(destination: NavDestination?): String =
         destination.hasRoute<Today>() -> stringResource(R.string.shell_today)
         destination.hasRoute<Profile>() -> stringResource(R.string.menu_profile)
         destination.hasRoute<Notifications>() -> stringResource(R.string.shell_notifications)
+        destination.hasRoute<PayOutApprovalsPage>() -> stringResource(R.string.payout_page_title)
         else -> ""
     }
 

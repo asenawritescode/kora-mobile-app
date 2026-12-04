@@ -3,6 +3,7 @@ package com.kora.mobile.feature.till
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,7 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +31,7 @@ import com.kora.mobile.R
 import com.kora.mobile.design.components.ZanaAlert
 import com.kora.mobile.design.components.ZanaAlertTone
 import com.kora.mobile.design.components.ZanaButton
+import com.kora.mobile.design.components.ZanaButtonVariant
 import com.kora.mobile.design.components.ZanaChip
 import com.kora.mobile.design.components.ZanaFieldLabel
 import com.kora.mobile.design.components.ZanaFieldMarker
@@ -45,15 +49,34 @@ import com.kora.mobile.domain.till.Direction
  * The cash in and out step: pay out or pay in, the amount, a reason from the Engine's list for that direction, an
  * optional note, one button. A refusal shows the Engine's own message. Stateless.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CashMovement(
     state: CashMovementUiState,
     actions: CashMovementActions,
     modifier: Modifier = Modifier,
 ) {
+    if (state.tracksRequests) {
+        PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = actions.onRefresh,
+            modifier = modifier.fillMaxSize(),
+        ) {
+            CashMovementColumn(state, actions)
+        }
+    } else {
+        Box(modifier.fillMaxSize()) { CashMovementColumn(state, actions) }
+    }
+}
+
+@Composable
+private fun CashMovementColumn(
+    state: CashMovementUiState,
+    actions: CashMovementActions,
+) {
     Column(
         modifier =
-            modifier
+            Modifier
                 .fillMaxSize()
                 .background(ZanaTheme.colors.surface)
                 .verticalScroll(rememberScrollState())
@@ -61,8 +84,19 @@ fun CashMovement(
         verticalArrangement = Arrangement.spacedBy(ZanaSpace.l),
     ) {
         BackRow(actions.onBack)
+        if (state.requests.isNotEmpty()) PayOutRequestsSection(state, actions.onCancelRequest)
         FormCard(state, actions)
         state.problem?.let { Problem(it) }
+        if (state.canAsk) {
+            ZanaButton(
+                label = stringResource(R.string.payout_ask),
+                onClick = actions.onAsk,
+                variant = ZanaButtonVariant.Secondary,
+                busy = state.busy,
+                busyLabel = stringResource(R.string.payout_ask_busy),
+                fullWidth = true,
+            )
+        }
         ZanaButton(
             label = recordLabel(state),
             onClick = actions.onRecord,

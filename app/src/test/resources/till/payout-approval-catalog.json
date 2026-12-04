@@ -1,0 +1,411 @@
+{
+ "published_operations": [
+  {
+   "operation_ref": "pos.core~pos.drawer~request_pay_out",
+   "owner_module_id": "pos.core",
+   "capability": "pos.drawer",
+   "operation": "request_pay_out",
+   "input_schema": {
+    "id": "pos.core.request_pay_out.input",
+    "version": 1
+   },
+   "output_schema": {
+    "id": "pos.core.request_pay_out.output",
+    "version": 1
+   },
+   "availability": "available",
+   "permissions": [
+    "module.pos.core.operation.request_pay_out:write"
+   ],
+   "presentation": {
+    "title": "Ask for a pay-out"
+   }
+  },
+  {
+   "operation_ref": "pos.core~pos.drawer~cancel_pay_out_request",
+   "owner_module_id": "pos.core",
+   "capability": "pos.drawer",
+   "operation": "cancel_pay_out_request",
+   "input_schema": {
+    "id": "pos.core.cancel_pay_out_request.input",
+    "version": 1
+   },
+   "output_schema": {
+    "id": "pos.core.cancel_pay_out_request.output",
+    "version": 1
+   },
+   "availability": "available",
+   "permissions": [
+    "module.pos.core.operation.cancel_pay_out_request:write"
+   ],
+   "presentation": {
+    "title": "Cancel pay-out request"
+   }
+  },
+  {
+   "operation_ref": "pos.core~pos.drawer~approve_pay_out",
+   "owner_module_id": "pos.core",
+   "capability": "pos.drawer",
+   "operation": "approve_pay_out",
+   "input_schema": {
+    "id": "pos.core.approve_pay_out.input",
+    "version": 1
+   },
+   "output_schema": {
+    "id": "pos.core.approve_pay_out.output",
+    "version": 1
+   },
+   "availability": "available",
+   "permissions": [
+    "module.pos.core.operation.approve_pay_out:write"
+   ],
+   "presentation": {
+    "title": "Approve pay-out"
+   }
+  },
+  {
+   "operation_ref": "pos.core~pos.drawer~decline_pay_out",
+   "owner_module_id": "pos.core",
+   "capability": "pos.drawer",
+   "operation": "decline_pay_out",
+   "input_schema": {
+    "id": "pos.core.decline_pay_out.input",
+    "version": 1
+   },
+   "output_schema": {
+    "id": "pos.core.decline_pay_out.output",
+    "version": 1
+   },
+   "availability": "available",
+   "permissions": [
+    "module.pos.core.operation.decline_pay_out:write"
+   ],
+   "presentation": {
+    "title": "Decline pay-out"
+   }
+  }
+ ],
+ "published_queries": [
+  {
+   "owner_module_id": "pos.core",
+   "name": "pay_out_requests",
+   "capability": "pos.till",
+   "route": "/api/v1/modules/pos.core/queries/pay_out_requests",
+   "input_schema": {
+    "id": "pos.core.pay_out_requests.query.input",
+    "version": 1
+   },
+   "output_schema": {
+    "id": "pos.core.pay_out_requests.query.output",
+    "version": 1
+   },
+   "scope_policy": "tenant_shared",
+   "allowed_fields": [
+    "name",
+    "amount",
+    "reason",
+    "note",
+    "cashier",
+    "status",
+    "decided_by",
+    "decided_at",
+    "decision_note",
+    "creation"
+   ],
+   "page_limit": 50,
+   "presentation": {}
+  },
+  {
+   "owner_module_id": "pos.core",
+   "name": "waiting_pay_outs",
+   "capability": "pos.till",
+   "route": "/api/v1/modules/pos.core/queries/waiting_pay_outs",
+   "input_schema": {
+    "id": "pos.core.waiting_pay_outs.query.input",
+    "version": 1
+   },
+   "output_schema": {
+    "id": "pos.core.waiting_pay_outs.query.output",
+    "version": 1
+   },
+   "scope_policy": "tenant_shared",
+   "allowed_fields": [
+    "name",
+    "till_session",
+    "register",
+    "cashier",
+    "amount",
+    "reason",
+    "note",
+    "creation",
+    "cashier_name"
+   ],
+   "page_limit": 50,
+   "presentation": {}
+  }
+ ],
+ "schemas": [
+  {
+   "ref": {
+    "id": "pos.core.request_pay_out.input",
+    "version": 1
+   },
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "amount": {
+      "type": "number"
+     },
+     "note": {
+      "type": "string"
+     },
+     "reason": {
+      "enum": [
+       "Stock purchase",
+       "Transport",
+       "Wages",
+       "Owner took cash",
+       "Other"
+      ],
+      "type": "string"
+     },
+     "till_session": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "amount",
+     "reason",
+     "till_session"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.request_pay_out.output",
+    "version": 1
+   },
+   "schema": {
+    "properties": {
+     "command": {
+      "type": "string"
+     },
+     "output": {
+      "properties": {
+       "reference": {}
+      },
+      "type": "object"
+     },
+     "steps": {
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.cancel_pay_out_request.input",
+    "version": 1
+   },
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "movement": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "movement"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.cancel_pay_out_request.output",
+    "version": 1
+   },
+   "schema": {
+    "properties": {
+     "command": {
+      "type": "string"
+     },
+     "output": {
+      "properties": {
+       "reference": {}
+      },
+      "type": "object"
+     },
+     "steps": {
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.approve_pay_out.input",
+    "version": 1
+   },
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "movement": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "movement"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.approve_pay_out.output",
+    "version": 1
+   },
+   "schema": {
+    "properties": {
+     "command": {
+      "type": "string"
+     },
+     "output": {
+      "properties": {
+       "reference": {}
+      },
+      "type": "object"
+     },
+     "steps": {
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.decline_pay_out.input",
+    "version": 1
+   },
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "movement": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "movement"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.decline_pay_out.output",
+    "version": 1
+   },
+   "schema": {
+    "properties": {
+     "command": {
+      "type": "string"
+     },
+     "output": {
+      "properties": {
+       "reference": {}
+      },
+      "type": "object"
+     },
+     "steps": {
+      "type": "array"
+     }
+    },
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.pay_out_requests.query.input",
+    "version": 1
+   },
+   "schema": {
+    "additionalProperties": false,
+    "properties": {
+     "till_session": {
+      "maxLength": 140,
+      "type": "string"
+     }
+    },
+    "required": [
+     "till_session"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.pay_out_requests.query.output",
+    "version": 1
+   },
+   "schema": {
+    "items": {
+     "properties": {
+      "amount": {},
+      "cashier": {},
+      "creation": {},
+      "decided_at": {},
+      "decided_by": {},
+      "decision_note": {},
+      "name": {},
+      "note": {},
+      "reason": {},
+      "status": {}
+     },
+     "type": "object"
+    },
+    "type": "array"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.waiting_pay_outs.query.input",
+    "version": 1
+   },
+   "schema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "ref": {
+    "id": "pos.core.waiting_pay_outs.query.output",
+    "version": 1
+   },
+   "schema": {
+    "items": {
+     "properties": {
+      "amount": {},
+      "cashier": {},
+      "cashier_name": {},
+      "creation": {},
+      "name": {},
+      "note": {},
+      "reason": {},
+      "register": {},
+      "till_session": {}
+     },
+     "type": "object"
+    },
+    "type": "array"
+   }
+  }
+ ]
+}

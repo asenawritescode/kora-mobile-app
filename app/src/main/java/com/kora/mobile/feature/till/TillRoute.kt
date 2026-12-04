@@ -343,6 +343,7 @@ private fun CashPage(
                         RepositoryCashDrawer(container.till, scope, ready.catalog),
                         options,
                         ready.currency,
+                        approvalPartsOf(container.till, scope, ready.catalog, ready.contract, options),
                     )
                 },
         )
@@ -356,6 +357,10 @@ private fun CashPage(
         }
     }
     BackHandler(onBack = onClose)
+    LaunchedEffect(viewModel) {
+        viewModel.onRefresh()
+        newestNotice(container.notifications, scope).collect(viewModel::onNotice)
+    }
     val actions =
         remember(viewModel, onClose) {
             CashMovementActions(
@@ -365,6 +370,9 @@ private fun CashPage(
                 onReason = viewModel::onReason,
                 onNote = viewModel::onNote,
                 onRecord = viewModel::onRecord,
+                onAsk = viewModel::onAsk,
+                onCancelRequest = viewModel::onCancelRequest,
+                onRefresh = viewModel::onRefresh,
             )
         }
     Column(Modifier.fillMaxSize().background(ZanaTheme.colors.paper)) {

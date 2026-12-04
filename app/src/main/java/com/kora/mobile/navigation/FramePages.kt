@@ -24,6 +24,7 @@ class FramePages(
     val profile: @Composable () -> Unit = { EmptyPage() },
     val notifications: @Composable () -> Unit = { EmptyPage() },
     val search: @Composable () -> Unit = { EmptyPage() },
+    val payOutApprovals: @Composable () -> Unit = { EmptyPage() },
     val problem: @Composable (Problem) -> Unit = { EmptyPage() },
 )
 

@@ -60,12 +60,15 @@ import com.kora.mobile.feature.signin.SignInRoute
 import com.kora.mobile.feature.states.LoadErrorPage
 import com.kora.mobile.feature.states.NoAccessPage
 import com.kora.mobile.feature.states.ProblemKind
+import com.kora.mobile.feature.till.PayOutApprovalsRoute
 import com.kora.mobile.feature.till.TillRoute
+import com.kora.mobile.feature.till.rememberPayOutApprovalsOffered
 import com.kora.mobile.feature.today.TodayRoute
 import com.kora.mobile.navigation.FramePages
 import com.kora.mobile.navigation.Menu
 import com.kora.mobile.navigation.Notifications
 import com.kora.mobile.navigation.Page
+import com.kora.mobile.navigation.PayOutApprovalsPage
 import com.kora.mobile.navigation.Profile
 import com.kora.mobile.navigation.Search
 import com.kora.mobile.navigation.Today
@@ -210,11 +213,15 @@ private fun ReadyFrame(
                     connection = frame.connection.till(),
                 )
             },
+            payOutApprovals = { PayOutApprovalsRoute() },
             menu = {
+                val payOuts = rememberPayOutApprovalsOffered()
                 MenuPage(
                     model = model,
                     workspaceName = workspace ?: stringResource(R.string.shell_workspace_fallback),
                     onOpen = { navController.openLeaving<Menu>(destinationFor(model, it)) },
+                    onOpenPayOutApprovals =
+                        if (payOuts) ({ navController.openLeaving<Menu>(PayOutApprovalsPage) }) else null,
                     onOpenProfile = { navController.navigate(Profile) },
                     onClose = { navController.popBackStack() },
                 )
