@@ -10,6 +10,7 @@ private const val CHAT_PATH = "/api/v1/ai/chat"
 private const val APPROVALS_PATH = "/api/v1/ai/approvals"
 private const val CHAT_READ_TIMEOUT_MS = 120_000
 private val REFUSED = setOf(403, 404, 501)
+private val ENGINE_JSON = Regex("""\{"error":.*\}""")
 
 /** The page or record Ask Zana is opened from. The Engine keeps one transcript per signed-in user and context. */
 data class AskContext(
@@ -174,7 +175,8 @@ internal fun parseApprovals(data: Any): List<AskApproval> =
         )
     }
 
-private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull(::optJSONObject)
+private fun JSONArray?.objects(): List<JSONObject> =
+    if (this == null) emptyList() else (0 until length()).mapNotNull(::optJSONObject)
 
 /** Why a turn failed, in the words of the Engine. */
 enum class AskProblemKind { Offline, AiOff, BudgetUsedUp, Provider }
@@ -192,7 +194,7 @@ data class AskProblem(
  */
 internal fun askProblemOf(error: KoraError): AskProblem {
     if (error.code == "network_error") return AskProblem(AskProblemKind.Offline, error.message)
-    val inner = Regex("""\{"error":.*\}""").find(error.message)?.value?.let { runCatching { JSONObject(it) }.getOrNull() }
+    val inner = ENGINE_JSON.find(error.message)?.value?.let { runCatching { JSONObject(it) }.getOrNull() }
     val body = inner?.optJSONObject("error")
     val code = body?.optString("code").orEmpty().ifBlank { error.code }
     val message = body?.optString("message").orEmpty().ifBlank { error.message }

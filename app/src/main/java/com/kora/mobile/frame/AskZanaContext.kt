@@ -18,12 +18,17 @@ internal fun askContextOf(destination: Any?): AskContext =
     when (destination) {
         is Page -> AskContext(destination.route)
         is Till -> AskContext(destination.route)
-        is Record -> AskContext("$HOME_ROUTE/${destination.type}/${destination.name}", destination.type, destination.name)
+        is Record -> recordContext(destination.type, destination.name)
         is RecordForm ->
-            destination.name?.let { AskContext("$HOME_ROUTE/${destination.type}/$it", destination.type, it) }
+            destination.name?.let { recordContext(destination.type, it) }
                 ?: AskContext("$HOME_ROUTE/${destination.type}", destination.type)
         else -> AskContext(HOME_ROUTE)
     }
+
+private fun recordContext(
+    type: String,
+    name: String,
+) = AskContext("$HOME_ROUTE/$type/$name", type, name)
 
 /** [askContextOf] for the destination a back stack entry shows. */
 internal fun NavBackStackEntry?.askContext(): AskContext =

@@ -62,12 +62,12 @@ class AskZanaScreenshotTest {
             "offline",
             ready.copy(
                 draft = "Who owes me money?",
-                problem = AskProblem(AskProblemKind.Offline, "Could not reach shop.example.test. Check your connection."),
+                problem = AskProblem(AskProblemKind.Offline, OFFLINE),
             ),
         )
         panel(
             "budget",
-            ready.copy(problem = AskProblem(AskProblemKind.BudgetUsedUp, "AI request exceeds the configured token budget.")),
+            ready.copy(problem = AskProblem(AskProblemKind.BudgetUsedUp, BUDGET)),
         )
         panel("loading", AskZanaUiState())
     }
@@ -90,5 +90,7 @@ class AskZanaScreenshotTest {
 
     private companion object {
         const val SHEET_HEIGHT = 780
+        const val OFFLINE = "Could not reach shop.example.test. Check your connection."
+        const val BUDGET = "AI request exceeds the configured token budget."
     }
 }

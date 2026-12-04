@@ -1,7 +1,6 @@
 package com.kora.mobile.feature.askzana
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,14 +32,9 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kora.mobile.R
-import com.kora.mobile.data.AskApproval
 import com.kora.mobile.data.AskMessage
-import com.kora.mobile.data.AskProblem
-import com.kora.mobile.data.AskProblemKind
-import com.kora.mobile.design.components.ZanaAlert
 import com.kora.mobile.design.components.ZanaAlertTone
 import com.kora.mobile.design.components.ZanaButton
-import com.kora.mobile.design.components.ZanaButtonVariant
 import com.kora.mobile.design.components.ZanaIconButton
 import com.kora.mobile.design.components.ZanaSkeleton
 import com.kora.mobile.design.components.ZanaTextArea
@@ -49,17 +43,6 @@ import com.kora.mobile.design.theme.ZanaBorder
 import com.kora.mobile.design.theme.ZanaRadius
 import com.kora.mobile.design.theme.ZanaSpace
 import com.kora.mobile.design.theme.ZanaTheme
-import com.kora.mobile.domain.NavigationModel
-
-/** What the sheet's controls do. */
-class AskZanaActions(
-    val onDraft: (String) -> Unit,
-    val onSend: () -> Unit,
-    val onApprove: (String) -> Unit,
-    val onCancel: (String) -> Unit,
-    val onRetry: () -> Unit,
-    val onClose: () -> Unit,
-)
 
 /** The full-height chat sheet: header with Close, the transcript, and the message box with Ask. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -110,8 +93,9 @@ private fun Header(onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = ZanaSpace.s)) {
-            Text(stringResource(R.string.ask_zana_title), style = ZanaTheme.type.subheading, color = ZanaTheme.colors.ink)
-            Text(stringResource(R.string.ask_zana_subtitle), style = ZanaTheme.type.small, color = ZanaTheme.colors.ink3)
+            val colors = ZanaTheme.colors
+            Text(stringResource(R.string.ask_zana_title), style = ZanaTheme.type.subheading, color = colors.ink)
+            Text(stringResource(R.string.ask_zana_subtitle), style = ZanaTheme.type.small, color = colors.ink3)
         }
         ZanaIconButton(Icons.Filled.Close, stringResource(R.string.ask_zana_close), onClose)
     }
@@ -126,7 +110,9 @@ private fun Transcript(
 ) {
     val list = rememberLazyListState()
     val rows = state.messages.size + state.approvals.size + (if (state.sending != null) 2 else 0)
-    LaunchedEffect(rows, state.problem) { if (rows > 0) list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) }
+    LaunchedEffect(rows, state.problem) {
+        if (rows > 0) list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+    }
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         state = list,
@@ -140,7 +126,7 @@ private fun Transcript(
             item { Working(animated) }
         }
         items(state.approvals, key = { it.id }) { Approval(it, state.approving == it.id, actions) }
-        state.approvalError?.let { item { Notice(stringResource(R.string.ask_zana_approval_failed), it, ZanaAlertTone.Danger) } }
+        state.approvalError?.let { item { ApprovalFailed(it) } }
         state.problem?.let { item { Problem(it) } }
         state.done?.let { item { Text(it, style = ZanaTheme.type.small, color = ZanaTheme.colors.ink3) } }
     }
@@ -165,7 +151,7 @@ private fun Status(
                 stringResource(R.string.ask_zana_load_failed),
                 state.loadError.orEmpty(),
                 ZanaAlertTone.Danger,
-                action = { ZanaButton(stringResource(R.string.ask_zana_retry), onRetry, variant = ZanaButtonVariant.Secondary) },
+                action = { Retry(onRetry) },
             )
         state.messages.isEmpty() && state.sending == null ->
             Text(stringResource(R.string.ask_zana_empty), style = ZanaTheme.type.body, color = ZanaTheme.colors.ink3)
@@ -174,6 +160,9 @@ private fun Status(
 
 private const val SKELETON_SHORT = 0.6f
 private const val BUBBLE_SHARE = 0.92f
+
+/** The request bubble: square at the tail corner, as the design draws it. */
+private val BUBBLE_SHAPE = RoundedCornerShape(ZanaRadius.xl, ZanaRadius.xl, ZanaRadius.xs, ZanaRadius.xl)
 
 @Composable
 private fun Message(message: AskMessage) {
@@ -189,7 +178,7 @@ private fun Message(message: AskMessage) {
                     Modifier
                         .fillMaxWidth(BUBBLE_SHARE)
                         .semantics { contentDescription = "$who: ${message.text}" }
-                        .background(colors.ink, RoundedCornerShape(ZanaRadius.xl, ZanaRadius.xl, ZanaRadius.xs, ZanaRadius.xl))
+                        .background(colors.ink, BUBBLE_SHAPE)
                         .padding(horizontal = ZanaSpace.comfy, vertical = ZanaSpace.compact),
             )
         }
@@ -197,74 +186,6 @@ private fun Message(message: AskMessage) {
         Text(replyText(message.text), style = ZanaTheme.type.body, color = colors.ink)
     }
 }
-
-@Composable
-private fun Working(animated: Boolean) {
-    val label = stringResource(R.string.ask_zana_working)
-    Column(verticalArrangement = Arrangement.spacedBy(ZanaSpace.s)) {
-        Text(label, style = ZanaTheme.type.small, color = ZanaTheme.colors.ink3)
-        ZanaSkeleton(label, Modifier.fillMaxWidth(SKELETON_SHORT).height(ZanaSpace.l), animated)
-    }
-}
-
-@Composable
-private fun Approval(
-    approval: AskApproval,
-    busy: Boolean,
-    actions: AskZanaActions,
-) {
-    val colors = ZanaTheme.colors
-    val what = NavigationModel.humanize(approval.tool)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .border(ZanaBorder.hairline, colors.line2, RoundedCornerShape(ZanaRadius.card))
-            .padding(ZanaSpace.l),
-        verticalArrangement = Arrangement.spacedBy(ZanaSpace.s),
-    ) {
-        Text(stringResource(R.string.ask_zana_approval_title), style = ZanaTheme.type.bodyStrong, color = colors.ink)
-        val text =
-            approval.expiresAt?.let { stringResource(R.string.ask_zana_approval_expires, what, it) }
-                ?: stringResource(R.string.ask_zana_approval_text, what)
-        Text(text, style = ZanaTheme.type.small, color = colors.ink3)
-        Row(horizontalArrangement = Arrangement.spacedBy(ZanaSpace.s)) {
-            ZanaButton(
-                label = stringResource(R.string.ask_zana_approve),
-                onClick = { actions.onApprove(approval.id) },
-                modifier = Modifier.weight(1f),
-                busy = busy,
-                busyLabel = stringResource(R.string.ask_zana_approving),
-            )
-            ZanaButton(
-                label = stringResource(R.string.ask_zana_cancel),
-                onClick = { actions.onCancel(approval.id) },
-                modifier = Modifier.weight(1f),
-                variant = ZanaButtonVariant.Secondary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun Problem(problem: AskProblem) {
-    val (title, tone) =
-        when (problem.kind) {
-            AskProblemKind.Offline -> R.string.ask_zana_problem_offline to ZanaAlertTone.Warning
-            AskProblemKind.AiOff -> R.string.ask_zana_problem_off to ZanaAlertTone.Info
-            AskProblemKind.BudgetUsedUp -> R.string.ask_zana_problem_budget to ZanaAlertTone.Warning
-            AskProblemKind.Provider -> R.string.ask_zana_problem_provider to ZanaAlertTone.Danger
-        }
-    Notice(stringResource(title), "${problem.message} ${stringResource(R.string.ask_zana_problem_kept)}", tone, announce = true)
-}
-
-@Composable
-private fun Notice(
-    title: String,
-    message: String,
-    tone: ZanaAlertTone,
-    announce: Boolean = false,
-    action: (@Composable () -> Unit)? = null,
-) = ZanaAlert(title = title, message = message, tone = tone, announce = announce, action = action)
 
 @Composable
 private fun Composer(

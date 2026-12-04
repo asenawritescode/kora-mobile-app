@@ -18,20 +18,23 @@ private const val CHAT = "/api/v1/ai/chat"
 class AskZanaSourceTest {
     private val fx = AskZanaFixtures
 
-    private fun available(answer: () -> Any) = runBlocking { EngineAskZanaSource(FakeEngine().read(CHAT, answer)).available(fx.scope) }
+    private fun available(answer: () -> Any) =
+        runBlocking { EngineAskZanaSource(FakeEngine().read(CHAT, answer)).available(fx.scope) }
+
+    private fun failing(error: KoraError) = available { throw error }
 
     @Test fun chatIsAvailableWhenTheEngineAnswers() {
         assertTrue(available { fx.data("chat_get_empty") })
     }
 
     @Test fun chatIsHiddenOnlyWhenTheEngineRefusesOrHasNoChat() {
-        for (status in listOf(403, 404, 501)) assertFalse("$status", available { throw KoraError("http_$status", "no", status) })
+        for (status in listOf(403, 404, 501)) assertFalse("$status", failing(KoraError("http_$status", "no", status)))
     }
 
     @Test fun anUnknownAnswerKeepsTheButton() {
-        assertTrue(available { throw KoraError("network_error", "offline", retryable = true) })
-        assertTrue(available { throw KoraError("http_401", "authentication required", 401) })
-        assertTrue(available { throw KoraError("http_500", "boom", 500) })
+        assertTrue(failing(KoraError("network_error", "offline", retryable = true)))
+        assertTrue(failing(KoraError("http_401", "authentication required", 401)))
+        assertTrue(failing(KoraError("http_500", "boom", 500)))
     }
 
     @Test fun theTranscriptKeepsUserAndAssistantTurnsInOrder() {
@@ -65,7 +68,7 @@ class AskZanaSourceTest {
     }
 
     @Test fun aNetworkErrorIsOffline() {
-        val problem = askProblemOf(KoraError("network_error", "Could not reach example.test. Check your connection.", retryable = true))
+        val problem = askProblemOf(KoraError("network_error", "Could not reach example.test.", retryable = true))
         assertEquals(AskProblemKind.Offline, problem.kind)
     }
 }

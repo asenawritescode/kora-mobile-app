@@ -7,7 +7,10 @@ import com.kora.mobile.domain.model.Scope
 import org.json.JSONObject
 import org.json.JSONTokener
 
-/** The Engine's answers to Ask Zana, kept as files under test resources: captured from a real Engine or built from Studio's types. */
+/**
+ * The Engine's answers to Ask Zana, kept as files under test resources: captured from a real Engine or built from
+ * Studio's types.
+ */
 internal object AskZanaFixtures {
     val scope = Scope("instance", "https://example.test", "shop", "alice")
 

@@ -22,9 +22,9 @@
     <string name="ask_zana_approving">Approving</string>
     <string name="ask_zana_cancel">Cancel</string>
     <string name="ask_zana_approval_failed">Could not approve.</string>
-    <string name="ask_zana_problem_offline">You are offline</string>
-    <string name="ask_zana_problem_off">Zana is switched off</string>
-    <string name="ask_zana_problem_budget">Zana\'s allowance is used up</string>
-    <string name="ask_zana_problem_provider">Zana could not answer</string>
+    <string name="ask_zana_problem_offline">You are offline.</string>
+    <string name="ask_zana_problem_off">Zana is switched off.</string>
+    <string name="ask_zana_problem_budget">Zana\'s allowance is used up.</string>
+    <string name="ask_zana_problem_provider">Zana could not answer.</string>
     <string name="ask_zana_problem_kept">Your message is kept. Send it again when you are ready.</string>
 </resources>

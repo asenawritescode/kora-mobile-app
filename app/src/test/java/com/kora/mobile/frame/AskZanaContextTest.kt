@@ -12,14 +12,15 @@ import org.junit.Test
 /** What Ask Zana sends as the page, as Studio does. */
 class AskZanaContextTest {
     @Test fun eachDestinationSendsItsWorkspaceRouteAndOnARecordItsTypeAndName() {
+        val record = AskContext("/workspace/customers/CUST-0007", "customers", "CUST-0007")
         val cases =
             mapOf<Any?, AskContext>(
                 Today to AskContext("/workspace"),
                 null to AskContext("/workspace"),
                 Page("/workspace/customers") to AskContext("/workspace/customers"),
                 Till("/workspace/till") to AskContext("/workspace/till"),
-                Record("customers", "CUST-0007") to AskContext("/workspace/customers/CUST-0007", "customers", "CUST-0007"),
-                RecordForm("customers", "CUST-0007") to AskContext("/workspace/customers/CUST-0007", "customers", "CUST-0007"),
+                Record("customers", "CUST-0007") to record,
+                RecordForm("customers", "CUST-0007") to record,
                 RecordForm("customers") to AskContext("/workspace/customers", "customers"),
             )
         for ((destination, expected) in cases) assertEquals("$destination", expected, askContextOf(destination))
