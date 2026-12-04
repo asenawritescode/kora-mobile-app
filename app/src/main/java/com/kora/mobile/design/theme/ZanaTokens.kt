@@ -186,6 +186,9 @@ object ZanaSize {
     /** Status badge height (board: 22 px). */
     val badge: Dp = 22.dp
 
+    /** Coloured dot of a sync marker (board: 6 px). */
+    val statusDot: Dp = 6.dp
+
     /** Icon of an inline alert or banner (board: 18 px). */
     val iconBanner: Dp = 18.dp
 
