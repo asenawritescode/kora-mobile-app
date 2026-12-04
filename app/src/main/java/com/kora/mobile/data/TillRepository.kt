@@ -4,8 +4,10 @@ import com.kora.mobile.core.contracts.EngineApplicationCatalog
 import com.kora.mobile.core.contracts.EngineContractDecoder
 import com.kora.mobile.core.contracts.decodeQueryPage
 import com.kora.mobile.core.database.LocalDao
+import com.kora.mobile.core.database.OfflineIntentEntity
 import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.core.security.PayloadCipher
+import com.kora.mobile.data.offline.IntentDisplay
 import com.kora.mobile.data.offline.OfflineRecordRepository
 import com.kora.mobile.data.offline.SyncResult
 import com.kora.mobile.domain.model.KoraError
@@ -95,6 +97,7 @@ data class QueuedWrite(
     val key: String,
     val operationRef: String,
     val status: QueueStatus,
+    val display: IntentDisplay? = null,
 )
 
 /** The durable queue as a list of writes; [waiting] and [needsReview] feed the connection markers. */
@@ -189,7 +192,8 @@ class TillRepository(
 
     /**
      * Saves [input] as a durable write of [operation] under [key]. A key that is already saved adds nothing, so a
-     * double tap or a restart that repeats the intent still produces one write.
+     * double tap or a restart that repeats the intent still produces one write. [display] is kept in plain beside the
+     * encrypted input so lists can show the write without reading it.
      */
     suspend fun queue(
         scope: Scope,
@@ -197,6 +201,7 @@ class TillRepository(
         operation: OperationRef,
         input: JSONObject,
         key: String,
+        display: IntentDisplay? = null,
     ): QueueResult =
         queueLock.withLock {
             val saved = offline.observeIntents(scope).first().firstOrNull { it.idempotencyKey == key }
@@ -204,7 +209,7 @@ class TillRepository(
             val published =
                 catalog.operations.firstOrNull { it.operationRef == operation.ref } ?: return QueueResult.Rejected
             try {
-                QueueResult.Queued(key, offline.enqueue(scope, catalog, published, input, key))
+                QueueResult.Queued(key, offline.enqueue(scope, catalog, published, input, key, display = display))
             } catch (_: IllegalArgumentException) {
                 QueueResult.Rejected
             }
@@ -265,7 +270,9 @@ class TillRepository(
     /** The saved writes and what became of them. */
     fun queueState(scope: Scope): Flow<QueueState> =
         offline.observeIntents(scope).map { intents ->
-            QueueState(intents.map { QueuedWrite(it.idempotencyKey, it.operationRef, statusOf(it.status)) })
+            QueueState(
+                intents.map { QueuedWrite(it.idempotencyKey, it.operationRef, statusOf(it.status), it.display()) },
+            )
         }
 
     private suspend fun save(
@@ -318,6 +325,11 @@ private fun publishedRoute(
 ): String? = catalog.queries.firstOrNull { it.ownerModuleId == query.ownerModuleId && it.name == query.name }?.route
 
 private fun org.json.JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
+
+private fun OfflineIntentEntity.display(): IntentDisplay? {
+    val number = displayNumber ?: return null
+    return IntentDisplay(number, displayTotalMinor ?: return null, displayCurrency.orEmpty())
+}
 
 private fun statusOf(status: String) =
     when (status) {

@@ -18,13 +18,14 @@ import com.kora.mobile.design.theme.ZanaSize
 import com.kora.mobile.design.theme.ZanaSpace
 import com.kora.mobile.design.theme.ZanaTheme
 
-/** Sync state of one queued record: still on this phone, or sent to the server. */
+/** Sync state of one queued record: still on this phone, sent to the server, or refused by it. */
 enum class ZanaSyncState {
     Waiting,
     Sent,
+    Failed,
 }
 
-/** Small status mark on a queued item: a coloured dot and a caption ("Waiting" amber, "Sent" green). */
+/** Small status mark on a queued item: a coloured dot and a caption ("Waiting" amber, "Sent" green, "Failed" red). */
 @Composable
 fun ZanaSyncMarker(
     state: ZanaSyncState,
@@ -32,7 +33,12 @@ fun ZanaSyncMarker(
     modifier: Modifier = Modifier,
 ) {
     val colors = ZanaTheme.colors
-    val ink: Color = if (state == ZanaSyncState.Waiting) colors.amberInk else colors.successInk
+    val ink: Color =
+        when (state) {
+            ZanaSyncState.Waiting -> colors.amberInk
+            ZanaSyncState.Sent -> colors.successInk
+            ZanaSyncState.Failed -> colors.redInk
+        }
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,

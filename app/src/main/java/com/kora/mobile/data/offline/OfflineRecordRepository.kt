@@ -45,7 +45,15 @@ class OfflineRecordRepository(
 
     fun rememberCatalog(scope: Scope, catalog: EngineApplicationCatalog) { lastCatalogs[scope.key] = catalog }
 
-    suspend fun enqueue(scope: Scope, catalog: EngineApplicationCatalog, operation: EnginePublishedOperation, input: Any, idempotencyKey: String, expectedRevision: String? = null): String {
+    suspend fun enqueue(
+        scope: Scope,
+        catalog: EngineApplicationCatalog,
+        operation: EnginePublishedOperation,
+        input: Any,
+        idempotencyKey: String,
+        expectedRevision: String? = null,
+        display: IntentDisplay? = null,
+    ): String {
         require(catalog.businessScope == scope.businessScope) { "Catalog belongs to another actor scope" }
         require(catalog.operations.any { it == operation } && operation.availability == "available" && operation.offlineEligible) { "This published operation is not available for offline execution" }
         require(idempotencyKey.isNotBlank() && idempotencyKey.length <= 256) { "An idempotency key must contain 1–256 characters" }
@@ -56,9 +64,23 @@ class OfflineRecordRepository(
         require(violations.isEmpty()) { "Operation input is invalid: ${violations.joinToString { "${it.path}: ${it.message}" }}" }
         val id = UUID.randomUUID().toString()
         val json = input.toJsonValue()
-        val entity = OfflineIntentEntity(scope.key, id, idempotencyKey, scope.businessScope.toWire().toString(), catalog.revision,
-            operation.operationRef, JSONObject().put("id", operation.inputSchema.id).put("version", operation.inputSchema.version).toString(),
-            encode(json), expectedRevision, createdAt = System.currentTimeMillis())
+        val schemaRef = JSONObject().put("id", operation.inputSchema.id).put("version", operation.inputSchema.version)
+        val entity =
+            OfflineIntentEntity(
+                scopeKey = scope.key,
+                localOperationId = id,
+                idempotencyKey = idempotencyKey,
+                businessScope = scope.businessScope.toWire().toString(),
+                catalogRevision = catalog.revision,
+                operationRef = operation.operationRef,
+                inputSchema = schemaRef.toString(),
+                encryptedInput = encode(json),
+                expectedRevision = expectedRevision,
+                createdAt = System.currentTimeMillis(),
+                displayNumber = display?.number,
+                displayTotalMinor = display?.totalMinor,
+                displayCurrency = display?.currencyCode,
+            )
         dao.insertIntent(entity)
         return id
     }

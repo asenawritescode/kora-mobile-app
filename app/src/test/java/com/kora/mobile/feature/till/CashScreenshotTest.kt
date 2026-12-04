@@ -68,7 +68,8 @@ class CashScreenshotTest {
                         closeLabel = "Close menu",
                         onClose = {},
                     ) {
-                        TillMenuContent(summary, TillMenuItem.entries, TillMenuActions(onDismiss = {}))
+                        val items = TillMenuItem.entries - TillMenuItem.Waiting
+                        TillMenuContent(summary, items, TillMenuActions(onDismiss = {}))
                     }
                 }
             }

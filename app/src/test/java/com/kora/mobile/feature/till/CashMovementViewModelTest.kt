@@ -187,7 +187,7 @@ class CashMovementViewModelTest {
 
     @Test fun menuRowsAppearOnlyWithTheirOperationAndAScreen() {
         val full = TillFixtures.contract()
-        val all = TillMenuItem.entries.toSet()
+        val all = TillMenuItem.entries.toSet() - TillMenuItem.Waiting
         assertEquals(
             listOf(TillMenuItem.Cash, TillMenuItem.Refund, TillMenuItem.Held, TillMenuItem.Close),
             tillMenuItems(full, true, all),
@@ -195,6 +195,8 @@ class CashMovementViewModelTest {
         assertEquals(listOf(TillMenuItem.Cash), tillMenuItems(full, true, setOf(TillMenuItem.Cash)))
         val bare = TillFixtures.contract("return_sale", "close_session", "hold_sale", "delete_held_sale")
         assertEquals(listOf(TillMenuItem.Cash), tillMenuItems(bare, true, all))
+        val waiting = tillMenuItems(full, true, all + TillMenuItem.Waiting)
+        assertEquals(listOf(TillMenuItem.Held, TillMenuItem.Waiting, TillMenuItem.Close), waiting.takeLast(3))
     }
 
     @Test fun theSummaryReadsTheSessionRowAndSkipsWhatItLacks() {

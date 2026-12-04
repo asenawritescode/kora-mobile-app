@@ -12,7 +12,9 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "local_entries", primaryKeys = ["scope_key", "entry_key"], indices = [Index(value = ["scope_key", "category"], name = "local_entries_category")])
@@ -40,6 +42,10 @@ data class OfflineIntentEntity(
     @ColumnInfo(name = "receipt") val encryptedReceipt: String? = null,
     @ColumnInfo(name = "last_error") val lastError: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    /** Plain display data for lists (a sale's number, total and currency); the input stays encrypted. */
+    @ColumnInfo(name = "display_number") val displayNumber: String? = null,
+    @ColumnInfo(name = "display_total") val displayTotalMinor: Long? = null,
+    @ColumnInfo(name = "display_currency") val displayCurrency: String? = null,
 )
 
 /** Feed facts remain separate from pending commands and optimistic changes. */
@@ -89,13 +95,28 @@ abstract class LocalDao {
     @Query("SELECT * FROM offline_checkpoints WHERE scope_key=:scope AND owner_module_id=:owner AND query_name=:query AND input_hash=:hash") abstract suspend fun checkpoint(scope: String, owner: String, query: String, hash: String): OfflineCheckpointEntity?
 }
 
-@Database(entities = [LocalEntry::class, OfflineIntentEntity::class, OfflineFactEntity::class, OfflineCheckpointEntity::class], version = 1, exportSchema = false)
+@Database(entities = [LocalEntry::class, OfflineIntentEntity::class, OfflineFactEntity::class, OfflineCheckpointEntity::class], version = 2, exportSchema = false)
 abstract class KoraDatabase : RoomDatabase() {
     abstract val localDao: LocalDao
     companion object {
         @Volatile private var instance: KoraDatabase? = null
         fun get(context: Context): KoraDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, KoraDatabase::class.java, "kora_mobile_v2.db").build().also { instance = it }
+            instance ?: open(context.applicationContext).also { instance = it }
         }
+
+        private fun open(context: Context): KoraDatabase =
+            Room
+                .databaseBuilder(context, KoraDatabase::class.java, "kora_mobile_v2.db")
+                .addMigrations(ADD_INTENT_DISPLAY)
+                .build()
+    }
+}
+
+/** Version 2: saved writes keep their list display data beside the encrypted input. */
+val ADD_INTENT_DISPLAY = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE offline_intents ADD COLUMN display_number TEXT")
+        db.execSQL("ALTER TABLE offline_intents ADD COLUMN display_total INTEGER")
+        db.execSQL("ALTER TABLE offline_intents ADD COLUMN display_currency TEXT")
     }
 }

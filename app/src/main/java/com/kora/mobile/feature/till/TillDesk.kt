@@ -10,6 +10,7 @@ import com.kora.mobile.data.RowsLoad
 import com.kora.mobile.data.SaleNumber
 import com.kora.mobile.data.SaleNumberStore
 import com.kora.mobile.data.TillRepository
+import com.kora.mobile.data.offline.IntentDisplay
 import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.model.Scope
@@ -85,11 +86,15 @@ interface TillDesk {
     /** The catalogue, or null when no item list can be read at all. */
     suspend fun catalogue(): Catalogue?
 
-    /** Saves [input] under [key] (once per key) and sends what is waiting. */
+    /**
+     * Saves [input] under [key] (once per key) and sends what is waiting. [display] is what the waiting list shows
+     * for a sale: its number and total.
+     */
     suspend fun save(
         kind: SaleWrite,
         input: JSONObject,
         key: String,
+        display: IntentDisplay? = null,
     ): SaveResult
 }
 
@@ -129,11 +134,12 @@ class RepositoryTillDesk(
         kind: SaleWrite,
         input: JSONObject,
         key: String,
+        display: IntentDisplay?,
     ): SaveResult {
         val operation = operationOf(kind) ?: return SaveResult.Rejected
         val offline = catalog.operations.firstOrNull { it.operationRef == operation.ref }?.offlineEligible == true
         if (!offline) return run(operation, input, key)
-        return when (queue(operation, input, key)) {
+        return when (queue(operation, input, key, display)) {
             QueueResult.Rejected -> SaveResult.Rejected
             null -> SaveResult.Failed
             else -> sendWaiting(key)
@@ -189,9 +195,10 @@ class RepositoryTillDesk(
         operation: OperationRef,
         input: JSONObject,
         key: String,
+        display: IntentDisplay?,
     ): QueueResult? =
         try {
-            repository.queue(scope, catalog, operation, input, key)
+            repository.queue(scope, catalog, operation, input, key, display)
         } catch (error: CancellationException) {
             throw error
         } catch (_: KoraError) {
