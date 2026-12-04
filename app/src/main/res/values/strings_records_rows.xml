@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rows_empty">Nothing added yet.</string>
+    <string name="rows_add">Add row</string>
+    <string name="rows_untitled">Row %1$d</string>
+    <string name="rows_new">New row</string>
+    <string name="rows_remove">Remove %1$s</string>
+    <string name="rows_removed">Row removed.</string>
+    <string name="rows_undo">Undo</string>
+    <string name="rows_done">Done</string>
+    <string name="rows_close">Close</string>
+    <string name="rows_yes">Yes</string>
+    <string name="rows_no">No</string>
+    <string name="rows_photo">Photo</string>
+    <string name="rows_problem_required">Fill this in.</string>
+    <string name="rows_problem_invalid">Check this value.</string>
+    <string name="rows_cell">%1$s: %2$s</string>
+</resources>
