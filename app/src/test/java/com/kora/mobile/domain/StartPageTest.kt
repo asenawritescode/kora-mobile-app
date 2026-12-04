@@ -9,7 +9,13 @@ class StartPageTest {
 
     private fun module(route: String) = NavTab(TabKind.Module, route.trimStart('/'), route)
 
-    private fun approvals(badge: String? = null) = NavTab(TabKind.Approvals, null, "/workspace/requests", badge = badge)
+    private fun approvals(badge: String? = null) =
+        NavTab(
+            TabKind.Approvals,
+            null,
+            "/workspace/requests",
+            badge = badge,
+        )
 
     private fun frame(vararg tabs: NavTab) = FrameModel(tabs.toList(), emptyList(), null, null, false)
 
@@ -22,7 +28,8 @@ class StartPageTest {
         }
 
     private val cashier = frame(register("/workspace/till"))
-    private val ownerWithTill = frame(register("/workspace/till"), module("/workspace/sales"), module("/workspace/stock"))
+    private val ownerWithTill =
+        frame(register("/workspace/till"), module("/workspace/sales"), module("/workspace/stock"))
     private val ownerNoTill = frame(module("/workspace/sales"), module("/workspace/stock"), approvals("3"))
     private val bookkeeper = frame(module("/workspace/tax"), approvals("3"))
     private val fourModules =
