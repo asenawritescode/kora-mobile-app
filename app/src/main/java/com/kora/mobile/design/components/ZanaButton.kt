@@ -68,7 +68,7 @@ object ZanaButtonDefaults {
     val Radius: Dp = ZanaRadius.md
 
     /** Leading icon and busy spinner size. */
-    val IconSize: Dp = 16.dp
+    val IconSize: Dp = ZanaSize.iconButton
 
     /** Smallest button height; a full-width main action is the same 48 dp. */
     val MinHeight: Dp = ZanaSize.mainAction
@@ -125,6 +125,7 @@ object ZanaButtonDefaults {
  * The Zana button. [label] is the verb ("Save changes"); while [busy] the button shows [busyLabel]
  * ("Saving...") and a spinner in place of [icon], keeps its width, and ignores presses. A busy or
  * refused action stays enabled for TalkBack; pass [enabled] false only when the action truly cannot apply.
+ * [pill] makes the ends fully round, as the sheet's sticky action is drawn in DS-Native.
  */
 @Composable
 fun ZanaButton(
@@ -137,13 +138,15 @@ fun ZanaButton(
     busyLabel: String = label,
     fullWidth: Boolean = false,
     enabled: Boolean = true,
+    pill: Boolean = false,
 ) {
     val colors = ZanaTheme.colors
-    val shape = RoundedCornerShape(ZanaButtonDefaults.Radius)
+    val radius = if (pill) ZanaRadius.pill else ZanaButtonDefaults.Radius
+    val shape = RoundedCornerShape(radius)
     val buttonModifier =
         modifier
             .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
-            .zanaKeyFocus(ZanaButtonDefaults.Radius)
+            .zanaKeyFocus(radius)
             .heightIn(min = ZanaButtonDefaults.MinHeight)
             .semantics { if (busy) stateDescription = busyLabel }
     val buttonColors = ZanaButtonDefaults.colors(variant, colors, busy)

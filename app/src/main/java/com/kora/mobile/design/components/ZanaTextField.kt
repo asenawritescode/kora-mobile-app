@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -232,6 +233,12 @@ private fun FieldFooter(
     }
 }
 
+/**
+ * When true the text cursor is not drawn. The cursor blinks, so a screenshot taken on either half of the
+ * blink differs; the focus screenshot test sets this to keep the golden stable.
+ */
+internal val LocalHiddenCaret = staticCompositionLocalOf { false }
+
 /** The editable box: a [BasicTextField] drawn with Material 3's outlined decoration, 48 dp minimum. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -264,7 +271,7 @@ internal fun ZanaFieldInput(
         maxLines = mode.maxLines,
         visualTransformation = visualTransformation,
         interactionSource = interactionSource,
-        cursorBrush = SolidColor(colors.accent),
+        cursorBrush = SolidColor(if (LocalHiddenCaret.current) Color.Transparent else colors.accent),
     ) { innerTextField ->
         OutlinedTextFieldDefaults.DecorationBox(
             value = value,

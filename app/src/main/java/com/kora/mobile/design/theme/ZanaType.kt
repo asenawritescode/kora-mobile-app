@@ -25,8 +25,16 @@ data class ZanaType(
     val bodyStrong: TextStyle,
     val input: TextStyle,
     val button: TextStyle,
+    /** Board text of banners and toasts: 14 sp regular. */
+    val compact: TextStyle,
+    /** Bold run inside [compact] text (`<strong>` on the board): 14 sp, weight 700. */
+    val compactStrong: TextStyle,
+    /** Dialog title (board: 22 sp, weight 400). */
+    val dialogTitle: TextStyle,
     val small: TextStyle,
     val smallStrong: TextStyle,
+    /** Action inside a toast, such as Undo: 13 sp, weight 700. */
+    val smallBold: TextStyle,
     val caption: TextStyle,
     val tabLabel: TextStyle,
     val mono: TextStyle,
@@ -56,8 +64,12 @@ val DefaultZanaType =
         bodyStrong = sansStyle(size = 15, weight = FontWeight.SemiBold),
         input = sansStyle(size = 16, weight = FontWeight.Normal),
         button = sansStyle(size = 14, weight = FontWeight.SemiBold),
+        compact = sansStyle(size = 14, weight = FontWeight.Normal),
+        compactStrong = sansStyle(size = 14, weight = FontWeight.Bold),
+        dialogTitle = sansStyle(size = 22, weight = FontWeight.Normal),
         small = sansStyle(size = 13, weight = FontWeight.Normal),
         smallStrong = sansStyle(size = 13, weight = FontWeight.SemiBold),
+        smallBold = sansStyle(size = 13, weight = FontWeight.Bold),
         caption = sansStyle(size = 12, weight = FontWeight.SemiBold),
         tabLabel = sansStyle(size = 11, weight = FontWeight.SemiBold),
         mono = TextStyle(fontFamily = PlexMono, fontWeight = FontWeight.Normal, fontSize = 13.sp),

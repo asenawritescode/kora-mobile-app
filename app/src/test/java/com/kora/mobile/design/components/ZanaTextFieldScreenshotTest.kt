@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -52,7 +53,10 @@ class ZanaTextFieldScreenshotTest {
         record("focus") {
             val requester = remember { FocusRequester() }
             LaunchedEffect(Unit) { requester.requestFocus() }
-            ZanaTextField("Mama Njeri", {}, "Business name", Modifier.focusRequester(requester))
+            // The cursor blinks; hide it so the golden does not depend on the moment of capture.
+            CompositionLocalProvider(LocalHiddenCaret provides true) {
+                ZanaTextField("Mama Njeri", {}, "Business name", Modifier.focusRequester(requester))
+            }
         }
 
     @Test
