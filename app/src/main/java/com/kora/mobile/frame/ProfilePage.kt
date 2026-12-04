@@ -133,7 +133,11 @@ private fun ThemeRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ZanaSpace.l),
     ) {
-        Text(text = stringResource(R.string.profile_theme), style = ZanaTheme.type.compact, color = ZanaTheme.colors.ink2)
+        Text(
+            text = stringResource(R.string.profile_theme),
+            style = ZanaTheme.type.compact,
+            color = ZanaTheme.colors.ink2,
+        )
         ZanaSegmented(
             options = labels,
             selectedIndex = ProfileThemeOrder.indexOf(selected),
