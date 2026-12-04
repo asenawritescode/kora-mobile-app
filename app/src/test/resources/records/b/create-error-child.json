@@ -1,0 +1,1 @@
+{"error":{"code":"kernel.VALIDATION_FAILED","message":"validation failed","details":{"fields":[{"doctype":"Product Price","field":"price","message":"Price is required.","type":"NotNullConstraint"}]}}}

@@ -1,0 +1,1 @@
+{"error":{"code":"kernel.VALIDATION_FAILED","message":"validation failed","details":{"fields":[{"doctype":"Expense","field":"category","message":"Choose one of the listed options for category.","type":"ValidationError"},{"doctype":"Expense","field":"amount","message":"The amount must be more than zero.","type":"ValidationError"}]}}}

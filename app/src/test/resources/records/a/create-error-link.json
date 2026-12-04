@@ -1,0 +1,1 @@
+{"error":{"code":"kernel.VALIDATION_FAILED","message":"validation failed","details":{"fields":[{"doctype":"Expense","field":"currency","message":"The currency you picked no longer exists. Choose another one.","type":"LinkValidationError"}]}}}
