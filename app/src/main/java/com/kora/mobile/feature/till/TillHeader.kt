@@ -53,8 +53,9 @@ import com.kora.mobile.design.theme.ZanaTillSize
 import com.kora.mobile.design.theme.zanaKeyFocus
 
 /**
- * The till's own header: back, "Till" title, the connection chip and, when [menu] has entries, the ⋯ menu.
- * Which entries exist comes from what the Engine publishes for this user; with none, the button is not drawn.
+ * The till's own header: back, "Till" title, the connection chip and the ⋯ button. The button is drawn when
+ * [onMenu] is set (it opens the till menu sheet) or [menu] has entries (a small dropdown); with neither, it is not.
+ * Which rows exist comes from what the Engine publishes for this user.
  */
 @Composable
 fun TillHeader(
@@ -62,6 +63,7 @@ fun TillHeader(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     menu: List<ZanaMenuEntry> = emptyList(),
+    onMenu: (() -> Unit)? = null,
 ) {
     val colors = ZanaTheme.colors
     Column(modifier = modifier.fillMaxWidth().background(colors.paper)) {
@@ -89,7 +91,7 @@ fun TillHeader(
             )
             Spacer(Modifier.weight(1f))
             ConnectionChip(connection)
-            if (menu.isNotEmpty()) TillMenuButton(menu)
+            if (menu.isNotEmpty() || onMenu != null) TillMenuButton(menu, onMenu)
         }
         HorizontalDivider(thickness = ZanaBorder.hairline, color = colors.line)
     }
@@ -118,12 +120,15 @@ private fun ConnectionChip(connection: TillConnection) {
 }
 
 @Composable
-private fun TillMenuButton(entries: List<ZanaMenuEntry>) {
+private fun TillMenuButton(
+    entries: List<ZanaMenuEntry>,
+    onMenu: (() -> Unit)?,
+) {
     var open by rememberSaveable { mutableStateOf(false) }
     val colors = ZanaTheme.colors
     Box {
         TillTouch(
-            onClick = { open = true },
+            onClick = { if (onMenu != null) onMenu() else open = true },
             description = stringResource(R.string.till_header_menu),
             radius = ZanaRadius.md,
         ) {
