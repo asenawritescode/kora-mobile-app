@@ -2,14 +2,11 @@ package com.kora.mobile.feature.signin
 
 import com.kora.mobile.data.SignInFailure
 
-/**
- * Where the person is in signing in. The emailed-code step (D4) is a third value here and one more
- * branch in the screen; nothing else has to change.
- */
-enum class SignInStep { Email, Password }
+/** Where the person is in signing in: email, then a password or the code emailed to them. */
+enum class SignInStep { Email, Password, Code }
 
 /** What is wrong with the text typed in the current step's field. The screen words it. */
-enum class SignInFieldError { EmailEmpty, EmailInvalid, PasswordEmpty }
+enum class SignInFieldError { EmailEmpty, EmailInvalid, PasswordEmpty, CodeEmpty, CodeIncomplete }
 
 /**
  * Everything the sign-in screen draws. [failure] is what the last attempt answered; [preparing] means the
@@ -26,12 +23,25 @@ data class SignInUiState(
     val preparing: Boolean = false,
     val busy: Boolean = false,
     val attempt: Int = 0,
+    val code: String = "",
+    val codeLength: Int = DEFAULT_CODE_LENGTH,
+    /** Seconds before a new code may be asked for; 0 when it may be asked now. */
+    val resendIn: Int = 0,
+    /** A new code was just sent on request. */
+    val resent: Boolean = false,
 ) {
     /** True after an attempt that could not reach Cloud; typed text is kept. */
     val offline: Boolean get() = failure == SignInFailure.Offline
 
+    /** On the code step Cloud's refusal is a wrong or expired code, worded under the field, not in the alert. */
+    val codeRefused: Boolean get() = step == SignInStep.Code && failure == SignInFailure.WrongDetails
+
     /** The failure that belongs in the form alert; being offline has its own notice. */
-    val formFailure: SignInFailure? get() = failure.takeUnless { it == SignInFailure.Offline }
+    val formFailure: SignInFailure? get() = failure.takeUnless { it == SignInFailure.Offline || codeRefused }
+
+    companion object {
+        const val DEFAULT_CODE_LENGTH = 6
+    }
 }
 
 /** What the person can do on the sign-in screen. The route fills these from the view model and the browser. */
@@ -41,6 +51,9 @@ data class SignInActions(
     val onTogglePassword: () -> Unit,
     val onContinue: () -> Unit,
     val onChangeEmail: () -> Unit,
+    val onCodeChange: (String) -> Unit,
+    val onSendCode: () -> Unit,
+    val onUsePassword: () -> Unit,
     val onForgotPassword: () -> Unit,
     /** Null while the page it opens does not exist: the screen then leaves the link out. */
     val onCreateWorkspace: (() -> Unit)?,

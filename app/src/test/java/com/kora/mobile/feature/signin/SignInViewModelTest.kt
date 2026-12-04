@@ -1,5 +1,6 @@
 package com.kora.mobile.feature.signin
 
+import com.kora.mobile.data.CodeRequestResult
 import com.kora.mobile.data.SessionState
 import com.kora.mobile.data.SessionUser
 import com.kora.mobile.data.SignInFailure
@@ -27,6 +28,9 @@ class SignInViewModelTest {
         override val state: StateFlow<SessionState> get() = mutable
         private val mutable = MutableStateFlow<SessionState>(SessionState.SignedOut)
         val calls = mutableListOf<Pair<String, String>>()
+        val codeCalls = mutableListOf<Pair<String, String>>()
+        val requests = mutableListOf<String>()
+        var codeRequestAnswer: CodeRequestResult = CodeRequestResult.Sent(6)
 
         override suspend fun signIn(
             email: String,
@@ -37,12 +41,28 @@ class SignInViewModelTest {
             answer(mutable)
         }
 
+        override suspend fun requestCode(email: String): CodeRequestResult {
+            requests += email
+            return codeRequestAnswer
+        }
+
+        override suspend fun signInWithCode(
+            email: String,
+            code: String,
+        ) {
+            codeCalls += email to code
+            mutable.value = SessionState.Opening
+            answer(mutable)
+        }
+
         fun set(state: SessionState) {
             mutable.value = state
         }
     }
 
-    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
 
     @After fun tearDown() = Dispatchers.resetMain()
 
@@ -189,6 +209,134 @@ class SignInViewModelTest {
         assertEquals("", state.password)
         assertFalse(state.busy)
         assertNull(state.failure)
+    }
+
+    private fun viewModelAtCode(session: FakeSession) = viewModelAtPassword(session).also { it.onSendCode() }
+
+    private fun waitSeconds(seconds: Long) = dispatcher.scheduler.advanceTimeBy(seconds * 1_000 + 1)
+
+    @Test fun emailMeACodeGoesToTheCodeStepAndAsksCloudOnceWithTheTrimmedEmail() {
+        val session = FakeSession()
+        val state = viewModelAtCode(session).state.value
+        assertEquals(SignInStep.Code, state.step)
+        assertEquals(listOf("owner@shop.co.ke"), session.requests)
+        assertEquals("owner@shop.co.ke", state.email)
+        assertFalse(state.resent)
+    }
+
+    @Test fun codeIsKeptToDigitsSoAPasteWithSpacesWorks() {
+        val session = FakeSession()
+        val viewModel = viewModelAtCode(session)
+        viewModel.onCodeChange("48 29-1x")
+        assertEquals("48291", viewModel.state.value.code)
+        assertTrue(session.codeCalls.isEmpty())
+    }
+
+    @Test fun aFullCodeSignsInByItselfOnce() {
+        val session = FakeSession()
+        val viewModel = viewModelAtCode(session)
+        viewModel.onCodeChange("482 913")
+        viewModel.onCodeChange("4829139")
+        assertEquals(listOf("owner@shop.co.ke" to "482913"), session.codeCalls)
+    }
+
+    @Test fun signInOnAnEmptyOrShortCodeAsksNothingAndSaysWhy() {
+        val session = FakeSession()
+        val viewModel = viewModelAtCode(session)
+        viewModel.onContinue()
+        assertEquals(SignInFieldError.CodeEmpty, viewModel.state.value.fieldError)
+        viewModel.onCodeChange("4829")
+        viewModel.onContinue()
+        assertEquals(SignInFieldError.CodeIncomplete, viewModel.state.value.fieldError)
+        assertTrue(session.codeCalls.isEmpty())
+    }
+
+    @Test fun wrongAndExpiredCodesAreOneRefusalShownUnderTheFieldAndTypingClearsIt() {
+        // Cloud answers both with 401, which the session reports as WrongDetails.
+        val session = FakeSession { it.value = SessionState.Failed(SignInFailure.WrongDetails) }
+        val viewModel = viewModelAtCode(session)
+        viewModel.onCodeChange("482915")
+        var state = viewModel.state.value
+        assertTrue(state.codeRefused)
+        assertNull(state.formFailure)
+        assertEquals("482915", state.code)
+        viewModel.onCodeChange("48291")
+        state = viewModel.state.value
+        assertFalse(state.codeRefused)
+        assertNull(state.failure)
+    }
+
+    @Test fun otherCodeFailuresStayInTheAlertAndOfflineKeepsTheCode() {
+        val unavailable = FakeSession { it.value = SessionState.Failed(SignInFailure.Unavailable) }
+        val busy = viewModelAtCode(unavailable)
+        busy.onCodeChange("482915")
+        assertEquals(SignInFailure.Unavailable, busy.state.value.formFailure)
+        assertFalse(busy.state.value.codeRefused)
+
+        val offline = FakeSession { it.value = SessionState.Failed(SignInFailure.Offline) }
+        val viewModel = viewModelAtCode(offline)
+        viewModel.onCodeChange("482915")
+        assertTrue(viewModel.state.value.offline)
+        assertEquals("482915", viewModel.state.value.code)
+    }
+
+    @Test fun aNewCodeWaitsForTheCooldownThenIsAnnounced() {
+        val session = FakeSession()
+        val viewModel = viewModelAtCode(session)
+        assertEquals(30, viewModel.state.value.resendIn)
+        viewModel.onSendCode()
+        assertEquals(1, session.requests.size)
+        waitSeconds(29)
+        assertEquals(1, viewModel.state.value.resendIn)
+        viewModel.onSendCode()
+        assertEquals(1, session.requests.size)
+        waitSeconds(1)
+        assertEquals(0, viewModel.state.value.resendIn)
+        viewModel.onCodeChange("1234")
+        viewModel.onSendCode()
+        val state = viewModel.state.value
+        assertEquals(2, session.requests.size)
+        assertTrue(state.resent)
+        assertEquals("", state.code)
+        assertEquals(30, state.resendIn)
+    }
+
+    @Test fun aRefusedRequestShowsWhyAndLetsThePersonTryAgainAtOnce() {
+        val session = FakeSession()
+        session.codeRequestAnswer = CodeRequestResult.Refused(SignInFailure.Unavailable)
+        val viewModel = viewModelAtCode(session)
+        var state = viewModel.state.value
+        assertEquals(SignInFailure.Unavailable, state.formFailure)
+        assertEquals(0, state.resendIn)
+        session.codeRequestAnswer = CodeRequestResult.Sent(6)
+        viewModel.onSendCode()
+        state = viewModel.state.value
+        assertNull(state.failure)
+        assertTrue(state.resent)
+        assertEquals(2, session.requests.size)
+    }
+
+    @Test fun cloudsCodeLengthSetsHowManyDigitsAreKept() {
+        val session = FakeSession()
+        session.codeRequestAnswer = CodeRequestResult.Sent(8)
+        val viewModel = viewModelAtCode(session)
+        viewModel.onCodeChange("123456")
+        assertTrue(session.codeCalls.isEmpty())
+        viewModel.onCodeChange("12345678")
+        assertEquals(listOf("owner@shop.co.ke" to "12345678"), session.codeCalls)
+    }
+
+    @Test fun usePasswordGoesBackKeepingTheEmailAndForgettingTheCode() {
+        val session = FakeSession { it.value = SessionState.Failed(SignInFailure.WrongDetails) }
+        val viewModel = viewModelAtCode(session)
+        viewModel.onCodeChange("482915")
+        viewModel.onUsePassword()
+        val state = viewModel.state.value
+        assertEquals(SignInStep.Password, state.step)
+        assertEquals("owner@shop.co.ke", state.email)
+        assertEquals("", state.code)
+        assertNull(state.failure)
+        assertEquals(0, state.resendIn)
     }
 
     private val scope = Scope("i", "https://engine.example", "shop", "owner")

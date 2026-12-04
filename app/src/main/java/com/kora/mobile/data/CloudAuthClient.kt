@@ -25,6 +25,18 @@ sealed interface CloudSignInResult {
     ) : CloudSignInResult
 }
 
+/** What Zana Cloud answered when asked to email a sign-in code. */
+sealed interface CodeRequestResult {
+    /** Cloud accepted the request (it answers the same for unknown addresses); type [codeLength] digits. */
+    data class Sent(
+        val codeLength: Int,
+    ) : CodeRequestResult
+
+    data class Refused(
+        val reason: SignInFailure,
+    ) : CodeRequestResult
+}
+
 /** Why a sign-in stopped. Each value maps to one plain sentence on screen; no raw server text is kept. */
 enum class SignInFailure { WrongDetails, NoWorkspace, Offline, Unavailable, Unexpected }
 
@@ -37,11 +49,43 @@ class CloudAuthClient(
         email: String,
         password: String,
     ): CloudSignInResult =
+        exchange("/api/cloud/auth/signin", JSONObject().put("email", email.trim()).put("password", password))
+
+    /** Asks Cloud to email a sign-in code. Cloud answers 202 whether or not the address has an account. */
+    suspend fun requestCode(email: String): CodeRequestResult =
         withContext(io) {
-            val body = JSONObject().put("email", email.trim()).put("password", password).toString()
             val reply =
                 try {
-                    post("/api/cloud/auth/signin", body)
+                    post("/api/cloud/auth/code/request", JSONObject().put("email", email.trim()).toString())
+                } catch (_: IOException) {
+                    return@withContext CodeRequestResult.Refused(SignInFailure.Offline)
+                }
+            when (reply.status) {
+                HTTP_ACCEPTED -> CodeRequestResult.Sent(codeLengthOf(reply.json))
+                HTTP_CONFLICT, HTTP_TOO_MANY_REQUESTS, in HTTP_SERVER_ERRORS ->
+                    CodeRequestResult.Refused(SignInFailure.Unavailable)
+                else -> CodeRequestResult.Refused(SignInFailure.Unexpected)
+            }
+        }
+
+    /**
+     * Checks an emailed code. Answers like [signIn]; a wrong, expired or locked code is all 401
+     * ([SignInFailure.WrongDetails]) because Cloud does not tell them apart.
+     */
+    suspend fun signInWithCode(
+        email: String,
+        code: String,
+    ): CloudSignInResult =
+        exchange("/api/cloud/auth/code/verify", JSONObject().put("email", email.trim()).put("code", code))
+
+    private suspend fun exchange(
+        path: String,
+        body: JSONObject,
+    ): CloudSignInResult =
+        withContext(io) {
+            val reply =
+                try {
+                    post(path, body.toString())
                 } catch (_: IOException) {
                     return@withContext CloudSignInResult.Refused(SignInFailure.Offline)
                 }
@@ -67,6 +111,9 @@ class CloudAuthClient(
                 CloudSignInResult.Refused(SignInFailure.Unavailable)
             else -> CloudSignInResult.Refused(SignInFailure.Unexpected)
         }
+
+    private fun codeLengthOf(json: JSONObject?): Int =
+        json?.optInt("code_length", DEFAULT_CODE_LENGTH)?.takeIf { it > 0 } ?: DEFAULT_CODE_LENGTH
 
     private fun readyOrUnexpected(json: JSONObject?): CloudSignInResult {
         val tenant =
@@ -112,6 +159,7 @@ class CloudAuthClient(
     }
 
     private companion object {
+        const val DEFAULT_CODE_LENGTH = 6
         const val HTTP_OK = 200
         const val HTTP_ACCEPTED = 202
         const val HTTP_UNAUTHORIZED = 401

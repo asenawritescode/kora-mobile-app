@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import com.kora.mobile.data.SignInFailure
 import com.kora.mobile.design.PHONE_QUALIFIERS
 import com.kora.mobile.design.components.LocalStaticSpinner
@@ -33,6 +35,7 @@ class SignInScreenTest {
     val rule = createComposeRule()
 
     private val opened = mutableListOf<String>()
+    private val typed = mutableListOf<String>()
 
     private fun actions(viewModelActions: SignInActions? = null) =
         viewModelActions
@@ -42,6 +45,9 @@ class SignInScreenTest {
                 onTogglePassword = {},
                 onContinue = {},
                 onChangeEmail = {},
+                onCodeChange = { typed += it },
+                onSendCode = { opened += "send" },
+                onUsePassword = { opened += "password" },
                 onForgotPassword = { opened += "reset" },
                 onCreateWorkspace = { opened += "create" },
                 onPrivacy = { opened += "privacy" },
@@ -109,5 +115,38 @@ class SignInScreenTest {
         show(SignInUiState(step = SignInStep.Password, busy = true))
         rule.onNodeWithText("Signing in…").assertIsDisplayed()
         rule.onNode(hasSetTextAction()).assertDoesNotExist()
+    }
+
+    @Test fun passwordStepOffersTheEmailedCodeNextToTheResetPage() {
+        show(SignInUiState(step = SignInStep.Password, email = "owner@shop.co.ke"))
+        rule.onNodeWithText("Email me a sign-in code").performClick()
+        assertEquals(listOf("send"), opened)
+    }
+
+    @Test fun codeStepNamesTheAddressAndOffersANewCodeOrThePassword() {
+        show(SignInUiState(step = SignInStep.Code, email = "owner@shop.co.ke"))
+        rule.onNodeWithText("Check your email").assertIsDisplayed()
+        rule.onNodeWithText("Enter the 6-digit code sent to owner@shop.co.ke.").assertIsDisplayed()
+        rule.onNodeWithText("Send a new code").performClick()
+        rule.onNodeWithText("Use password instead").performClick()
+        assertEquals(listOf("send", "password"), opened)
+    }
+
+    @Test fun aNewCodeCannotBeAskedForDuringTheWait() {
+        show(SignInUiState(step = SignInStep.Code, resendIn = 12, resent = true))
+        rule.onNodeWithText("Send a new code in 12 s").assertIsNotEnabled()
+        rule.onNodeWithText("A new code is on its way.").assertIsDisplayed()
+    }
+
+    @Test fun aRefusedCodeIsWordedUnderTheFieldNotInTheAlert() {
+        show(SignInUiState(step = SignInStep.Code, code = "482915", failure = SignInFailure.WrongDetails))
+        rule.onAllNodesWithText("That code doesn’t match.", substring = true).onFirst().assertExists()
+        rule.onNodeWithText("That didn’t work.", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun codeFieldPassesWhatIsTypedOn() {
+        show(SignInUiState(step = SignInStep.Code))
+        rule.onNode(hasSetTextAction()).performTextInput("482 913")
+        assertEquals(listOf("482 913"), typed)
     }
 }

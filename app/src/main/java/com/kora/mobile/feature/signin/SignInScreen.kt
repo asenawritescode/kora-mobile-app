@@ -37,7 +37,7 @@ import com.kora.mobile.design.theme.ZanaLayout
 import com.kora.mobile.design.theme.ZanaSpace
 import com.kora.mobile.design.theme.ZanaTheme
 
-/** Sign in with a Zana account: email, then password. Stateless; the route owns the state. */
+/** Sign in with a Zana account: email, then password or an emailed code. Stateless; the route owns the state. */
 @Composable
 fun SignInScreen(
     state: SignInUiState,
@@ -64,7 +64,7 @@ fun SignInScreen(
         ) {
             ZanaMark(size = ZanaSpace.xxl)
             if (state.offline) OfflineNotice()
-            Heading(state.step)
+            Heading(state)
             Form(state, actions)
             if (state.step == SignInStep.Email) actions.onCreateWorkspace?.let { CreateWorkspace(it) }
             Footer(actions)
@@ -83,24 +83,27 @@ private fun OfflineNotice() {
 }
 
 @Composable
-private fun Heading(step: SignInStep) {
+private fun Heading(state: SignInUiState) {
+    val title =
+        stringResource(if (state.step == SignInStep.Code) R.string.signin_code_title else R.string.signin_title)
     val subtitle =
-        when (step) {
-            SignInStep.Email -> R.string.signin_subtitle_email
-            SignInStep.Password -> R.string.signin_subtitle_password
+        when (state.step) {
+            SignInStep.Email -> stringResource(R.string.signin_subtitle_email)
+            SignInStep.Password -> stringResource(R.string.signin_subtitle_password)
+            SignInStep.Code -> stringResource(R.string.signin_subtitle_code, state.codeLength, state.email)
         }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ZanaSpace.xs),
     ) {
         Text(
-            text = stringResource(R.string.signin_title),
+            text = title,
             style = ZanaTheme.type.pageTitle,
             color = ZanaTheme.colors.ink,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = stringResource(subtitle),
+            text = subtitle,
             style = ZanaTheme.type.body,
             color = ZanaTheme.colors.ink2,
             textAlign = TextAlign.Center,
@@ -115,24 +118,22 @@ private fun Form(
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ZanaSpace.l)) {
         Problem(state)
-        if (state.step == SignInStep.Password) EmailChip(state.email, actions.onChangeEmail, !state.busy)
+        if (state.step != SignInStep.Email) EmailChip(state.email, actions.onChangeEmail, !state.busy)
         key(state.step) {
             val focus = remember { FocusRequester() }
             when (state.step) {
                 SignInStep.Email -> EmailField(state, actions, focus)
                 SignInStep.Password -> PasswordField(state, actions, focus)
+                SignInStep.Code -> CodeField(state, actions, focus)
             }
             // Move focus to the field after each press, so a wrong or new field is under the cursor first.
             LaunchedEffect(state.attempt) { if (state.attempt > 0) focus.requestFocus() }
         }
         MainAction(state, actions)
-        if (state.step == SignInStep.Password) {
-            ZanaButton(
-                label = stringResource(R.string.signin_forgot_password),
-                onClick = actions.onForgotPassword,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-                variant = ZanaButtonVariant.Quiet,
-            )
+        when (state.step) {
+            SignInStep.Email -> Unit
+            SignInStep.Password -> PasswordAlternatives(state, actions)
+            SignInStep.Code -> CodeAlternatives(state, actions)
         }
     }
 }
