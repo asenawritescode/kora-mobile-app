@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="records_detail_title_fallback">Record</string>
+    <string name="records_detail_this_record">this record</string>
+    <string name="records_detail_edit">Edit</string>
+    <string name="records_detail_loading">Loading record</string>
+    <string name="records_detail_yes">Yes</string>
+    <string name="records_detail_no">No</string>
+    <string name="records_detail_empty_value">—</string>
+    <string name="records_detail_no_rows">No rows.</string>
+    <string name="records_detail_not_found_title">This record is not here</string>
+    <string name="records_detail_not_found_text">It may have been deleted, or the link is old.</string>
+    <string name="records_detail_go_back">Go back</string>
+    <string name="records_detail_offline_title">You’re offline</string>
+    <string name="records_detail_offline_text">This record needs a connection. Connect and try again.</string>
+    <string name="records_detail_try_again">Try again</string>
+    <string name="records_detail_load_error_code">records.detail</string>
+</resources>
