@@ -171,6 +171,12 @@ object ZanaSize {
     val mainAction: Dp = 48.dp
     val navigationBar: Dp = 64.dp
 
+    /** Icon above the signed-out and session-ended text (board: 28 px). */
+    val statusIcon: Dp = 28.dp
+
+    /** Widest text column on the signed-out and session-ended pages (board: 380 px). */
+    val textColumn: Dp = 380.dp
+
     /** Filter chip pill height (board: 32 px). */
     val chip: Dp = 32.dp
 
