@@ -13,6 +13,25 @@ class IdleLockTest {
 
     private fun lock() = IdleLock(now = { clock }, canLock = { hasLock })
 
+    private class MemoryStore(
+        var saved: LastActive?,
+    ) : LastActiveStore {
+        override fun read(): LastActive? = saved
+
+        override fun write(last: LastActive) {
+            saved = last
+        }
+    }
+
+    private data class ColdStart(
+        val name: String,
+        val saved: LastActive?,
+        val nowMillis: Long,
+        val boot: Int,
+        val phoneHasLock: Boolean,
+        val locked: Boolean,
+    )
+
     private fun minutes(n: Long) = n * 60_000L
 
     @Test
@@ -96,5 +115,37 @@ class IdleLockTest {
         assertEquals(BIOMETRIC_STRONG or DEVICE_CREDENTIAL, authenticatorsFor(Build.VERSION_CODES.UPSIDE_DOWN_CAKE))
         assertEquals(BIOMETRIC_WEAK or DEVICE_CREDENTIAL, authenticatorsFor(Build.VERSION_CODES.Q))
         assertEquals(BIOMETRIC_WEAK or DEVICE_CREDENTIAL, authenticatorsFor(Build.VERSION_CODES.O))
+    }
+
+    @Test
+    fun aColdStartLocksOnlyAfterAwayOrAReboot() {
+        val cases =
+            listOf(
+                ColdStart("same boot under five minutes", LastActive(0, 7), minutes(5) - 1, 7, true, false),
+                ColdStart("same boot over five minutes", LastActive(0, 7), minutes(5), 7, true, true),
+                ColdStart("different boot", LastActive(minutes(1), 7), minutes(2), 8, true, true),
+                ColdStart("no device lock", LastActive(0, 7), minutes(60), 7, false, false),
+                ColdStart("first run with nothing saved", null, minutes(60), 7, true, false),
+            )
+        for (case in cases) {
+            clock = case.nowMillis
+            hasLock = case.phoneHasLock
+            val lock =
+                IdleLock(
+                    now = { clock },
+                    canLock = { hasLock },
+                    store = MemoryStore(case.saved),
+                    bootCount = case.boot,
+                )
+            assertEquals(case.name, case.locked, lock.locked.value)
+        }
+    }
+
+    @Test
+    fun aCoveredColdStartKeepsTheOldMomentSoKillingTheAppDoesNotUncoverIt() {
+        val store = MemoryStore(LastActive(0, 7))
+        clock = minutes(6)
+        IdleLock(now = { clock }, canLock = { true }, store = store, bootCount = 7)
+        assertEquals(LastActive(0, 7), store.saved)
     }
 }

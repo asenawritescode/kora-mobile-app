@@ -73,7 +73,9 @@ import com.kora.mobile.navigation.ZanaNavHost
 import com.kora.mobile.navigation.startDestination
 import com.kora.mobile.security.IdleLock
 import com.kora.mobile.security.IdleLockGate
+import com.kora.mobile.security.bootCount
 import com.kora.mobile.security.deviceCanUnlock
+import com.kora.mobile.security.lastActiveStore
 import kotlinx.coroutines.launch
 
 private const val CODE_NAVIGATION = "NAV-1"
@@ -144,7 +146,14 @@ private fun SignedInFrame(
         viewModel(
             key = IDLE_LOCK_KEY,
             factory =
-                factoryOf { IdleLock(now = SystemClock::elapsedRealtime, canLock = { deviceCanUnlock(context) }) },
+                factoryOf {
+                    IdleLock(
+                        now = SystemClock::elapsedRealtime,
+                        canLock = { deviceCanUnlock(context) },
+                        store = lastActiveStore(context),
+                        bootCount = bootCount(context),
+                    )
+                },
         )
     // Leaving covered must not leave the next sign-in covered.
     val signInAgain = {
