@@ -26,7 +26,22 @@ internal fun requestScopeHeaders(scope: Scope): Map<String, String> = if (scope.
 } else emptyMap()
 
 /** An answer before it is read as JSON, so callers sharing one request each parse their own copy. */
-private class RawResponse(val status: Int, val headers: Map<String, List<String>>, val text: String)
+private class RawResponse(
+    val status: Int,
+    val headers: Map<String, List<String>>,
+    val text: String,
+)
+
+/** One request as it goes on the wire. */
+private class Call(
+    val scope: Scope,
+    val method: String,
+    val encodedPath: String,
+    val queryString: String,
+    val body: JSONObject?,
+    val idempotencyKey: String?,
+    val authorization: String?,
+)
 
 class KoraHttpClient(vault: SessionSecretStore) {
     private val cookies = SessionCookieJar(vault)
@@ -44,30 +59,56 @@ class KoraHttpClient(vault: SessionSecretStore) {
 
     private suspend fun request(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map<String, String> = emptyMap(), idempotencyKey: String? = null, authorization: String? = null): Any = requestResponse(scope, method, path, body, query, idempotencyKey, authorization).body
 
-    private suspend fun requestResponse(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map<String, String> = emptyMap(), idempotencyKey: String? = null, authorization: String? = null): KoraHttpResponse {
+    private suspend fun requestResponse(
+        scope: Scope,
+        method: String,
+        path: String,
+        body: JSONObject? = null,
+        query: Map<String, String> = emptyMap(),
+        idempotencyKey: String? = null,
+        authorization: String? = null,
+    ): KoraHttpResponse {
         val started = System.nanoTime()
         val encodedPath = encodedPath(scope, path)
-        val queryString = query.entries.joinToString("&") { (k, v) -> "${URLEncoder.encode(k, "UTF-8")}=${URLEncoder.encode(v, "UTF-8")}" }
-        val send = { exchange(scope, method, encodedPath, queryString, body, idempotencyKey, authorization) }
-        val raw = try {
-            // Two identical reads in flight at once (a page asking twice) share one request; writes never do.
-            if (method == "GET") oneFlight("${scope.key}|$encodedPath?$queryString", send) else withContext(Dispatchers.IO) { send() }
-        } catch (error: IOException) {
-            logFailure(method, encodedPath, error)
-            throw KoraError(
-                "network_error",
-                "Could not reach ${URI(scope.origin).host}. Check your connection.",
-                retryable = true,
-            )
-        }
-        val parsed: Any? = raw.text.takeIf(String::isNotBlank)?.let { runCatching { JSONTokener(it).nextValue() }.getOrNull() }
+        val queryString =
+            query.entries.joinToString("&") { (name, value) ->
+                "${URLEncoder.encode(name, "UTF-8")}=${URLEncoder.encode(value, "UTF-8")}"
+            }
+        val call = Call(scope, method, encodedPath, queryString, body, idempotencyKey, authorization)
+        val raw =
+            try {
+                // Two identical reads in flight at once (a page asking twice) share one request; writes never do.
+                if (method == "GET") {
+                    oneFlight("${scope.key}|$encodedPath?$queryString") { exchange(call) }
+                } else {
+                    withContext(Dispatchers.IO) { exchange(call) }
+                }
+            } catch (error: IOException) {
+                logFailure(method, encodedPath, error)
+                throw KoraError(
+                    "network_error",
+                    "Could not reach ${URI(scope.origin).host}. Check your connection.",
+                    retryable = true,
+                )
+            }
+        val parsed: Any? =
+            raw.text.takeIf(String::isNotBlank)?.let { runCatching { JSONTokener(it).nextValue() }.getOrNull() }
         if (raw.status !in 200..299) throw decodeError(raw.status, parsed).also { logFailure(method, encodedPath, it) }
-        android.util.Log.i("ZanaHttp", "$method $encodedPath ${raw.status} ${(System.nanoTime() - started) / NANOS_PER_MS}ms")
-        val data = when (parsed) { is JSONObject -> parsed.opt("data") ?: parsed; is JSONArray -> parsed; else -> parsed ?: JSONObject() }
+        val took = (System.nanoTime() - started) / NANOS_PER_MS
+        android.util.Log.i("ZanaHttp", "$method $encodedPath ${raw.status} ${took}ms")
+        val data =
+            when (parsed) {
+                is JSONObject -> parsed.opt("data") ?: parsed
+                is JSONArray -> parsed
+                else -> parsed ?: JSONObject()
+            }
         return KoraHttpResponse(raw.status, raw.headers, data, scope)
     }
 
-    private fun encodedPath(scope: Scope, path: String): String {
+    private fun encodedPath(
+        scope: Scope,
+        path: String,
+    ): String {
         val uri = URI(scope.origin)
         val sitePath = scope.siteRef?.takeIf { it.isNotBlank() }?.let { "/s/${it.trim('/')}" }.orEmpty()
         val basePath = (uri.path.trimEnd('/') + sitePath).replace("//", "/").trimEnd('/')
@@ -80,44 +121,65 @@ class KoraHttpClient(vault: SessionSecretStore) {
      * Shares one blocking [call] between every caller that asks for the same [key] while it runs. Callers get the
      * unparsed answer, so none can change what another reads. A caller that gives up does not stop the shared call.
      */
-    private suspend fun oneFlight(key: String, call: () -> RawResponse): RawResponse {
-        val flight = synchronized(inFlight) {
-            inFlight.getOrPut(key) {
-                flights.async { try { call() } finally { synchronized(inFlight) { inFlight.remove(key) } } }
+    private suspend fun oneFlight(
+        key: String,
+        call: () -> RawResponse,
+    ): RawResponse {
+        val flight =
+            synchronized(inFlight) {
+                inFlight.getOrPut(key) {
+                    flights.async {
+                        try {
+                            call()
+                        } finally {
+                            synchronized(inFlight) { inFlight.remove(key) }
+                        }
+                    }
+                }
             }
-        }
         return flight.await()
     }
 
-    /** One blocking round trip. Saves the answer's cookies once; throws [IOException] when the Engine is unreachable. */
-    private fun exchange(scope: Scope, method: String, encodedPath: String, queryString: String, body: JSONObject?, idempotencyKey: String?, authorization: String?): RawResponse {
-        val uri = URI(scope.origin)
-        val address = URL("${uri.scheme}://${uri.rawAuthority}$encodedPath" + if (queryString.isBlank()) "" else "?$queryString")
-        // No Accept-Encoding of our own: the platform asks for gzip and unpacks the answer, but only when we leave it unset.
-        val connection = (address.openConnection() as HttpURLConnection).apply {
-            requestMethod = method
-            connectTimeout = 15000
-            readTimeout = 25000
-            setRequestProperty("Accept", "application/json")
-            requestScopeHeaders(scope).forEach { (name, value) -> setRequestProperty(name, value) }
-            authorization?.let { setRequestProperty("Authorization", it) }
-            idempotencyKey?.takeIf(String::isNotBlank)?.let { setRequestProperty("Idempotency-Key", it) }
-            cookies.header(scope, encodedPath)?.let { setRequestProperty("Cookie", it) }
-            if (method !in setOf("GET", "HEAD")) {
-                setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                cookies.csrf(scope)?.let { setRequestProperty("X-Kora-CSRF-Token", it) }
-                doOutput = true
+    /** One blocking round trip. Saves the answer's cookies once; throws [IOException] when unreachable. */
+    private fun exchange(call: Call): RawResponse {
+        val uri = URI(call.scope.origin)
+        val query = if (call.queryString.isBlank()) "" else "?${call.queryString}"
+        val address = URL("${uri.scheme}://${uri.rawAuthority}${call.encodedPath}$query")
+        val writes = call.method !in setOf("GET", "HEAD")
+        // No Accept-Encoding of our own: the platform asks for gzip and unpacks the answer, but only when unset.
+        val connection =
+            (address.openConnection() as HttpURLConnection).apply {
+                requestMethod = call.method
+                connectTimeout = 15000
+                readTimeout = 25000
+                setRequestProperty("Accept", "application/json")
+                requestScopeHeaders(call.scope).forEach { (name, value) -> setRequestProperty(name, value) }
+                call.authorization?.let { setRequestProperty("Authorization", it) }
+                call.idempotencyKey?.takeIf(String::isNotBlank)?.let { setRequestProperty("Idempotency-Key", it) }
+                cookies.header(call.scope, call.encodedPath)?.let { setRequestProperty("Cookie", it) }
+                if (writes) {
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    cookies.csrf(call.scope)?.let { setRequestProperty("X-Kora-CSRF-Token", it) }
+                    doOutput = true
+                }
             }
-        }
         try {
-            if (method !in setOf("GET", "HEAD")) connection.outputStream.use { it.write((body?.toString() ?: "{}").toByteArray(Charsets.UTF_8)) }
+            if (writes) {
+                connection.outputStream.use { it.write((call.body?.toString() ?: "{}").toByteArray(Charsets.UTF_8)) }
+            }
             val status = connection.responseCode
-            val setCookies = connection.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }.flatMap { it.value.orEmpty() }
-            cookies.save(scope, setCookies)
+            val setCookies =
+                connection.headerFields.entries
+                    .filter { it.key.equals("Set-Cookie", true) }
+                    .flatMap { it.value.orEmpty() }
+            cookies.save(call.scope, setCookies)
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            return RawResponse(status, connection.headerFields.filterKeys { it != null }.mapKeys { it.key!! }, text)
-        } finally { connection.disconnect() }
+            val headers = connection.headerFields.filterKeys { it != null }.mapKeys { it.key!! }
+            return RawResponse(status, headers, text)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     /**

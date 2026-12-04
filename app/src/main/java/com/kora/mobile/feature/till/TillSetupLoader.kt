@@ -3,6 +3,7 @@ package com.kora.mobile.feature.till
 import android.util.Log
 import com.kora.mobile.core.contracts.EngineApplicationCatalog
 import com.kora.mobile.data.CurrencyRepository
+import com.kora.mobile.data.SavedWorkspaceCopies
 import com.kora.mobile.data.WorkspaceRepository
 import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.NavigationModel
@@ -71,6 +72,7 @@ internal interface LiveTillSetup {
 internal class RepositoryTillSetup(
     private val workspace: WorkspaceRepository,
     private val currency: CurrencyRepository,
+    private val copies: SavedWorkspaceCopies,
 ) : SavedTillSetup,
     LiveTillSetup {
     override suspend fun catalog(scope: Scope) = workspace.publishedCatalog(scope)
@@ -84,12 +86,12 @@ internal class RepositoryTillSetup(
 
     val saved: SavedTillSetup =
         object : SavedTillSetup {
-            override suspend fun catalog(scope: Scope) = workspace.savedPublishedCatalog(scope)
+            override suspend fun catalog(scope: Scope) = copies.catalog(scope)
 
             override suspend fun manifest(
                 scope: Scope,
                 route: String,
-            ) = workspace.savedPageManifest(scope, route)
+            ) = copies.manifest(scope, route)
 
             override suspend fun currency(scope: Scope) = currency.savedCurrency(scope)
         }
@@ -126,10 +128,11 @@ internal class TillSetupLoader(
         scope: Scope,
         route: String,
     ): TillSetup.Ready? {
-        val catalog = saved.catalog(scope) ?: return null
-        val manifest = saved.manifest(scope, manifestRoute(route)) ?: return null
-        val resolved = TillContractResolver.resolve(manifest, catalog) as? TillContractResult.Resolved ?: return null
-        return TillSetup.Ready(catalog, resolved.contract, saved.currency(scope) ?: Currency.PLAIN)
+        val catalog = saved.catalog(scope)
+        val manifest = saved.manifest(scope, manifestRoute(route))
+        if (catalog == null || manifest == null) return null
+        val resolved = TillContractResolver.resolve(manifest, catalog) as? TillContractResult.Resolved
+        return resolved?.let { TillSetup.Ready(catalog, it.contract, saved.currency(scope) ?: Currency.PLAIN) }
     }
 
     private class Fetched(
@@ -151,7 +154,10 @@ internal class TillSetupLoader(
                 val currency = async { live.currency(scope) }
                 val published = catalog.await()
                 step = STEP_MANIFEST
-                resolve(published, manifest.await()) { step = STEP_CURRENCY; currency.await() }
+                resolve(published, manifest.await()) {
+                    step = STEP_CURRENCY
+                    currency.await()
+                }
             }
         } catch (error: KoraError) {
             Log.w(LOG_TAG, "$step failed: ${error.code}")

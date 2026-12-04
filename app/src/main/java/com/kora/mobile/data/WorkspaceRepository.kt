@@ -73,14 +73,6 @@ class WorkspaceRepository(private val http: KoraHttpClient, private val db: Kora
         return catalog
     }
 
-    /** The saved copy of [publishedCatalog] for this user, or null when none was saved. Never calls the Engine. */
-    suspend fun savedPublishedCatalog(scope: Scope): EngineApplicationCatalog? =
-        (saved(scope, CATALOG_KEY) as? JSONObject)?.let { runCatching { decodeCatalog(scope, it.toString()) }.getOrNull() }
-
-    /** The saved copy of [pageManifest], or null when none was saved. Never calls the Engine. */
-    suspend fun savedPageManifest(scope: Scope, route: String): JSONObject? =
-        saved(scope, "page-manifest:$route") as? JSONObject
-
     suspend fun publishedQuery(scope: Scope, catalog: EngineApplicationCatalog, query: EnginePublishedQuery, input: Any, cursor: String? = null): EngineQueryPage {
         require(catalog.businessScope == scope.businessScope && catalog.queries.any { it.ownerModuleId == query.ownerModuleId && it.name == query.name && it.route == query.route }) {
             "Published query is not part of the active actor catalog"
@@ -331,15 +323,8 @@ class WorkspaceRepository(private val http: KoraHttpClient, private val db: Kora
         error: Exception,
     ): Any {
         if ((error as? com.kora.mobile.domain.model.KoraError)?.status in REFUSED) throw error
-        return saved(scope, key) ?: throw error
-    }
-
-    private suspend fun saved(
-        scope: Scope,
-        key: String,
-    ): Any? {
-        val text = dao.getEntry(scope.key, key)?.let { vault.decrypt(it.encryptedPayload) }
-        return text?.let { runCatching { JSONTokener(it).nextValue() }.getOrNull() }
+        val saved = dao.getEntry(scope.key, key)?.let { vault.decrypt(it.encryptedPayload) }
+        return saved?.let { runCatching { JSONTokener(it).nextValue() }.getOrNull() } ?: throw error
     }
 
     private companion object {

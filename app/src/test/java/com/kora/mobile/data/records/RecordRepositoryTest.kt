@@ -235,7 +235,8 @@ class RecordRepositoryTest {
         transport.answer("GET", "/api/v1/page-manifests", "page-manifest-not-found.json", 404)
         run { repository.pageKind(scope, "/workspace/expense") }
 
-        assertEquals(RecordResult.Ok(PageKind.List("expense")), run { repository.pageKind(scope, "/workspace/expense") })
+        val third = run { repository.pageKind(scope, "/workspace/expense") }
+        assertEquals(RecordResult.Ok(PageKind.List("expense")), third)
         assertEquals(2, transport.calls.size)
     }
 

@@ -61,7 +61,9 @@ class OneFlightTest {
             while (true) {
                 val header = reader.readLine().orEmpty()
                 if (header.isEmpty()) break
-                if (header.startsWith("Content-Length:", ignoreCase = true)) length = header.substringAfter(':').trim().toInt()
+                if (header.startsWith("Content-Length:", ignoreCase = true)) {
+                    length = header.substringAfter(':').trim().toInt()
+                }
             }
             reader.skip(length.toLong())
             requests += line
@@ -80,14 +82,17 @@ class OneFlightTest {
 
     private val engine = SlowEngine()
     private val http = KoraHttpClient(MemorySecrets())
-    private val scope = Scope("i", "http://127.0.0.1:${engine.server.localPort}", null, "alice", BusinessScope("tenant-a"))
+    private val scope =
+        Scope("i", "http://127.0.0.1:${engine.server.localPort}", null, "alice", BusinessScope("tenant-a"))
 
     @After fun close() = engine.server.close()
 
     @Test
     fun fiveIdenticalReadsAtOnceMakeOneRequest() =
         runBlocking {
-            val answers = (1..5).map { async { http.getResponse(scope, "/api/v1/page-manifests", mapOf("route" to "/pos")) } }.awaitAll()
+            val query = mapOf("route" to "/pos")
+            val reads = (1..5).map { async { http.getResponse(scope, "/api/v1/page-manifests", query) } }
+            val answers = reads.awaitAll()
 
             assertEquals(1, engine.requests.size)
             assertEquals(1, answers.map { (it.body as JSONObject).getString("asked") }.toSet().size)

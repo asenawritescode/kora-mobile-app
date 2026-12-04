@@ -32,10 +32,10 @@ import com.kora.mobile.data.textOrNull
 import com.kora.mobile.design.components.ZanaSnackbarState
 import com.kora.mobile.design.theme.ZanaSpace
 import com.kora.mobile.design.theme.ZanaTheme
-import com.kora.mobile.domain.Currency
 import com.kora.mobile.di.AppContainer
 import com.kora.mobile.di.LocalAppContainer
 import com.kora.mobile.di.factoryOf
+import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.domain.till.SaleInputs
 import com.kora.mobile.feature.states.LoadErrorPage

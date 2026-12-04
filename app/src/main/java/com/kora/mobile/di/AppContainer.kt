@@ -20,6 +20,7 @@ import com.kora.mobile.data.NotificationsRepository
 import com.kora.mobile.data.PreferencesSessionMemory
 import com.kora.mobile.data.PreferencesStore
 import com.kora.mobile.data.SaleNumberStore
+import com.kora.mobile.data.SavedWorkspaceCopies
 import com.kora.mobile.data.SessionRepository
 import com.kora.mobile.data.SseRealtimeSource
 import com.kora.mobile.data.StoredWorkspaceInstances
@@ -79,8 +80,13 @@ class AppContainer(
     val connectivity = ConnectivityRepository(appContext, database.localDao)
     val saleNumbers = SaleNumberStore(database.localDao, vault)
     val currencySource = CurrencySource(currency::currency)
-    private val tillSources = RepositoryTillSetup(workspace, currency)
-    val tillSetup = TillSetupLoader(tillSources.saved, tillSources)
+    private val tillSources =
+        RepositoryTillSetup(
+            workspace,
+            currency,
+            SavedWorkspaceCopies(database.localDao, vault, EngineContractDecoder.fromAssets(appContext)),
+        )
+    internal val tillSetup = TillSetupLoader(tillSources.saved, tillSources)
     val session =
         SessionRepository(
             CloudAuthClient(BuildConfig.CLOUD_BASE_URL),
