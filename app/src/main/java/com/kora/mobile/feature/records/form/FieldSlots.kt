@@ -19,11 +19,17 @@ class FieldSlotArgs(
     val field: FieldSchema,
     val value: Any?,
     val onChange: (Any?) -> Unit,
-    val error: String?,
+    val look: FieldLook,
+    val extras: SlotExtras = SlotExtras(),
+)
+
+/** How a field is drawn: its problem sentence, whether it can be used, its marker, help line and need. */
+class FieldLook(
+    val problem: String?,
+    val enabled: Boolean,
     val marker: ZanaFieldMarker,
     val hint: String?,
-    val enabled: Boolean,
-    val extras: SlotExtras = SlotExtras(),
+    val required: Boolean,
 )
 
 /**

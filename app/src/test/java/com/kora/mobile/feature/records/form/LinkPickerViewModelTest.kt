@@ -94,8 +94,9 @@ class LinkPickerViewModelTest {
             vm.onQuery("zzz")
             advanceTimeBy(LinkPickerViewModel.DEBOUNCE_MILLIS + 1)
             runCurrent()
-            assertEquals(LinkStatus.Ready, vm.state.value.status)
-            assertTrue(vm.state.value.options.isEmpty())
+            val ui = vm.state.value
+            assertEquals(LinkStatus.Ready, ui.status)
+            assertTrue(ui.options.isEmpty())
         }
 
     @Test fun offlineAndFailureAreTheirOwnStates() =

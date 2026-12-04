@@ -27,8 +27,7 @@ class RecordFormScreenshotTest {
     private val now = ZonedDateTime.of(2026, 12, 4, 10, 0, 0, 0, ZoneOffset.UTC)
     private val none = RecordFormActions({ _, _ -> }, {}, {}, {}, {})
     private val linkField: FieldSlot = { args ->
-        val look = LinkPickerLook(args.extras.linkLabel, args.marker, args.hint, args.error, args.enabled)
-        LinkPickerField(args.field, look, LinkPickerState(), {}, false, {}, {})
+        LinkPickerField(args.field, args.extras.linkLabel, args.look, LinkPickerState(), {}, false, {}, {})
     }
     private val slots = FieldSlots(link = linkField)
 

@@ -1,15 +1,14 @@
 package com.kora.mobile.feature.records.form
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -23,13 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.kora.mobile.R
-import com.kora.mobile.design.components.ZanaAlert
-import com.kora.mobile.design.components.ZanaAlertTone
-import com.kora.mobile.design.components.ZanaButton
-import com.kora.mobile.design.components.ZanaButtonVariant
 import com.kora.mobile.design.components.ZanaDialog
 import com.kora.mobile.design.components.ZanaEmptyKind
 import com.kora.mobile.design.components.ZanaEmptyState
@@ -42,15 +36,6 @@ import com.kora.mobile.domain.model.FieldSchema
 import com.kora.mobile.domain.records.FormRules
 import com.kora.mobile.feature.states.LoadErrorPage
 import com.kora.mobile.frame.ZanaTopBar
-
-/** What the form page can ask for. */
-class RecordFormActions(
-    val onChange: (String, Any?) -> Unit,
-    val onSave: () -> Unit,
-    val onReload: () -> Unit,
-    val onRetry: () -> Unit,
-    val onClose: () -> Unit,
-)
 
 /**
  * The create and edit page: a top bar, one column of editors, and Save pinned at the bottom. [slots] holds the
@@ -146,6 +131,7 @@ private fun LoadProblem(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FormBody(
     state: RecordFormUiState,
@@ -237,110 +223,5 @@ private fun rowEditorFor(
             currency = currency,
         )
     }
-
-@Composable
-private fun Notices(
-    state: RecordFormUiState,
-    actions: RecordFormActions,
-) {
-    val resources = LocalContext.current.resources
-    if (!state.supported) {
-        ZanaAlert(
-            title = stringResource(R.string.records_form_unsupported_title),
-            message = stringResource(R.string.records_form_unsupported_message),
-            tone = ZanaAlertTone.Warning,
-        )
-    } else if (!state.allowed) {
-        ZanaAlert(
-            title = stringResource(R.string.records_form_no_write_title),
-            message = stringResource(R.string.records_form_no_write_message),
-        )
-    }
-    if (state.problemCount > 0) {
-        val count = state.problemCount
-        ZanaAlert(
-            title = resources.getQuantityString(R.plurals.records_form_summary_title, count, count),
-            message = stringResource(R.string.records_form_summary_message),
-            tone = ZanaAlertTone.Danger,
-            announce = true,
-        )
-    }
-    state.general.forEach { ZanaAlert(title = it, message = "", tone = ZanaAlertTone.Danger, announce = true) }
-    if (state.offline) {
-        ZanaAlert(
-            title = stringResource(R.string.records_form_offline_title),
-            message = stringResource(R.string.records_form_offline_message),
-            tone = ZanaAlertTone.Warning,
-        )
-    }
-    state.notice?.let { NoticeAlert(it, actions) }
-}
-
-@Composable
-private fun NoticeAlert(
-    notice: FormNotice,
-    actions: RecordFormActions,
-) {
-    when (notice) {
-        FormNotice.Conflict ->
-            ZanaAlert(
-                title = stringResource(R.string.records_form_conflict_title),
-                message = stringResource(R.string.records_form_conflict_message),
-                tone = ZanaAlertTone.Warning,
-                announce = true,
-                action = {
-                    ZanaButton(
-                        label = stringResource(R.string.records_form_conflict_action),
-                        onClick = actions.onReload,
-                        variant = ZanaButtonVariant.Secondary,
-                    )
-                },
-            )
-        FormNotice.Refused ->
-            ZanaAlert(
-                title = stringResource(R.string.records_form_refused_title),
-                message = stringResource(R.string.records_form_refused_message),
-                tone = ZanaAlertTone.Danger,
-                announce = true,
-            )
-        FormNotice.Failed ->
-            ZanaAlert(
-                title = stringResource(R.string.records_form_failed_title),
-                message = stringResource(R.string.records_form_failed_message),
-                tone = ZanaAlertTone.Danger,
-                announce = true,
-                action = {
-                    ZanaButton(
-                        label = stringResource(R.string.records_form_failed_action),
-                        onClick = actions.onSave,
-                        variant = ZanaButtonVariant.Secondary,
-                    )
-                },
-            )
-    }
-}
-
-@Composable
-private fun SaveBar(
-    state: RecordFormUiState,
-    onSave: () -> Unit,
-) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .background(ZanaTheme.colors.paper)
-            .navigationBarsPadding()
-            .padding(horizontal = ZanaSpace.l, vertical = ZanaSpace.m),
-    ) {
-        ZanaButton(
-            label = stringResource(R.string.records_form_save),
-            onClick = onSave,
-            busy = state.saving,
-            busyLabel = stringResource(R.string.records_form_saving),
-            fullWidth = true,
-            enabled = state.canSave || state.saving,
-        )
-    }
-}
 
 private const val LOADING_ROWS = 5

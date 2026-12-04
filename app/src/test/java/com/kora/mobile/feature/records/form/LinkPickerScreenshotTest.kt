@@ -53,8 +53,8 @@ class LinkPickerScreenshotTest {
         captureLightAndDark("link-picker__field") {
             Column(Modifier.padding(ZanaSpace.l)) {
                 val hint = "Leave empty for the base currency."
-                val look = LinkPickerLook("KES", ZanaFieldMarker.Optional, hint, null, true)
-                LinkPickerField(field, look, LinkPickerState(), {}, false, {}, {})
+                val look = FieldLook(null, true, ZanaFieldMarker.Optional, hint, false)
+                LinkPickerField(field, "KES", look, LinkPickerState(), {}, false, {}, {})
             }
         }
     }

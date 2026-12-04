@@ -88,7 +88,8 @@ class RecordFormViewModelTest {
             assertEquals(FieldProblemKind.Required, (vm.state.value.issues["payee"] as FieldIssue.Checked).problem.kind)
             vm.onChange("payee", "Fixture Supplier")
             assertNull(vm.state.value.issues["payee"])
-            assertTrue(vm.state.value.issues.containsKey("amount"))
+            val remaining = vm.state.value.issues
+        assertTrue(remaining.containsKey("amount"))
             assertTrue(vm.state.value.dirty)
         }
 
@@ -241,14 +242,16 @@ class RecordFormViewModelTest {
         val repository = FakeFormRepository()
         links.fetched = mapOf("CURR-0001" to LinkedRecord("KES", mapOf("rate_to_base" to 129.5)))
         val vm = open(repository)
-        val field = vm.state.value.type!!.fields.first { it.fieldname == "currency" }
+        val type = checkNotNull(vm.state.value.type)
+        val field = type.fields.first { it.fieldname == "currency" }
         vm.onLinkPicked(field, LinkOption("CURR-0001", "KES"))
         assertEquals("CURR-0001", vm.state.value.values["currency"])
         assertEquals("KES", vm.state.value.linkLabels["currency"])
         assertEquals(129.5, vm.state.value.values["exchange_rate"])
         vm.onLinkPicked(field, null)
         assertNull(vm.state.value.values["currency"])
-        assertFalse(vm.state.value.linkLabels.containsKey("currency"))
+        val labels = vm.state.value.linkLabels
+        assertFalse(labels.containsKey("currency"))
     }
 
     @Test fun anEditedRecordShowsItsLinkLabelAfterOpening() {

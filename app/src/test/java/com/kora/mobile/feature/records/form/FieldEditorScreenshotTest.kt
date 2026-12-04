@@ -30,8 +30,7 @@ class FieldEditorScreenshotTest {
 
     /** A link slot that draws the closed field, so no view model is needed. */
     private val linkField: FieldSlot = { args ->
-        val look = LinkPickerLook(args.extras.linkLabel, args.marker, args.hint, args.error, args.enabled)
-        LinkPickerField(args.field, look, LinkPickerState(), {}, false, {}, {})
+        LinkPickerField(args.field, args.extras.linkLabel, args.look, LinkPickerState(), {}, false, {}, {})
     }
     private val slots = FieldSlots(link = linkField)
 
@@ -105,8 +104,9 @@ class FieldEditorScreenshotTest {
 
     @Test fun date() = shot("date", field("expense_date"), "2026-12-04", problem = "Pick a date.")
 
-    @Test fun datetime() =
+    @Test fun datetime() {
         shot("datetime", synthetic("Datetime", "Due at"), "2026-12-04T10:00:00Z", problem = "Pick a time.")
+    }
 
     @Test fun link() = shot("link", field("currency"), "CURR-0001", extras = SlotExtras("KES"))
 

@@ -9,9 +9,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
 class FieldValuesTest {
@@ -42,17 +39,6 @@ class FieldValuesTest {
         assertEquals("1.25", FieldValues.typedNumber(field("Float"), "1.2.5"))
         assertEquals("-3.5", FieldValues.typedNumber(field("Percent"), "-3.5"))
         assertEquals("", FieldValues.typedNumber(field("Float"), "x"))
-    }
-
-    @Test fun datesAndTimesRoundTripThroughTheStoredForm() {
-        assertEquals(LocalDate.of(2026, 12, 4), FieldValues.date("2026-12-04"))
-        assertNull(FieldValues.date("not a date"))
-        val zone = ZoneId.of("Africa/Nairobi")
-        val local = FieldValues.dateTime("2026-12-04T10:00:00Z", zone)
-        assertEquals(LocalDateTime.of(2026, 12, 4, 13, 0), local)
-        assertEquals("2026-12-04T10:00:00Z", FieldValues.storedDateTime(checkNotNull(local), zone))
-        assertEquals(LocalDateTime.of(2026, 12, 4, 9, 30), FieldValues.dateTime("2026-12-04 09:30:00", zone))
-        assertNull(FieldValues.dateTime("", zone))
     }
 
     @Test fun checksReadTheEnginesForms() {

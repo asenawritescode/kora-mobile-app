@@ -97,16 +97,17 @@ class RecordFormViewModel(
         val now = ZonedDateTime.now(services.clock)
         val start = row?.let(FieldValues::fromJson) ?: FormRules.initialValues(type.fields, now)
         baseline = start
-        val typed = restoreTyped()
-        val values = start + typed
+        val values = start + typedValues(saved.get<String>(VALUES))
         mutable.update {
-            it.copy(
-                load = FormLoad.Ready,
-                type = type,
-                childTypes = children,
-                values = values,
-                dirty = values != start,
-            ).withoutProblems()
+            val opened =
+                it.copy(
+                    load = FormLoad.Ready,
+                    type = type,
+                    childTypes = children,
+                    values = values,
+                    dirty = values != start,
+                )
+            opened.withoutProblems()
         }
         resolveLabels(type, values)
     }
@@ -115,10 +116,11 @@ class RecordFormViewModel(
         type: RecordType,
         values: Map<String, Any?>,
     ) {
-        for (field in type.fields.filter { it.fieldtype == "Link" || it.fieldtype == "User" }) {
-            val name = values[field.fieldname]?.toString()?.takeIf { it.isNotBlank() } ?: continue
-            val label = services.links.fetch(field, name)?.label ?: continue
-            mutable.update { it.copy(linkLabels = it.linkLabels + (field.fieldname to label)) }
+        val linked = type.fields.filter { it.fieldtype == "Link" || it.fieldtype == "User" }
+        for (field in linked) {
+            val name = values[field.fieldname]?.toString().orEmpty()
+            val label = name.takeIf { it.isNotBlank() }?.let { services.links.fetch(field, it)?.label }
+            if (label != null) mutable.update { it.copy(linkLabels = it.linkLabels + (field.fieldname to label)) }
         }
     }
 
@@ -213,9 +215,6 @@ class RecordFormViewModel(
         saved[VALUES] = if (values == baseline) null else JSONObject(values).toString()
     }
 
-    private fun restoreTyped(): Map<String, Any?> =
-        saved.get<String>(VALUES)?.let { runCatching { FieldValues.fromJson(JSONObject(it)) }.getOrNull() }.orEmpty()
-
     private companion object {
         const val VERSION = "_version"
         const val KEY = "idempotency_key"
@@ -246,3 +245,9 @@ private suspend fun childTypesOf(
             (repository.schema(scope, child) as? RecordResult.Ok)?.let { put(child, it.value) }
         }
     }
+
+/** The values typed before the process was killed, put back; nothing when there are none. */
+private fun typedValues(json: String?): Map<String, Any?> {
+    if (json == null) return emptyMap()
+    return runCatching { FieldValues.fromJson(JSONObject(json)) }.getOrDefault(emptyMap())
+}

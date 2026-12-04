@@ -4,14 +4,6 @@ import com.kora.mobile.domain.model.FieldSchema
 import org.json.JSONArray
 import org.json.JSONObject
 import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import java.time.format.DateTimeParseException
-import java.time.temporal.ChronoUnit
 
 /**
  * How a form holds the value of one field while it is typed: text for every kind of text and number (the check and
@@ -79,41 +71,6 @@ internal object FieldValues {
             else -> value.toString().let { it == "1" || it.equals("true", ignoreCase = true) }
         }
 
-    fun date(value: Any?): LocalDate? =
-        try {
-            value?.toString()?.takeIf { it.length >= DATE_LENGTH }?.take(DATE_LENGTH)?.let(LocalDate::parse)
-        } catch (_: DateTimeParseException) {
-            null
-        }
-
-    /** A stored date and time as the device's local date and time; plain text without an offset is taken as local. */
-    fun dateTime(
-        value: Any?,
-        zone: ZoneId = ZoneId.systemDefault(),
-    ): LocalDateTime? {
-        val raw = value?.toString()?.takeIf { it.isNotBlank() } ?: return null
-        return try {
-            OffsetDateTime.parse(raw).atZoneSameInstant(zone).toLocalDateTime()
-        } catch (_: DateTimeParseException) {
-            try {
-                LocalDateTime.parse(raw.replace(' ', 'T'))
-            } catch (_: DateTimeParseException) {
-                null
-            }
-        }
-    }
-
-    /** The stored form of a chosen local date and time: an ISO instant to the minute, as a blank form starts with. */
-    fun storedDateTime(
-        local: LocalDateTime,
-        zone: ZoneId = ZoneId.systemDefault(),
-    ): String = ZonedDateTime.of(local, zone).truncatedTo(ChronoUnit.MINUTES).toInstant().toString()
-
-    fun atTime(
-        date: LocalDate,
-        time: LocalTime?,
-    ): LocalDateTime = date.atTime(time ?: LocalTime.MIDNIGHT)
-
     /** True when nothing is typed: no value, blank text, or an empty list. */
     fun isBlank(value: Any?): Boolean =
         value == null ||
@@ -122,8 +79,10 @@ internal object FieldValues {
             (value is Collection<*> && value.isEmpty())
 
     /** A record's JSON as form values: JSON null becomes null and child rows become lists of maps. */
-    fun fromJson(json: JSONObject): Map<String, Any?> =
-        json.keys().asSequence().associateWith { key -> plain(json.opt(key)) }
+    fun fromJson(json: JSONObject): Map<String, Any?> {
+        val keys = json.keys().asSequence()
+        return keys.associateWith { key -> plain(json.opt(key)) }
+    }
 
     private fun plain(value: Any?): Any? =
         when (value) {
@@ -132,6 +91,4 @@ internal object FieldValues {
             is JSONArray -> (0 until value.length()).map { plain(value.opt(it)) }
             else -> value
         }
-
-    private const val DATE_LENGTH = 10
 }

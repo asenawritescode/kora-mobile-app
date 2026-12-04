@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +30,6 @@ import com.kora.mobile.design.components.ZanaAvatar
 import com.kora.mobile.design.components.ZanaAvatarSize
 import com.kora.mobile.design.components.ZanaButton
 import com.kora.mobile.design.components.ZanaButtonVariant
-import com.kora.mobile.design.components.ZanaFieldMarker
 import com.kora.mobile.design.components.ZanaPickerField
 import com.kora.mobile.design.components.ZanaPickerRow
 import com.kora.mobile.design.components.ZanaSheet
@@ -40,15 +40,6 @@ import com.kora.mobile.design.theme.ZanaTheme
 import com.kora.mobile.di.factoryOf
 import com.kora.mobile.domain.model.FieldSchema
 
-/** What a Link or User field shows and how it is marked. [selectedLabel] is the chosen record's words. */
-class LinkPickerLook(
-    val selectedLabel: String?,
-    val marker: ZanaFieldMarker,
-    val hint: String?,
-    val error: String?,
-    val enabled: Boolean,
-)
-
 /**
  * A Link or User field: shows the chosen record's label; a tap opens a sheet with search. [onPick] gets the chosen
  * record, or null when the person clears an optional field. Owns its search state (one view model per field).
@@ -56,7 +47,8 @@ class LinkPickerLook(
 @Composable
 fun LinkPicker(
     field: FieldSchema,
-    look: LinkPickerLook,
+    selectedLabel: String?,
+    look: FieldLook,
     source: LinkSource,
     onPick: (LinkOption?) -> Unit,
     modifier: Modifier = Modifier,
@@ -66,14 +58,16 @@ fun LinkPicker(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var open by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(open) { if (open) viewModel.onOpen() }
-    LinkPickerField(field, look, state, onPick, open, { open = it }, viewModel::onQuery, modifier)
+    LinkPickerField(field, selectedLabel, look, state, onPick, open, { open = it }, viewModel::onQuery, modifier)
 }
 
 /** The stateless field and its sheet. [open] and [onOpenChange] are the sheet's visibility. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LinkPickerField(
     field: FieldSchema,
-    look: LinkPickerLook,
+    selectedLabel: String?,
+    look: FieldLook,
     state: LinkPickerState,
     onPick: (LinkOption?) -> Unit,
     open: Boolean,
@@ -82,10 +76,10 @@ internal fun LinkPickerField(
     modifier: Modifier = Modifier,
 ) {
     ZanaPickerField(
-        spec = FieldSpec(field.label, look.marker, look.hint, look.error, maxLength = null, length = 0),
+        spec = FieldSpec(field.label, look.marker, look.hint, look.problem, maxLength = null, length = 0),
         display =
             PickerDisplay(
-                valueText = look.selectedLabel.orEmpty(),
+                valueText = selectedLabel.orEmpty(),
                 placeholder = stringResource(R.string.records_link_placeholder),
                 enabled = look.enabled,
                 icon = Icons.Filled.Search,
@@ -99,7 +93,7 @@ internal fun LinkPickerField(
             closeLabel = stringResource(R.string.records_link_close),
             onDismiss = { onOpenChange(false) },
         ) {
-            val canClear = look.selectedLabel != null && look.marker != ZanaFieldMarker.Required
+            val canClear = selectedLabel != null && !look.required
             LinkPickerBody(field, state, canClear, onQuery) {
                 onPick(it)
                 onOpenChange(false)
@@ -189,6 +183,5 @@ fun linkSlot(
 ): FieldSlot =
     { args ->
         val shown = args.extras.linkLabel ?: args.value?.toString()?.takeIf { it.isNotBlank() }
-        val look = LinkPickerLook(shown, args.marker, args.hint, args.error, args.enabled)
-        LinkPicker(args.field, look, source, { onPicked(args.field, it) })
+        LinkPicker(args.field, shown, args.look, source, { onPicked(args.field, it) })
     }
