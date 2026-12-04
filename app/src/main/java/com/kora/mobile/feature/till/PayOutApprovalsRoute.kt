@@ -55,7 +55,10 @@ fun rememberPayOutApprovalsOffered(): Boolean {
     val container = LocalAppContainer.current
     val session by container.session.state.collectAsStateWithLifecycle()
     val signedIn = session as? SessionState.SignedIn ?: return false
-    val offered by produceState(false, signedIn.scope.key) { value = loadOwnerPage(container, signedIn.scope) != null }
+    val offered by produceState(false, signedIn.scope.key) {
+        val page = loadOwnerPage(container, signedIn.scope)
+        value = page != null
+    }
     return offered
 }
 
@@ -66,7 +69,10 @@ fun PayOutApprovalsRoute(modifier: Modifier = Modifier) {
     val session by container.session.state.collectAsStateWithLifecycle()
     val signedIn = session as? SessionState.SignedIn ?: return
     val scope = signedIn.scope
-    val page by produceState<OwnerPage?>(null, scope.key) { value = loadOwnerPage(container, scope) }
+    val page by produceState<OwnerPage?>(null, scope.key) {
+        val loaded = loadOwnerPage(container, scope)
+        value = loaded
+    }
     val ready = page ?: return
     val viewModel: PayOutApprovalsViewModel =
         viewModel(

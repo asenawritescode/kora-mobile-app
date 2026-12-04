@@ -27,6 +27,9 @@ fun WaitingSalesRoute(
 ) {
     val container = LocalAppContainer.current
     val queue by rememberQueueState(scope)
-    val currency by produceState(Currency.PLAIN, scope.key) { value = container.currencySource.formatting(scope) }
+    val currency by produceState(Currency.PLAIN, scope.key) {
+        val formatting = container.currencySource.formatting(scope)
+        value = formatting
+    }
     WaitingSalesSheet(waitingSales(queue, currency), onDismiss)
 }
