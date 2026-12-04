@@ -182,6 +182,12 @@ object ZanaSize {
     val avatarMedium: Dp = 32.dp
     val avatarLarge: Dp = 40.dp
     val avatarXLarge: Dp = 56.dp
+
+    /** Row icons in the Menu (board: 18 px). */
+    val icon: Dp = 18.dp
+
+    /** Header dropdown arrow in the Menu (board: 16 px). */
+    val iconSmall: Dp = 16.dp
 }
 
 /** Border widths. The selected choice card uses a 1.5 dp ink border (board value, no snapping). */

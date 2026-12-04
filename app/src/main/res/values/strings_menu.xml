@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Full-screen Menu: header, group captions the Engine leaves unnamed, and the rows the UI adds itself. -->
+    <string name="menu_close">Close menu</string>
+    <string name="menu_switch_workspace">Switch workspace</string>
+    <string name="menu_group_workspace">Workspace</string>
+    <string name="menu_group_settings">Module settings</string>
+    <string name="menu_approvals">Approvals</string>
+    <string name="menu_profile">Profile</string>
+</resources>
