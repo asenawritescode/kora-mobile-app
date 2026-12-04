@@ -41,7 +41,7 @@ A red pass is fixed on the branch before the next wave starts.
 | Wave | Tickets (model) | Notes |
 |---|---|---|
 | 0 | scaffold (done on the branch) | Roborazzi, `design/theme/ZanaTheme.kt` stub, `WsScreenshot.kt` |
-| 1 | A1 (sonnet), A2 (haiku), A3 (haiku), A4 (haiku), C1 (sonnet), D1 (sonnet), E1 (sonnet), E2 (haiku); K1, K2 (sonnet, kora-cloud), K3 (sonnet, kora) | A1 is the only Gradle ticket; C1, D1, E1, E2 have no UI |
+| 1 | A1 (sonnet), A2 (haiku), A3 (haiku), A4 (haiku), C1 (sonnet), D1 (sonnet), E1 (sonnet), E2 (haiku); K1, K2 (sonnet, kora-cloud), K3a then K3b (sonnet, kora) | A1 is the only Gradle ticket; C1, D1, E1, E2 have no UI |
 | 2 | A5 (sonnet) | wires the theme; everything after depends on it |
 | 3 | B1 (sonnet), B2 (sonnet), B3 (haiku), B4 (haiku), B5 (sonnet), B6 (sonnet), B7 (haiku), C2 (sonnet), E3 (sonnet) | every component file is separate |
 | 4 | B8 (haiku), B9 (sonnet), B10 (sonnet), C3 (haiku), C4 (haiku), C5 (haiku), C6 (haiku), C7 (sonnet), C8 (haiku), C9 (sonnet), D2 (sonnet), E4 (sonnet), F1 (haiku), F2 (haiku) | frame pieces, sign-in screen |
@@ -346,7 +346,45 @@ Rules: match WS-Till and WS-POS-Search one to one (phone steps, light and dark),
 | #644 refunds: reason, restock, approval limit, find by sale number | E12 |
 | #643 Z report numbering and contents; #642 X report query | E13 |
 | #571 best sellers per location (Favourites order) | E5 (falls back to recent) |
-| K3 (new, repo=kora, sonnet, Wave 1): cashier display names on session, sale and last close instead of actor ids | E8, E13 |
+| K3a + K3b (new, repo=kora, sonnet, Wave 1; sections below): people's names instead of login ids in till query results | E8, E13 |
+
+### K3a Names of people in query results: the generic mechanism (sonnet, repo=kora) — Wave 1
+- **Goal:** any published query can return a person's display name next to a field that holds a user id, so no
+  client ever shows a login id. Generic core feature; no vertical name in Engine code.
+- **Decisions:** (1) opt-in per query: `user_names: [<field>, …]`. Resolved at read time with a `LEFT JOIN` on
+  `_kora_user` built through the dialect. Not copied at write time (a renamed person would keep the old name on
+  every past record) and no dotted `field.full_name` syntax (that opens general joins, a much larger surface).
+  (2) Additive: the id field stays as it is; the result gains `<field>_name`. (3) `<field>_name` is `null` when
+  the user row is missing or `full_name` is empty; never fall back to the id or the email. (5) Privacy: only
+  `full_name` is ever exposed, only in queries that opt in, and the query's own capability, permission and scope
+  still decide who may run it; names of removed users still resolve.
+- **Rules at config load (reject with a clear error):** each listed field must be in `fields` and be a Link to the
+  User record type or the system column `owner` / `modified_by`; `<field>_name` must not collide with an existing
+  field; `user_names` is not allowed together with `group_by` / `aggregates` in this ticket.
+- **Files:** `internal/query/config.go` (key + validation), `internal/query/executor.go` (join, select, row
+  shaping; extract named steps, do not grow an existing function over the complexity ratchet), `internal/db/`
+  only if a dialect helper for the join is missing, `internal/query/config_test.go`, `executor_test.go`,
+  `dialects_integration_test.go`; contract regen (`go run ./contract/gen -write`) so `<field>_name` is published in
+  the query's allowed fields; the query section of the docs.
+- **Done when:** table-driven tests cover: name returned, missing user → null, empty name → null, two fields in one
+  query, each validation error, table-prefix and quoted names; integration tests pass locally against real
+  `mysql:8.0` and `postgres:16` containers (result stated in the PR); `make lint-all` and contract conformance
+  green; a query without `user_names` produces byte-identical SQL to before. One PR, ≤ 300 lines plus tests.
+- **Depends on:** nothing.
+
+### K3b Till queries return cashier names (sonnet, repo=kora) — after K3a is merged
+- **Goal:** the till shows "Joseph", not a login id, on the open session, the last close, the cashier's sales and
+  the X report.
+- **Decision (4), scope:** add `user_names` to `my_session` (cashier), `last_close` (cashier), `my_sales` (owner)
+  and `x_report_session` (cashier). `recent_sales` is not changed: no board shows who made each recent sale, and
+  nothing undrawn is added. Colleagues in the same shop see each other's names on these four results; that is
+  intended (a cashier must see who closed the till before them).
+- **Files:** `config/pos/queries/my_session.yaml`, `last_close.yaml`, `my_sales.yaml`, `x_report_session.yaml`,
+  `internal/query/pos_pack_test.go`, the pos pack version and changelog as the pack rules require.
+- **Done when:** pack test asserts each query publishes `<field>_name`; one integration run per database shows a
+  real name returned for a seeded session and sale; Studio and the Android app need no change to keep working
+  (ids unchanged). One PR, config and tests only.
+- **Depends on:** K3a. **Unblocks:** E8, E13 (and the Studio item "cashier names instead of ids").
 
 ### E1 Till contract resolver (sonnet) — Wave 1
 - **Files (new):** `domain/till/TillContract.kt`, `domain/till/TillContractResolver.kt`, tests + fixtures
