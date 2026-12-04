@@ -52,8 +52,10 @@ class RecordFormScreenTest {
             }
         }
 
-    private fun shows(text: String) =
-        rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    private fun shows(text: String): Boolean {
+        val nodes = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes()
+        return nodes.isNotEmpty()
+    }
 
     @Test fun aNewFormShowsItsTitleItsFieldsAndAWorkingSave() {
         show(fresh())
