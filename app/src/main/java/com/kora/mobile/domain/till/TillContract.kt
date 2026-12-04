@@ -116,15 +116,26 @@ enum class ContractRole {
     PayIn,
     PayOut,
     Close,
+    ;
+
+    companion object {
+        /** The only roles without which nothing can be sold; every other role hides its feature when it is missing. */
+        val needed: Set<ContractRole> = setOf(Items, Session, RecordSale)
+    }
 }
 
 sealed interface ContractProblem {
+    /** The role this problem is about, or null when it concerns the whole page. */
+    val role: ContractRole?
+
     /** The page is not a register layout. */
-    data object NotRegisterLayout : ContractProblem
+    data object NotRegisterLayout : ContractProblem {
+        override val role: ContractRole? = null
+    }
 
     /** A part the till cannot work without is not published to this user. */
     data class Missing(
-        val role: ContractRole,
+        override val role: ContractRole,
     ) : ContractProblem
 
     /**
@@ -132,14 +143,20 @@ sealed interface ContractProblem {
      * [candidates] are query names or operation references.
      */
     data class Ambiguous(
-        val role: ContractRole,
+        override val role: ContractRole,
         val candidates: List<String>,
     ) : ContractProblem
 }
 
+/** A short code for support: the role in snake case (`items`, `record_sale`), or `layout` for a non-register page. */
+val ContractProblem.code: String
+    get() = role?.name?.replace(Regex("([a-z])([A-Z])"), "$1_$2")?.lowercase() ?: "layout"
+
 sealed interface TillContractResult {
+    /** [skipped] are the problems of optional roles: those features are hidden, the till still runs. */
     data class Resolved(
         val contract: TillContract,
+        val skipped: List<ContractProblem> = emptyList(),
     ) : TillContractResult
 
     data class Unresolved(

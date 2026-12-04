@@ -153,7 +153,6 @@ class TillContractResolverTest {
                 "record_pay_out" to { it.payOut },
                 "open_session" to { it.open },
                 "close_session" to { it.close },
-                "record_sale" to { it.recordSale },
             )
         for ((name, read) in cases) {
             val ops = resolved(resolve(without(name, "record_cash_movement"))).operations
@@ -181,49 +180,157 @@ class TillContractResolverTest {
                         "record_cash_movement",
                         "open_session",
                         "close_session",
-                        "record_sale",
                     ),
                 ),
             )
-        assertEquals(TillOperations(null, null, null, null, null, null, null, null, null, null), contract.operations)
+        assertEquals(
+            TillOperations(null, null, contract.operations.recordSale, null, null, null, null, null, null, null),
+            contract.operations,
+        )
+        assertNotNull(contract.operations.recordSale)
         assertEquals("item_search", contract.items.name)
     }
 
+    private fun skipped(result: TillContractResult): List<ContractProblem> =
+        (result as? TillContractResult.Resolved ?: error("unresolved: $result")).skipped
+
+    private fun withQueries(
+        json: JSONObject,
+        change: (List<JSONObject>) -> List<JSONObject>,
+    ): JSONObject {
+        val array = json.getJSONArray("published_queries")
+        val rows = (0 until array.length()).map { array.getJSONObject(it) }
+        return json.put("published_queries", JSONArray(change(rows)))
+    }
+
+    private fun copyOfQuery(
+        json: JSONObject,
+        name: String,
+        edit: JSONObject.() -> Unit = {},
+    ): JSONObject =
+        withQueries(json) { list ->
+            val original = list.first { it.getString("name") == name }
+            list + JSONObject(original.toString()).put("name", "${name}_copy").apply(edit)
+        }
+
     @Test
-    fun twoCandidatesForOneRoleIsAClearError() {
+    fun twoCandidatesForAnOptionalOperationHideTheFeatureAndTheTillStillOpens() {
         val cases =
-            listOf(
-                "reserve_numbers" to ContractRole.ReserveNumbers,
-                "hold_sale" to ContractRole.HoldSale,
-                "delete_held_sale" to ContractRole.DeleteHeldSale,
-                "void_sale" to ContractRole.VoidSale,
-                "return_sale" to ContractRole.ReturnSale,
-                "open_session" to ContractRole.Open,
-                "close_session" to ContractRole.Close,
+            listOf<Triple<String, ContractRole, (TillOperations) -> Any?>>(
+                Triple("reserve_numbers", ContractRole.ReserveNumbers) { it.reserveNumbers },
+                Triple("hold_sale", ContractRole.HoldSale) { it.holdSale },
+                Triple("delete_held_sale", ContractRole.DeleteHeldSale) { it.deleteHeldSale },
+                Triple("void_sale", ContractRole.VoidSale) { it.voidSale },
+                Triple("return_sale", ContractRole.ReturnSale) { it.returnSale },
+                Triple("open_session", ContractRole.Open) { it.open },
+                Triple("close_session", ContractRole.Close) { it.close },
             )
-        for ((name, role) in cases) {
-            val result = resolve(duplicating(name)) as TillContractResult.Unresolved
-            val problem = result.problems.single() as ContractProblem.Ambiguous
+        for ((name, role, read) in cases) {
+            val result = resolve(duplicating(name))
+            assertNull("$name is ambiguous, so hidden", read(resolved(result).operations))
+            val problem = skipped(result).single() as ContractProblem.Ambiguous
             assertEquals(role, problem.role)
             assertTrue(problem.candidates.any { it.endsWith("~${name}_copy") })
+            assertEquals("item_search", resolved(result).items.name)
         }
     }
 
     @Test
-    fun twoQueriesWithTheSameShapeIsAClearError() {
-        val json = catalogJson()
-        val queries = json.getJSONArray("published_queries")
-        val held =
-            (0 until queries.length()).map { queries.getJSONObject(it) }.first {
-                it.getString("name") ==
-                    "held_sales"
-            }
-        queries.put(JSONObject(held.toString()).put("name", "held_sales_copy"))
-        val result = resolve(json) as TillContractResult.Unresolved
+    fun twoCandidatesForAnOptionalQueryHideTheFeatureAndTheTillStillOpens() {
+        val cases =
+            listOf<Triple<String, ContractRole, (TillContract) -> Any?>>(
+                Triple("held_sales", ContractRole.HeldSales) { it.heldSales },
+                Triple("sale_items", ContractRole.SaleItems) { it.saleItems },
+                Triple("x_report", ContractRole.ShiftSummary) { it.shiftSummary },
+                Triple("expected_cash", ContractRole.ExpectedCash) { it.expectedCash },
+                Triple("last_close", ContractRole.LastClose) { it.lastClose },
+            )
+        for ((name, role, read) in cases) {
+            val result = resolve(copyOfQuery(catalogJson(), name))
+            assertNull("$name is ambiguous, so hidden", read(resolved(result)))
+            assertEquals(
+                ContractProblem.Ambiguous(role, listOf(name, "${name}_copy")),
+                skipped(result).single(),
+            )
+            assertEquals("my_session", resolved(result).session.name)
+        }
+    }
+
+    @Test
+    fun aQueryTheSessionCannotFillLosesToOneItCan() {
+        // today_totals gets the shift summary's fields but asks for `since`, which the session cannot fill.
+        val result =
+            resolve(
+                withQueries(catalogJson()) { list ->
+                    list.map {
+                        if (it.getString("name") == "today_totals") {
+                            it.put("allowed_fields", JSONArray(listOf("register", "status", "sale_count", "total")))
+                        } else {
+                            it
+                        }
+                    }
+                },
+            )
+        assertEquals("x_report", resolved(result).shiftSummary?.name)
+        assertTrue(skipped(result).isEmpty())
+    }
+
+    @Test
+    fun aClosedRowsListKeepsEveryClosedSessionQuery() {
+        val result = resolve()
+        assertEquals(listOf("closed_session", "my_closed_session"), resolved(result).closedRows.map { it.name })
+        assertTrue(skipped(result).isEmpty())
+    }
+
+    @Test
+    fun twoCashInQueriesWithNoDirectionHideCashInAndTheTillStillOpens() {
+        val result = resolve(duplicating("record_pay_in"))
+        assertEquals(setOf(ContractRole.PayIn), skipped(result).mapNotNull { it.role }.toSet())
+        assertNull(resolved(result).operations.payIn)
+        val payOut = resolved(result).operations.payOut
+        assertEquals("pos.core~pos.drawer~record_pay_out", payOut?.operation?.ref)
+    }
+
+    @Test
+    fun anAmbiguousOrMissingSaleOperationIsFatal() {
+        val bare = manifest()
+        bare
+            .getJSONObject("spec")
+            .getJSONObject("layout")
+            .getJSONArray("children")
+            .getJSONObject(2)
+            .getJSONObject("props")
+            .getJSONObject("bindings")
+            .remove("submit_operation_ref")
         assertEquals(
-            ContractProblem.Ambiguous(ContractRole.HeldSales, listOf("held_sales", "held_sales_copy")),
-            result.problems.single(),
+            listOf(
+                ContractProblem.Ambiguous(
+                    ContractRole.RecordSale,
+                    listOf("pos.core~pos.checkout~record_sale", "pos.core~pos.checkout~record_sale_copy"),
+                ),
+            ),
+            (resolve(duplicating("record_sale"), bare) as TillContractResult.Unresolved).problems,
         )
+        assertEquals(
+            listOf(ContractProblem.Missing(ContractRole.RecordSale)),
+            (resolve(without("record_sale"), bare) as TillContractResult.Unresolved).problems,
+        )
+        assertEquals(
+            listOf(ContractProblem.Missing(ContractRole.RecordSale)),
+            (resolve(without("record_sale")) as TillContractResult.Unresolved).problems,
+        )
+    }
+
+    @Test
+    fun problemsCarryAShortCodeForSupport() {
+        val cases =
+            listOf(
+                ContractProblem.Missing(ContractRole.Items) to "items",
+                ContractProblem.Missing(ContractRole.RecordSale) to "record_sale",
+                ContractProblem.Ambiguous(ContractRole.Session, emptyList()) to "session",
+                ContractProblem.NotRegisterLayout to "layout",
+            )
+        for ((problem, code) in cases) assertEquals(code, problem.code)
     }
 
     @Test
@@ -240,7 +347,10 @@ class TillContractResolverTest {
                 "props",
             ).getJSONObject("bindings")
             .put("submit_operation_ref", "pos.core~pos.checkout~gone")
-        assertNull(resolved(resolve(manifest = unpublished)).operations.recordSale)
+        assertEquals(
+            listOf(ContractProblem.Missing(ContractRole.RecordSale)),
+            (resolve(manifest = unpublished) as TillContractResult.Unresolved).problems,
+        )
     }
 
     @Test

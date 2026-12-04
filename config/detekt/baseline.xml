@@ -129,7 +129,6 @@
     <ID>MaxLineLength:KoraDatabase.kt$OfflineIntentEntity$@Entity(tableName = "offline_intents", primaryKeys = ["scope_key", "local_operation_id"], indices = [Index(value = ["scope_key", "created_at"], name = "offline_intents_order")])</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$(rawMessage.contains("duplicate", ignoreCase = true) &amp;&amp; rawMessage.contains("product_reference", ignoreCase = true))</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$KoraHttpResponse(status, connection.headerFields.filterKeys { it != null }.mapKeys { it.key!! }, data, scope)</ID>
-    <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$catch (error: IOException) { throw KoraError("network_error", "Could not reach ${uri.host}. Check your connection.", retryable = true) }</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$if (method !in setOf("GET", "HEAD")) connection.outputStream.use { it.write((body?.toString() ?: "{}").toByteArray(Charsets.UTF_8)) }</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$private suspend</ID>
     <ID>MaxLineLength:KoraHttpClient.kt$KoraHttpClient$private suspend fun request(scope: Scope, method: String, path: String, body: JSONObject? = null, query: Map&lt;String, String&gt; = emptyMap(), idempotencyKey: String? = null, authorization: String? = null): Any</ID>

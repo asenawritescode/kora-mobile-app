@@ -133,6 +133,11 @@ private class Resolution(
         val saleContext = contexts.filter { it.second == sessionId }.associate { it.first to it.third }
         val owner = session.ownerModuleId
         val owned = catalog.queries.filter { it.ownerModuleId == owner }
+
+        fun pick(
+            role: ContractRole,
+            vararg fields: String,
+        ) = shaped(role, owned, saleContext, *fields)
         val contract =
             TillContract(
                 items = ref(items),
@@ -146,23 +151,22 @@ private class Resolution(
                 session = ref(session),
                 registers = registers(session, sessionId),
                 saleContext = saleContext,
-                heldSales = shaped(ContractRole.HeldSales, owned, "held_at", "held_name"),
-                saleItems = shaped(ContractRole.SaleItems, owned, "item", "quantity", "unit_price"),
-                shiftSummary = shaped(ContractRole.ShiftSummary, owned, "status", "sale_count"),
-                expectedCash = shaped(ContractRole.ExpectedCash, owned, "expected_cash", "payout_total", "payin_total"),
-                lastClose = shaped(ContractRole.LastClose, owned, "closing_count", "left_in_drawer", "closed_at"),
+                heldSales = pick(ContractRole.HeldSales, "held_at", "held_name"),
+                saleItems = pick(ContractRole.SaleItems, "item", "quantity", "unit_price"),
+                shiftSummary = pick(ContractRole.ShiftSummary, "status", "sale_count"),
+                expectedCash = pick(ContractRole.ExpectedCash, "expected_cash", "payout_total", "payin_total"),
+                lastClose = pick(ContractRole.LastClose, "closing_count", "left_in_drawer", "closed_at"),
                 closedRows =
                     owned.filter { "variance" in it.allowedFields && "closing_count" in it.allowedFields }.map(
                         ::ref,
                     ),
                 operations = operations(session, saleContext),
             )
-        return if (problems.isEmpty()) {
-            TillContractResult.Resolved(
-                contract,
-            )
+        val (fatal, skipped) = problems.partition { it.role in ContractRole.needed }
+        return if (fatal.isEmpty()) {
+            TillContractResult.Resolved(contract, skipped)
         } else {
-            TillContractResult.Unresolved(problems)
+            TillContractResult.Unresolved(fatal)
         }
     }
 
@@ -189,12 +193,26 @@ private class Resolution(
         return matches.singleOrNull()
     }
 
+    /**
+     * The one query that carries [fields]. When several do, the ones whose every input the session context can
+     * fill win (a query that asks for something the till cannot supply is not meant for it); still several is
+     * a problem and the feature is hidden.
+     */
     private fun shaped(
         role: ContractRole,
         owned: List<EnginePublishedQuery>,
+        saleContext: Map<String, String>,
         vararg fields: String,
-    ): QueryRef? =
-        only(role, owned.filter { query -> fields.all { it in query.allowedFields } }) { it.name }?.let(::ref)
+    ): QueryRef? {
+        val matches = owned.filter { query -> fields.all { it in query.allowedFields } }
+        val fillable =
+            matches.filter { query ->
+                schemaProperties(query.inputSchema.id, query.inputSchema.version).keys().asSequence().all {
+                    it in saleContext
+                }
+            }
+        return only(role, fillable.takeIf { matches.size > 1 && it.isNotEmpty() } ?: matches) { it.name }?.let(::ref)
+    }
 
     /** The registers are the one query of the session's module that no component reads. */
     private fun registers(
@@ -271,6 +289,9 @@ private class Resolution(
                         Field.RETURN_AGAINST !in it
                 }
             }
+        if (recordSale == null && problems.none { it.role == ContractRole.RecordSale }) {
+            problems += ContractProblem.Missing(ContractRole.RecordSale)
+        }
         val (payIn, payOut) = cashMovements(owned)
         return TillOperations(
             open = open(owned, session, saleContext),
