@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App frame: titles and actions of the signed-in shell. -->
+    <string name="shell_today">Today</string>
+    <string name="shell_workspace_fallback">Zana</string>
+    <string name="shell_search">Search</string>
+    <string name="shell_search_placeholder">Search pages</string>
+    <string name="shell_search_empty">Nothing matches that search.</string>
+    <string name="shell_notifications">Notifications</string>
+    <!-- Spoken label of the bell while something is unread. -->
+    <string name="shell_notifications_unread">Notifications, unread</string>
+    <string name="shell_loading">Opening your workspace</string>
+    <!-- Problem pages the frame shows by itself. -->
+    <string name="shell_this_page">this page</string>
+    <string name="shell_way_out">Go to Today</string>
+    <!-- Notification wording when the Engine sent no title or message (Studio: doc name, then record type). -->
+    <string name="shell_notification_title_fallback">Something changed</string>
+    <string name="shell_notification_detail_fallback">Update received</string>
+</resources>
