@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="approvals_request_title">Request</string>
+    <string name="approvals_count">%1$d waiting</string>
+    <string name="approvals_count_more">%1$d or more waiting</string>
+    <string name="approvals_empty_title">Nothing is waiting for you</string>
+    <string name="approvals_empty_text">When someone asks for your approval, it shows here.</string>
+    <string name="approvals_loading">Loading approvals…</string>
+    <string name="approvals_offline_title">No connection</string>
+    <string name="approvals_offline_text">Approvals need a connection. Pull down to try again.</string>
+    <string name="approvals_failed_title">Could not load</string>
+    <string name="approvals_failed_text">The approvals could not be read. Pull down to try again.</string>
+    <string name="approvals_no_access_title">Not allowed</string>
+    <string name="approvals_no_access_text">You do not have access to approvals in this workspace.</string>
+    <string name="approvals_retry">Try again</string>
+
+    <string name="approvals_answer_offline_title">No connection</string>
+    <string name="approvals_answer_offline_text">Nothing was changed. Try again when you are online.</string>
+    <string name="approvals_answer_changed_title">This request changed</string>
+    <string name="approvals_answer_changed_text">It was changed or answered by someone else. What you see is up to date now.</string>
+    <string name="approvals_answer_refused_title">Not allowed</string>
+    <string name="approvals_answer_refused_text">You can no longer answer this request.</string>
+    <string name="approvals_answer_failed_title">Not confirmed yet</string>
+    <string name="approvals_answer_failed_text">The answer was not confirmed. Try again: it will not be recorded twice.</string>
+
+    <string name="approvals_approve">Approve</string>
+    <string name="approvals_approve_busy">Approving…</string>
+    <string name="approvals_approve_description">Approve %1$s</string>
+    <string name="approvals_reject">Reject</string>
+    <string name="approvals_reject_description">Reject %1$s</string>
+    <string name="approvals_reject_title">Reject %1$s</string>
+    <string name="approvals_reject_close">Close</string>
+    <string name="approvals_reject_note">Reason</string>
+    <string name="approvals_reject_note_hint">Say why, so they know</string>
+    <string name="approvals_reject_confirm">Reject request</string>
+    <string name="approvals_reject_busy">Rejecting…</string>
+    <string name="approvals_approved_toast">Approved %1$s.</string>
+    <string name="approvals_rejected_toast">Rejected %1$s.</string>
+
+    <string name="approvals_asked_by">Asked by %1$s</string>
+    <string name="approvals_due">Due %1$s</string>
+    <string name="approvals_status_pending">Waiting for an answer</string>
+    <string name="approvals_status_approved">Approved</string>
+    <string name="approvals_status_rejected">Rejected</string>
+    <string name="approvals_status_resolved">Answered</string>
+    <string name="approvals_status_cancelled">Cancelled</string>
+    <string name="approvals_status_expired">Expired</string>
+    <string name="approvals_status_stale">Out of date: ask for a new request</string>
+    <string name="approvals_status_other">Closed</string>
+    <string name="approvals_no_message">No more details.</string>
+</resources>

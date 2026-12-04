@@ -59,6 +59,8 @@ import com.kora.mobile.domain.NavigationModel
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.domain.startRoute
 import com.kora.mobile.feature.askzana.AskZanaRoute
+import com.kora.mobile.feature.approvals.ApprovalDetailRoute
+import com.kora.mobile.feature.approvals.ApprovalsRoute
 import com.kora.mobile.feature.signin.SignInLinks
 import com.kora.mobile.feature.signin.SignInRoute
 import com.kora.mobile.feature.states.LoadErrorPage
@@ -69,10 +71,10 @@ import com.kora.mobile.feature.till.TillRoute
 import com.kora.mobile.feature.till.WaitingSalesRoute
 import com.kora.mobile.feature.till.rememberPayOutApprovalsOffered
 import com.kora.mobile.feature.today.TodayRoute
+import com.kora.mobile.navigation.ApprovalRequestPage
 import com.kora.mobile.navigation.FramePages
 import com.kora.mobile.navigation.Menu
 import com.kora.mobile.navigation.Notifications
-import com.kora.mobile.navigation.Page
 import com.kora.mobile.navigation.PayOutApprovalsPage
 import com.kora.mobile.navigation.Profile
 import com.kora.mobile.navigation.RecordForm
@@ -232,6 +234,8 @@ private fun ReadyFrame(
             page = { page -> PageDestination(page, navController) },
             record = { record -> RecordDestination(record, navController) },
             recordForm = { form -> RecordFormDestination(form, navController) },
+            approvals = { ApprovalsRoute(onOpen = { navController.navigate(ApprovalRequestPage(it)) }) },
+            approvalRequest = { ApprovalDetailRoute(it.id) },
             payOutApprovals = { PayOutApprovalsRoute() },
             menu = {
                 val payOuts = rememberPayOutApprovalsOffered()
@@ -327,7 +331,7 @@ private fun todayPage(
 ) {
     TodayRoute(
         onOpenPage = { navController.navigate(destinationFor(model, it)) },
-        onOpenRequest = { navController.navigate(Page("${NavigationModel.APPROVALS_ROUTE}/$it")) },
+        onOpenRequest = { navController.navigate(ApprovalRequestPage(it)) },
         onOpenApp = { navController.navigate(Menu) { launchSingleTop = true } },
         topBarActions = topBarActions,
     )

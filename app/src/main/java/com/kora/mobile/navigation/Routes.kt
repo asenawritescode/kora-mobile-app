@@ -57,6 +57,16 @@ data object Notifications
 @Serializable
 data object PayOutApprovalsPage
 
+/** The approvals waiting for this person: Studio's `/workspace/requests`, which is not a record type. */
+@Serializable
+data object ApprovalsPage
+
+/** One request of the inbox, by its [id]. Full screen: its own top bar with Up. */
+@Serializable
+data class ApprovalRequestPage(
+    val id: String,
+)
+
 /** Search over the pages of the workspace. */
 @Serializable
 data object Search

@@ -20,7 +20,6 @@ import com.kora.mobile.R
 import com.kora.mobile.data.SessionState
 import com.kora.mobile.data.records.PageKind
 import com.kora.mobile.data.records.RecordRepository
-import com.kora.mobile.data.records.RecordResult
 import com.kora.mobile.design.components.ZanaEmptyKind
 import com.kora.mobile.design.components.ZanaEmptyState
 import com.kora.mobile.design.components.ZanaSkeleton
@@ -30,31 +29,6 @@ import com.kora.mobile.di.LocalAppContainer
 import com.kora.mobile.feature.records.list.RecordListRoute
 import com.kora.mobile.feature.states.LoadErrorPage
 import com.kora.mobile.feature.states.NoAccessPage
-
-/** What a page route turned out to be. */
-private sealed interface PageLoad {
-    data object Loading : PageLoad
-
-    data class Open(
-        val kind: PageKind,
-    ) : PageLoad
-
-    /** The Engine says there is no page here the phone can show. */
-    data object NotYet : PageLoad
-
-    data object Refused : PageLoad
-
-    data object Failed : PageLoad
-}
-
-private fun RecordResult<PageKind>.toLoad(): PageLoad =
-    when (this) {
-        is RecordResult.Ok ->
-            if (value is PageKind.List) PageLoad.Open(value) else PageLoad.NotYet
-        RecordResult.NotFound -> PageLoad.NotYet
-        is RecordResult.Refused -> PageLoad.Refused
-        else -> PageLoad.Failed
-    }
 
 /**
  * The page at navigation route [route]: a plain list of a record type, or "Not on the phone yet" for a composed
@@ -77,7 +51,7 @@ fun RecordPageRoute(
     var load by remember { mutableStateOf<PageLoad>(PageLoad.Loading) }
     LaunchedEffect(signedIn.scope, route, attempt) {
         load = PageLoad.Loading
-        load = repository.pageKind(signedIn.scope, route).toLoad()
+        load = loadPage(repository, signedIn.scope, route)
     }
     Column(modifier.fillMaxSize()) {
         when (val shown = load) {

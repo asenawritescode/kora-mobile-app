@@ -50,6 +50,8 @@ fun ZanaNavHost(
         composable<Profile> { pages.profile() }
         composable<Notifications> { pages.notifications() }
         composable<Search> { pages.search() }
+        composable<ApprovalsPage> { pages.approvals() }
+        composable<ApprovalRequestPage> { entry -> pages.approvalRequest(entry.toRoute<ApprovalRequestPage>()) }
         composable<PayOutApprovalsPage> { pages.payOutApprovals() }
         composable<SignedOut> { EmptyPage() }
         composable<Problem> { entry -> pages.problem(entry.toRoute<Problem>()) }

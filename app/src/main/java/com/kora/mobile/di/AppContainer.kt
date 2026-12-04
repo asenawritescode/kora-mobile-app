@@ -30,7 +30,9 @@ import com.kora.mobile.data.WorkspaceRepository
 import com.kora.mobile.data.records.EngineRecordRepository
 import com.kora.mobile.data.records.EngineUploadRepository
 import com.kora.mobile.data.records.KoraHttpTransport
+import com.kora.mobile.data.records.RecordResult
 import com.kora.mobile.data.records.UserDirectory
+import com.kora.mobile.data.requests.EngineRequestsRepository
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.feature.till.CurrencySource
 import com.kora.mobile.feature.till.RepositoryTillSetup
@@ -58,6 +60,10 @@ class AppContainer(
     val attention = AttentionRepository(http, database, vault)
     val records = EngineRecordRepository(http, workspace)
     val userDirectory = UserDirectory(KoraHttpTransport(http))
+    val requests =
+        EngineRequestsRepository(KoraHttpTransport(http)) { scope, name ->
+            (userDirectory.find(scope, name) as? RecordResult.Ok)?.value?.label
+        }
     val uploads = EngineUploadRepository(http)
     val askZana = EngineAskZanaSource(http)
 

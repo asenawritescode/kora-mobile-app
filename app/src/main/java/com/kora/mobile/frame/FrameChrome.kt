@@ -14,6 +14,8 @@ import com.kora.mobile.domain.NavTab
 import com.kora.mobile.domain.NavigationModel
 import com.kora.mobile.domain.TabKind
 import com.kora.mobile.domain.tabsWithToday
+import com.kora.mobile.navigation.ApprovalRequestPage
+import com.kora.mobile.navigation.ApprovalsPage
 import com.kora.mobile.navigation.Menu
 import com.kora.mobile.navigation.Notifications
 import com.kora.mobile.navigation.Page
@@ -50,10 +52,9 @@ internal fun chromeOf(destination: NavDestination?): Chrome =
         destination == null -> Chrome()
         destination.hasRoute<Today>() -> Chrome(bar = true, actions = true, ownTopBar = true)
         destination.hasRoute<Page>() -> Chrome(topBar = true, bar = true, actions = true, newButton = true)
+        destination.hasRoute<ApprovalsPage>() -> Chrome(topBar = true, bar = true, actions = true)
         destination.hasRoute<Problem>() -> Chrome(bar = true)
-        destination.hasRoute<Profile>() ||
-            destination.hasRoute<Notifications>() ||
-            destination.hasRoute<PayOutApprovalsPage>() -> Chrome(topBar = true, back = true)
+        destination.isPushed -> Chrome(topBar = true, back = true)
         destination.hasRoute<Menu>() ||
             destination.hasRoute<Search>() ||
             destination.hasRoute<Till>() ||
@@ -62,11 +63,20 @@ internal fun chromeOf(destination: NavDestination?): Chrome =
         else -> Chrome()
     }
 
+/** Pages opened from another page: they show a top bar with Up and no bar. */
+private val NavDestination.isPushed: Boolean
+    get() =
+        hasRoute<Profile>() ||
+            hasRoute<Notifications>() ||
+            hasRoute<ApprovalRequestPage>() ||
+            hasRoute<PayOutApprovalsPage>()
+
 /** The bar route a back stack entry selects: the Today tab, or the page or till route it shows. */
 internal fun NavBackStackEntry.barRoute(): String? =
     when {
         destination.hasRoute<Today>() -> TODAY_TAB_ROUTE
         destination.hasRoute<Page>() -> toRoute<Page>().route
+        destination.hasRoute<ApprovalsPage>() -> NavigationModel.APPROVALS_ROUTE
         destination.hasRoute<Till>() -> toRoute<Till>().route
         else -> null
     }
@@ -83,6 +93,8 @@ internal fun fixedTitle(destination: NavDestination?): String =
         destination.hasRoute<Profile>() -> stringResource(R.string.menu_profile)
         destination.hasRoute<Notifications>() -> stringResource(R.string.shell_notifications)
         destination.hasRoute<PayOutApprovalsPage>() -> stringResource(R.string.payout_page_title)
+        destination.hasRoute<ApprovalsPage>() -> stringResource(R.string.frame_tab_approvals)
+        destination.hasRoute<ApprovalRequestPage>() -> stringResource(R.string.approvals_request_title)
         else -> ""
     }
 
@@ -98,11 +110,21 @@ internal fun barTabs(
         }
     }
 
-/** Where a page route opens: the till for a register tab, otherwise a page. */
+/**
+ * Where a page route opens: the till for a register tab; the approvals inbox for Studio's system route
+ * `/workspace/requests` when the workspace publishes the inbox (it is not a record type, so it has no schema or
+ * manifest); otherwise a page. This is the one place that route is matched; it is the same path Studio's router
+ * registers for the inbox, and the one the Approvals tab and the Menu row already carry.
+ */
 internal fun destinationFor(
     model: FrameModel,
     route: String,
-): Any = if (model.tabs.any { it.kind == TabKind.Register && it.route == route }) Till(route) else Page(route)
+): Any =
+    when {
+        model.tabs.any { it.kind == TabKind.Register && it.route == route } -> Till(route)
+        NavigationModel.isApprovalsRoute(route) && model.offersApprovals -> ApprovalsPage
+        else -> Page(route)
+    }
 
 /** Where a bar tab opens. */
 internal fun destinationFor(
