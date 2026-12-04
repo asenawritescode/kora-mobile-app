@@ -1,6 +1,9 @@
 package com.kora.mobile.feature.till
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -11,6 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +43,7 @@ import com.kora.mobile.domain.till.TillContractResult
 import com.kora.mobile.feature.states.LoadErrorPage
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.time.Clock
 
 /** The sale input that names where stock is counted; the page maps it from a session field. */
 private const val LOCATION_INPUT = "location"
@@ -128,6 +133,7 @@ private fun ReadyTill(
     val toasts = remember { ZanaSnackbarState() }
     val coroutines = rememberCoroutineScope()
     val key = "${scope.key}|$route"
+    val cashierName = user.fullName.ifBlank { user.name }
     val gate: SessionGateViewModel =
         viewModel(
             key = "gate|$key",
@@ -140,7 +146,7 @@ private fun ReadyTill(
                             open = contract.operations.open,
                             lastCloseInputs = contract.lastClose?.inputs.orEmpty(),
                             currency = ready.currency,
-                            cashierName = user.fullName.ifBlank { user.name },
+                            cashierName = cashierName,
                         )
                     SessionGateViewModel(source, setup)
                 },
@@ -148,7 +154,7 @@ private fun ReadyTill(
     Box(modifier.fillMaxSize()) {
         val onNotice: (String) -> Unit = { text -> coroutines.launch { toasts.show(text) } }
         SessionGate(gate, onLeave = links.onBack, onNotice = onNotice) { session ->
-            TillWithSession(container, scope, ready, session, toasts, links)
+            TillWithSession(container, scope, ready, session, cashierName, toasts, links)
         }
     }
 }
@@ -159,6 +165,7 @@ private fun TillWithSession(
     scope: Scope,
     ready: TillSetup.Ready,
     session: JSONObject,
+    cashierName: String,
     toasts: ZanaSnackbarState,
     links: TillLinks,
 ) {
@@ -195,8 +202,13 @@ private fun TillWithSession(
                 },
         )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val options = remember(contract, session) { cashOptions(contract.operations, contract.saleContext, session) }
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var cashOpen by rememberSaveable { mutableStateOf(false) }
+    val menuItems = tillMenuItems(contract, options.isNotEmpty(), handled = setOf(TillMenuItem.Cash))
+    val openMenu: (() -> Unit)? = if (menuItems.isNotEmpty()) ({ menuOpen = true }) else null
     val actions =
-        remember(viewModel, onBack) {
+        remember(viewModel, onBack, menuItems.isEmpty()) {
             TillActions(
                 finder =
                     FinderActions(
@@ -221,7 +233,71 @@ private fun TillWithSession(
                 onRetry = viewModel::load,
                 onMessageShown = viewModel::onMessageShown,
                 onBack = onBack,
+                onMenu = openMenu,
             )
         }
-    TillScreen(links.connection?.let { state.copy(connection = it) } ?: state, actions, toasts)
+    if (cashOpen && options.isNotEmpty()) {
+        CashPage(container, scope, ready, till, options, links.connection ?: state.connection, toasts) { cashOpen = false }
+    } else {
+        TillScreen(links.connection?.let { state.copy(connection = it) } ?: state, actions, toasts)
+    }
+    if (menuOpen) {
+        val summary = tillMenuSummary(session, cashierName, ready.currency, Clock.systemDefaultZone())
+        val onCash = {
+            menuOpen = false
+            cashOpen = true
+        }
+        TillMenu(summary, menuItems, TillMenuActions(onDismiss = { menuOpen = false }, onCash = onCash))
+    }
+}
+
+/** The cash in and out step with the till header above it; back or a recorded movement returns to the till. */
+@Composable
+private fun CashPage(
+    container: AppContainer,
+    scope: Scope,
+    ready: TillSetup.Ready,
+    till: String,
+    options: List<CashOption>,
+    connection: TillConnection,
+    toasts: ZanaSnackbarState,
+    onClose: () -> Unit,
+) {
+    val viewModel: CashMovementViewModel =
+        viewModel(
+            key = "cash|${scope.key}|$till",
+            factory =
+                factoryOf {
+                    CashMovementViewModel(
+                        RepositoryCashDrawer(container.till, scope, ready.catalog),
+                        options,
+                        ready.currency,
+                    )
+                },
+        )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val recorded = state.recorded?.let { recordedText(it, ready.currency) }
+    LaunchedEffect(recorded) {
+        if (recorded != null) {
+            viewModel.onRecordedShown()
+            onClose()
+            toasts.show(recorded)
+        }
+    }
+    BackHandler(onBack = onClose)
+    val actions =
+        remember(viewModel, onClose) {
+            CashMovementActions(
+                onBack = onClose,
+                onDirection = viewModel::onDirection,
+                onAmount = viewModel::onAmount,
+                onReason = viewModel::onReason,
+                onNote = viewModel::onNote,
+                onRecord = viewModel::onRecord,
+            )
+        }
+    Column(Modifier.fillMaxSize().background(ZanaTheme.colors.paper)) {
+        TillHeader(connection = connection, onBack = onClose)
+        CashMovement(state, actions, Modifier.weight(1f))
+    }
 }

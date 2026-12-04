@@ -36,6 +36,9 @@ object ZanaTillSize {
     /** Shadow under the sale bar (board: 0 10px 24px). */
     val saleBarShadow: Dp = 12.dp
 
+    /** The "Close till and end shift" row of the till menu (board: 52 px; other rows are 48). */
+    val menuCloseRow: Dp = 52.dp
+
     /** Take payment button height (board: 52 px). */
     val takePayment: Dp = 52.dp
 }

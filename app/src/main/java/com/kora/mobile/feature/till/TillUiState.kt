@@ -53,4 +53,6 @@ data class TillActions(
     val onRetry: () -> Unit,
     val onMessageShown: () -> Unit,
     val onBack: () -> Unit,
+    /** Opens the till menu; null hides the ⋯ button (no row would be in it). */
+    val onMenu: (() -> Unit)? = null,
 )

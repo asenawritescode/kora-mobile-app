@@ -50,7 +50,7 @@ fun TillScreen(
 ) {
     val colors = ZanaTheme.colors
     Column(modifier.fillMaxSize().background(colors.paper)) {
-        TillHeader(connection = state.connection, onBack = actions.onBack)
+        TillHeader(connection = state.connection, onBack = actions.onBack, onMenu = actions.onMenu)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.loadFailed -> LoadErrorPage(stringResource(R.string.till_items_check_code), actions.onRetry)

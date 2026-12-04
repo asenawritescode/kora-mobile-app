@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="till_menu_title">Shift open</string>
+    <string name="till_menu_title_since">Shift open since %1$s</string>
+    <string name="till_menu_summary_separator" translatable="false">" · "</string>
+    <string name="till_menu_summary_float">float %1$s</string>
+    <string name="till_menu_close_sheet">Close menu</string>
+    <string name="till_menu_cash">Cash in or out of the drawer</string>
+    <string name="till_menu_cash_hint">Pay-outs, change from the bank</string>
+    <string name="till_menu_refund">Refund a sale</string>
+    <string name="till_menu_held">Held sales</string>
+    <string name="till_menu_held_hint">Recall, rename or delete</string>
+    <string name="till_menu_close">Close till and end shift</string>
+    <string name="till_menu_close_hint">Count the cash and end the shift</string>
+
+    <string name="till_cash_title">Cash in or out of the drawer</string>
+    <string name="till_cash_back">Back to the till</string>
+    <string name="till_cash_direction_out">Pay out</string>
+    <string name="till_cash_direction_in">Pay in</string>
+    <string name="till_cash_amount">Amount</string>
+    <string name="till_cash_amount_error">Enter how much.</string>
+    <string name="till_cash_reason">Reason</string>
+    <string name="till_cash_reason_error">Pick a reason.</string>
+    <string name="till_cash_note">Note</string>
+    <string name="till_cash_note_hint">Who got it, what for</string>
+    <string name="till_cash_record_out">Record pay-out</string>
+    <string name="till_cash_record_out_amount">Record pay-out of %1$s</string>
+    <string name="till_cash_record_in">Record pay-in</string>
+    <string name="till_cash_record_in_amount">Record pay-in of %1$s</string>
+    <string name="till_cash_busy">Recording…</string>
+    <string name="till_cash_recorded_out">Pay-out of %1$s recorded.</string>
+    <string name="till_cash_recorded_in">Pay-in of %1$s recorded.</string>
+    <string name="till_cash_refused_title">Not recorded</string>
+    <string name="till_cash_refused_fallback">The till did not accept this. Check the amount and the reason.</string>
+    <string name="till_cash_offline_title">No connection</string>
+    <string name="till_cash_offline_text">Cash in and out needs a connection. Nothing was recorded. Try again when you are online.</string>
+    <string name="till_cash_unconfirmed_title">Not confirmed yet</string>
+    <string name="till_cash_unconfirmed_text">The till has not confirmed this. Try again: it will not be recorded twice.</string>
+</resources>

@@ -195,7 +195,7 @@ private fun closedWhen(
     }
 }
 
-private fun localTime(
+internal fun localTime(
     text: String,
     clock: Clock,
 ): LocalDateTime? =
@@ -225,7 +225,7 @@ private fun counterOf(
     return CounterOption(name ?: input.values.joinToString("/"), label?.let(row::optString) ?: name.orEmpty(), input)
 }
 
-private fun minorOf(
+internal fun minorOf(
     text: String,
     currency: Currency,
 ): Long =
