@@ -44,8 +44,8 @@ A red pass is fixed on the branch before the next wave starts.
 | 1 | A1 (sonnet), A2 (haiku), A3 (haiku), A4 (haiku), C1 (sonnet), D1 (sonnet), E1 (sonnet), E2 (haiku); K1, K2 (sonnet, kora-cloud), K3a then K3b (sonnet, kora) | A1 is the only Gradle ticket; C1, D1, E1, E2 have no UI |
 | 2 | A5 (sonnet) | wires the theme; everything after depends on it |
 | 3 | B1 (sonnet), B2 (sonnet), B3 (haiku), B4 (haiku), B5 (sonnet), B6 (sonnet), B7 (haiku), C2 (sonnet), E3 (sonnet) | every component file is separate |
-| 4 | B8 (haiku), B9 (sonnet), B10 (sonnet), C3 (haiku), C4 (haiku), C5 (haiku), C6 (haiku), C7 (sonnet), C8 (haiku), C9 (sonnet), H1 (haiku), D2 (sonnet), E4 (sonnet), F1 (haiku), F2 (haiku) | frame pieces, sign-in screen |
-| 5 | C10 (sonnet), E5 (sonnet), E6 (sonnet), E7 (haiku), E8 (sonnet) | frame goes live; old shell deleted |
+| 4 | B8 (haiku), B9 (sonnet), B10 (sonnet), C3 (haiku), C4 (haiku), C5 (haiku), C6 (haiku), C7 (sonnet), C8 (haiku), C9 (sonnet), H1 (haiku), H2a (sonnet), D2 (sonnet), E4 (sonnet), F1 (haiku), F2 (haiku) | frame pieces, sign-in screen |
+| 5 | C10 (sonnet), H2b (sonnet), E5 (sonnet), E6 (sonnet), E7 (haiku), E8 (sonnet) | frame goes live; old shell deleted |
 | 6 | D3 (sonnet), E9 (sonnet) | sign in with password and make a cash sale on the phone |
 | 7 | D4 (haiku, after K1), D5 (haiku), F3 (sonnet), F4 (haiku), G1 (sonnet, after D3), E10–E13 (sonnet, each after its Engine item) | |
 | 8 | E14 (sonnet), E15 (haiku), Z1 (sonnet) | offline proof, old code removed, device run, final PR |
@@ -170,7 +170,7 @@ breadcrumb), FAB for New, Menu opens a full-screen list, Profile is a screen, po
 reference: DS-Native "Customers list" (Android side) and WS-App phone steps. Behaviour reference:
 `ST/components/layout/` (`MobileBottomBar.tsx`, `MenuDrawer.tsx`, `NotificationsPopover.tsx`, `sidebar-model.ts`,
 `module-navigation.ts`). UI files in `frame/`, tests beside them. Who lands where is ticket H1: anyone with a till
-lands on the till, everyone else on their first tab. No home page is built until one is drawn (H2).
+lands on the till, everyone else on Today (H2a, H2b).
 
 ### C1 Navigation data and model (sonnet) — Wave 1
 - **Goal:** tabs and Menu come from the Engine, per role, with no names in code.
@@ -187,9 +187,9 @@ lands on the till, everyone else on their first tab. No home page is built until
 - **Files (new):** `navigation/Routes.kt`, `navigation/ZanaNavHost.kt`, `di/AppContainer.kt`; edit `KoraApplication.kt`
   (build the container; keep existing fields).
 - **Do:** `@Serializable` routes `SignIn`, `Page(route)`, `Till(route)`, `Menu`, `Profile`, `Notifications`,
-  `Search`, `SignedOut`, `Problem(kind)`; ViewModel factory helper. Each destination calls a `<Name>Route` composable
-  in its feature package; C2 creates one-line placeholders `feature/signin/SignInRoute.kt` and
-  `feature/till/TillRoute.kt`, which D2 and E9 replace, so later tickets never edit `ZanaNavHost.kt` in the same wave.
+  `Today`, `Search`, `SignedOut`, `Problem(kind)`; ViewModel factory helper. Each destination calls a `<Name>Route` composable
+  in its feature package; C2 creates one-line placeholders `feature/signin/SignInRoute.kt`,
+  `feature/till/TillRoute.kt` and `feature/today/TodayRoute.kt`, which D2, E9 and H2b replace, so later tickets never edit `ZanaNavHost.kt` in the same wave.
   Not yet the activity content.
 - **Done when:** a Robolectric test navigates Page → Till → system Back; start destination comes from session state.
 - **Depends on:** A1, A5.
@@ -261,30 +261,56 @@ lands on the till, everyone else on their first tab. No home page is built until
 - **Done when:** signed-in app shows top app bar, navigation bar, Menu, Profile, notifications; a cashier starts on
   the till route; system Back walks the stack; no engine ids, JSON or "Published workspace" anywhere;
   screenshots `frame__owner`, `frame__cashier`, light and dark.
-- **Depends on:** C1–C9, H1 (the start route comes from `StartPage`, not from code in the frame).
+- **Depends on:** C1–C9, H1 (start route and tab order come from `StartPage`), H2a (Today state). The Today
+  destination already exists from C2; H2b fills it in the same wave without touching frame files.
 
 ### H1 Who lands where (haiku) — Wave 4
-- **Goal:** one tested rule for the first page after sign-in, so nobody gets a page that was never drawn.
-- **Rule:** (a) if the person's navigation gives a view with layout type `register`, start on it (cashiers, and
-  owners or managers who sell: one tap to selling); (b) otherwise start on the first tab `FrameModel` gives them;
-  (c) with no tab at all, start on Menu. No welcome page, no module list, no greeting.
-- **Files (new):** `domain/StartPage.kt`, `domain/StartPageTest.kt` (table tests: cashier, owner with a till, owner
-  without a till, bookkeeper, empty navigation). Pure Kotlin on `FrameModel`; no UI, no screenshot.
-- **Design source:** WS-App `cashier` ("cashiers get Till first", spec `tabbar`); DS-Native "Same 4 tabs + Menu;
-  role decides the tabs"; `ST/routes/workspace/index.tsx` ("Sell" is the first action for a person with a register).
-- **Done when:** tests pass; no role name and no module name appears in the code (the rule reads only the model).
+- **Goal:** one tested rule for the first page after sign-in and for where the Today tab sits.
+- **Rule:** (a) a person whose navigation gives a view with layout type `register` starts on the till (one tap to
+  selling); (b) everyone else starts on **Today**; (c) Today is a tab for everyone: first tab (DS-Native shell:
+  Today, then the role's tabs, then Menu), except that the till stays first for a person who has one.
+- **Files (new):** `domain/StartPage.kt` (`startRoute(model)`, `tabsWithToday(model)`), `domain/StartPageTest.kt`
+  (table tests: cashier, owner with a till, owner without a till, bookkeeper, empty navigation). Pure Kotlin on
+  `FrameModel`; no UI, no screenshot. Does not edit C1's files.
+- **Design source:** DS-Native "Customers list" navigation bar (◷ Today first) and rule "Same 4 tabs + Menu; role
+  decides the tabs"; WS-App `cashier` ("cashiers get Till first", spec `tabbar`).
+- **Done when:** tests pass; no role name and no module name in the code (the rule reads only the model).
 - **Depends on:** C1.
 
-### H2 "Today" page (not ticketed for building: blocked on a drawing) — after the pilot, with package 9
-- **Why blocked:** no board draws an app home. `DXR/Home-v2-Phone.dc.html` is the **website** home at 390 px (it
-  wraps "Home-v2", the 1280 px marketing page, in the website's fonts, 8,800 px tall), not a workspace page.
-  DS-Native draws a first tab called "Today" but not the page behind it; DS-IA maps the dashboard to
-  WS-Insights, which has no phone layout (decision 5). Studio's own home (`ST/routes/workspace/index.tsx`:
-  "Welcome", Resume work, Needs your attention, Quick actions, Apps) predates the design book and is not on any board.
-- **When the drawing exists:** `feature/today/` built from it with B components; data the Engine already publishes
-  for it: `/api/v1/system/navigation`, `/api/v2/requests?view=needs_action` (approvals waiting), and the published
-  till queries (`today_totals`, `recent_sales`). Anything else the drawing shows becomes a repo=kora ticket then.
-- **Depends on:** the designer's phone drawing of Today / Insights; package 9.
+### H2a Today: data and view model (sonnet) — Wave 4
+- **Goal:** the Today page's content, from data the Engine already publishes. Owner exception to the
+  nothing-undrawn rule: people without a till need a real home now; sections mirror Studio's home
+  (`ST/routes/workspace/index.tsx`, `ST/lib/home-manifest.ts`).
+- **Sections kept (in this order):** Welcome (name from `/api/v1/system/navigation` `user.full_name`); Needs your
+  attention (`/api/v2/requests?view=needs_action&kind=task`, at most 5, plus "more" flag); Quick actions (the
+  person's pages from `FrameModel`, till views first, capped like Studio's `maxQuickActions`); Apps (module groups
+  from `FrameModel`). **Dropped, no Engine data on the phone yet:** Resume work (favourites, recents and drafts are
+  kept in the browser by Studio; returns with package 7), metrics, setup checklist.
+- **Files (new):** `feature/today/TodayUiState.kt`, `feature/today/TodayViewModel.kt`, `data/AttentionRepository.kt`
+  (the requests call; may read but not edit `data/WorkspaceRepository.kt`), tests with fakes.
+- **Done when:** one immutable `TodayUiState` with a state per section (loading, items, empty, failed) so one
+  failed call never blanks the page; tests: all loaded, no requests ("You're all caught up"), requests fail while
+  the rest shows, offline with cached navigation, empty workspace; no module or record-type name in code.
+- **Depends on:** C1, C2.
+
+### H2b Today: page (sonnet) — Wave 5
+- **Goal:** the Today page built only from B components and DS-Native phone rules; no new visual pattern.
+- **Layout (DS-Native "Customers list" pattern: top app bar, then one scrolling column, 16 dp gutters, navigation
+  bar):** top app bar title "Today"; "Welcome, <name>" as a 16/700 subheading line; section headings caption
+  12/600 ink3; **Needs your attention** = rows in the card-row pattern (title, one detail line, chevron) with a B4
+  warning badge for the count, B7 empty state "You're all caught up", B5 alert + Retry on failure; **Quick
+  actions** = B1 buttons, full width, 48 dp, first one primary and the rest secondary; **Apps** = rows 48 dp with
+  icon, module name and chevron, opening that module's pages in Menu. B7 skeleton while loading. Section titles
+  and copy are Studio's.
+- **Files:** `feature/today/TodayScreen.kt` (new), `feature/today/TodayRoute.kt` (replace C2's placeholder),
+  `res/values/strings_today.xml`, `feature/today/TodayScreenshotTest.kt`.
+- **Design source:** `DXR/DS-Native.dc.html` (Android "Customers list"; shots `DXR/shots/DS-Native__<light|dark>__light__phone.png`);
+  spec `card-list`, `empty`, `alert`, `button`; content from `ST/routes/workspace/index.tsx`. There is no Today
+  board: when the designer draws one, this page is rebuilt to match it.
+- **Done when:** stateless `TodayScreen(state, on…)`; screenshots `today__loaded`, `today__caught-up`,
+  `today__loading`, `today__requests-failed`, `today__empty-workspace`, light and dark; touch targets ≥ 48 dp;
+  amounts and names never truncate at the largest font scale.
+- **Depends on:** H2a, B1, B4, B5, B7.
 
 ---
 
