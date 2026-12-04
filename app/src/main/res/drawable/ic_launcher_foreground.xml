@@ -1,10 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The Zana mark (ZanaMark) on the 108 dp adaptive grid: the 32-unit mark scaled 2x and centred at (22, 22). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M38,28 L49,28 L49,50 L68,28 L82,28 L60,53 L83,80 L69,80 L49,57 L49,80 L38,80 Z" />
+        android:pathData="M40,42 H68 L40,66 H68"
+        android:strokeColor="@color/zana_surface"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@color/zana_accent"
+        android:pathData="M65,40 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
 </vector>
