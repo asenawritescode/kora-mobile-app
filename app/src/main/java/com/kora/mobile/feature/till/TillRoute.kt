@@ -255,9 +255,19 @@ private fun TillWithSession(
         }
     if (refundOpen && refund != null) {
         BackHandler { refundOpen = false }
-        RefundRoute(container, scope, ready.catalog, refund, session, ready.currency, { refundOpen = false }, connection = links.connection)
+        RefundRoute(
+            container = container,
+            scope = scope,
+            catalog = ready.catalog,
+            refund = refund,
+            session = session,
+            currency = ready.currency,
+            onBack = { refundOpen = false },
+            connection = links.connection,
+        )
     } else if (cashOpen && options.isNotEmpty()) {
-        CashPage(container, scope, ready, till, options, links.connection ?: state.connection, toasts) { cashOpen = false }
+        val connection = links.connection ?: state.connection
+        CashPage(container, scope, ready, till, options, connection, toasts) { cashOpen = false }
     } else {
         val shown = links.connection?.let { state.copy(connection = it) } ?: state
         TillScreen(shown, actions, toasts, held = held)
