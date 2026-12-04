@@ -5,9 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -86,9 +87,9 @@ fun TillRoute(
     val session by container.session.state.collectAsStateWithLifecycle()
     val signedIn = session as? SessionState.SignedIn ?: return
     var attempt by remember { mutableIntStateOf(0) }
-    val setup by produceState<TillSetup>(TillSetup.Loading, signedIn.scope.key, route, attempt) {
-        value = TillSetup.Loading
-        value = loadSetup(container, signedIn.scope, route)
+    var setup by remember(signedIn.scope.key, route, attempt) { mutableStateOf<TillSetup>(TillSetup.Loading) }
+    LaunchedEffect(signedIn.scope.key, route, attempt) {
+        setup = loadSetup(container, signedIn.scope, route)
     }
     when (val ready = setup) {
         TillSetup.Loading ->
