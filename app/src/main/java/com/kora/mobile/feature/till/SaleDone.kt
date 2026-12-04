@@ -17,11 +17,15 @@ import com.kora.mobile.design.theme.tabular
 import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.Money
 
-/** Done screen after a cash sale: the paid total, the sale number and the one next step, "New sale". */
+/**
+ * Done screen after a cash sale: "Paid. Give <change> change." as the board words it, the paid total, the sale
+ * number and the one next step, "New sale".
+ */
 @Composable
 fun SaleDone(
     saleNumber: String,
     total: Money,
+    change: Money,
     currency: Currency,
     onNewSale: () -> Unit,
     modifier: Modifier = Modifier,
@@ -31,7 +35,7 @@ fun SaleDone(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ZanaSpace.m),
     ) {
-        Text(stringResource(R.string.till_done_title), style = ZanaTheme.type.title)
+        Text(stringResource(R.string.till_done_title, change.format(currency)), style = ZanaTheme.type.title)
         Text(total.format(currency), style = ZanaTheme.type.title.tabular())
         Text(stringResource(R.string.till_done_sale_number, saleNumber), style = ZanaTheme.type.body)
         ZanaButton(

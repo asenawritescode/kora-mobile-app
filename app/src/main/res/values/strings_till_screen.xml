@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="till_items_loading">Loading items…</string>
+    <string name="till_items_check_code" translatable="false">till-items</string>
+    <string name="till_setup_check_code" translatable="false">till-setup</string>
+    <string name="till_pay_back">Back to the sale</string>
+    <string name="till_problem_title">Sale not saved</string>
+    <string name="till_problem_cannot_save">Nothing was charged. Try again.</string>
+    <string name="till_problem_not_accepted">This till could not take the sale. Check the items and try again.</string>
+    <string name="till_message_held">Sale held.</string>
+</resources>

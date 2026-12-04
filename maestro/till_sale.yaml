@@ -1,0 +1,20 @@
+appId: com.kora.mobile
+---
+# A cash sale on the till. Requires a signed-in cashier whose workspace publishes a register page and has an open
+# till session (or an opening amount to type), and an item list with at least one item in stock.
+# Replace "Unga" with an item the workspace sells.
+- launchApp
+- assertVisible: "Till"
+- tapOn: "Search name, code or barcode"
+- inputText: "Unga"
+- tapOn: "Unga.*"
+- tapOn: "Review"
+- assertVisible: "Take payment"
+- tapOn: "Take payment"
+- assertVisible: "Cash received"
+- tapOn: "Cash received.*"
+- inputText: "1000"
+- tapOn: "Confirm cash payment"
+- assertVisible: "Paid. Give.*change."
+- tapOn: "New sale"
+- assertVisible: "Search name, code or barcode"

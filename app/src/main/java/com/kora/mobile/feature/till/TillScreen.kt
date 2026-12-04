@@ -1,0 +1,193 @@
+package com.kora.mobile.feature.till
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.kora.mobile.R
+import com.kora.mobile.data.SaleNumber
+import com.kora.mobile.design.components.ZanaAlert
+import com.kora.mobile.design.components.ZanaAlertTone
+import com.kora.mobile.design.components.ZanaSnackbarHost
+import com.kora.mobile.design.components.ZanaSnackbarState
+import com.kora.mobile.design.theme.ZanaBorder
+import com.kora.mobile.design.theme.ZanaRadius
+import com.kora.mobile.design.theme.ZanaSpace
+import com.kora.mobile.design.theme.ZanaTheme
+import com.kora.mobile.feature.states.LoadErrorPage
+
+/**
+ * The till: header, the finder, the sale bar, and over them the sale sheet (lines, then cash, then done). Stateless;
+ * [snackbar] shows the toasts of the till and of the gate around it.
+ */
+@Composable
+fun TillScreen(
+    state: TillUiState,
+    actions: TillActions,
+    snackbar: ZanaSnackbarState,
+    modifier: Modifier = Modifier,
+) {
+    val colors = ZanaTheme.colors
+    Column(modifier.fillMaxSize().background(colors.paper)) {
+        TillHeader(connection = state.connection, onBack = actions.onBack)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                state.loadFailed -> LoadErrorPage(stringResource(R.string.till_items_check_code), actions.onRetry)
+                state.loading ->
+                    Text(
+                        text = stringResource(R.string.till_items_loading),
+                        style = ZanaTheme.type.body,
+                        color = colors.ink2,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                else -> Finder(state.finder, actions.finder, Modifier.fillMaxSize())
+            }
+            ZanaSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        }
+        Box(Modifier.background(colors.paper).navigationBarsPadding()) {
+            SaleBar(state.sale.itemCount, state.sale.total, state.currency, actions.onReview)
+        }
+    }
+    val held = stringResource(R.string.till_message_held)
+    LaunchedEffect(state.message) {
+        if (state.message == TillMessage.Held) {
+            actions.onMessageShown()
+            snackbar.show(held)
+        }
+    }
+    if (state.step != SaleStep.Items) {
+        val sheet = sheetActions(actions, state.step)
+        SaleSheet(state.sale, sheet) { padding -> TillSheetPanel(state, actions, padding) }
+    }
+}
+
+private fun sheetActions(
+    actions: TillActions,
+    step: SaleStep,
+) = SaleSheetActions(
+    onClose = if (step == SaleStep.Done) actions.onNewSale else actions.onCloseSheet,
+    onHold = actions.onHold,
+    onSetQuantity = actions.onSetQuantity,
+    onRemove = actions.onRemove,
+    onTakePayment = actions.onTakePayment,
+)
+
+/** The sheet's paper panel for the step: the lines, the cash payment, or the paid sale. */
+@Composable
+internal fun TillSheetPanel(
+    state: TillUiState,
+    actions: TillActions,
+    modifier: Modifier = Modifier,
+) {
+    when (state.step) {
+        SaleStep.Pay ->
+            PanelFrame(state.sale, onBack = actions.onCloseSheet, modifier = modifier) {
+                state.problem?.let { ProblemAlert(it) }
+                PayCash(
+                    total = state.sale.total,
+                    currency = state.currency,
+                    cashGiven = state.cashGiven,
+                    onCashGivenChange = actions.onCashGiven,
+                    onTakeCash = actions.onTakeCash,
+                )
+            }
+        SaleStep.Done ->
+            PanelFrame(state.sale, onBack = null, title = state.paid?.number, modifier = modifier) {
+                state.paid?.let {
+                    SaleDone(it.number, it.total, it.change, state.currency, actions.onNewSale)
+                }
+            }
+        else ->
+            SaleSheetPanel(state.sale, sheetActions(actions, state.step), modifier)
+    }
+}
+
+@Composable
+private fun ProblemAlert(problem: SaleProblem) {
+    val text =
+        when (problem) {
+            SaleProblem.NotAccepted -> R.string.till_problem_not_accepted
+            SaleProblem.CannotSave -> R.string.till_problem_cannot_save
+        }
+    ZanaAlert(
+        title = stringResource(R.string.till_problem_title),
+        message = stringResource(text),
+        tone = ZanaAlertTone.Danger,
+        announce = true,
+        modifier = Modifier.padding(horizontal = ZanaSpace.l, vertical = ZanaSpace.m),
+    )
+}
+
+/** The sheet's frame for the payment steps: the same paper, corners and header as the lines, with a way back. */
+@Composable
+private fun PanelFrame(
+    sale: SaleSheetState,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    content: @Composable () -> Unit,
+) {
+    val colors = ZanaTheme.colors
+    val heading = title ?: (sale.number as? SaleNumber.Assigned)?.sale ?: stringResource(R.string.till_sale_new)
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(topStart = ZanaRadius.xl, topEnd = ZanaRadius.xl))
+                .background(colors.paper)
+                .semantics { paneTitle = heading },
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = ZanaSpace.s, end = ZanaSpace.l)
+                    .padding(vertical = ZanaSpace.s),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ZanaSpace.s),
+        ) {
+            if (onBack != null) {
+                TillTouch(
+                    onClick = onBack,
+                    description = stringResource(R.string.till_pay_back),
+                    radius = ZanaRadius.md,
+                ) {
+                    Glyph(Icons.AutoMirrored.Filled.KeyboardArrowLeft)
+                }
+            } else {
+                Box(Modifier.padding(start = ZanaSpace.m))
+            }
+            Text(
+                text = heading,
+                style = ZanaTheme.type.subheading.copy(fontWeight = FontWeight.Bold),
+                color = colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        HorizontalDivider(thickness = ZanaBorder.hairline, color = colors.line)
+        content()
+    }
+}

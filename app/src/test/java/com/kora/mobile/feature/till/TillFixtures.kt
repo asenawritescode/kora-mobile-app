@@ -1,6 +1,7 @@
 package com.kora.mobile.feature.till
 
 import androidx.test.core.app.ApplicationProvider
+import com.kora.mobile.core.contracts.EngineApplicationCatalog
 import com.kora.mobile.core.contracts.EngineContractDecoder
 import com.kora.mobile.core.contracts.decodeApplicationCatalog
 import com.kora.mobile.data.ExecuteResult
@@ -27,17 +28,21 @@ object TillFixtures {
             .getResourceAsStream(path)!!
             .use { it.readBytes().toString(Charsets.UTF_8) }
 
-    /** The contract of a shop whose catalogue lacks the operations named in [without]. */
-    fun contract(vararg without: String): TillContract {
+    /** The catalogue of a shop that lacks the operations named in [without]. */
+    fun catalog(vararg without: String): EngineApplicationCatalog {
         val catalog = JSONObject(text("till/application-catalog.json"))
         val operations = catalog.getJSONArray("published_operations")
         val kept = (0 until operations.length()).map { operations.getJSONObject(it) }
         val shown = kept.filter { op -> without.none { op.getString("operation_ref").endsWith("~$it") } }
         catalog.put("published_operations", JSONArray(shown))
-        val decoded =
-            EngineContractDecoder
-                .fromAssets(ApplicationProvider.getApplicationContext())
-                .decodeApplicationCatalog(catalog.toString())
+        return EngineContractDecoder
+            .fromAssets(ApplicationProvider.getApplicationContext())
+            .decodeApplicationCatalog(catalog.toString())
+    }
+
+    /** The contract of a shop whose catalogue lacks the operations named in [without]. */
+    fun contract(vararg without: String): TillContract {
+        val decoded = catalog(*without)
         val result = TillContractResolver.resolve(JSONObject(text("till/register-manifest.json")), decoded)
         return (result as? TillContractResult.Resolved ?: error("unresolved: $result")).contract
     }

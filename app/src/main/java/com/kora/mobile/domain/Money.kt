@@ -2,18 +2,25 @@ package com.kora.mobile.domain
 
 import kotlin.math.abs
 
-/** Decimal places and code of one currency, read from workspace settings. Nothing here names a currency. */
+/**
+ * Decimal places and code of one currency, read from workspace settings. Nothing here names a currency. An empty
+ * code is [PLAIN]: the workspace currency is unknown, so amounts show as plain numbers.
+ */
 data class Currency(
     val code: String,
     val decimals: Int,
 ) {
     init {
-        require(code.isNotBlank()) { "currency code is required" }
+        require(code.isEmpty() || code.isNotBlank()) { "currency code is required" }
         require(decimals in 0..MAX_DECIMALS) { "decimals must be 0..$MAX_DECIMALS" }
     }
 
-    private companion object {
-        const val MAX_DECIMALS = 3
+    companion object {
+        private const val MAX_DECIMALS = 3
+        private const val PLAIN_DECIMALS = 2
+
+        /** Used while the currency is unknown: two decimals and no code. */
+        val PLAIN = Currency("", PLAIN_DECIMALS)
     }
 }
 
@@ -45,7 +52,8 @@ value class Money(
                 "$wholeText.${fraction.toString().padStart(currency.decimals, '0')}"
             }
         val sign = if (minor < 0) "-" else ""
-        return "$sign${currency.code} $digits"
+        val prefix = if (currency.code.isEmpty()) "" else "${currency.code} "
+        return "$sign$prefix$digits"
     }
 
     private fun powerOfTen(exponent: Int): Long = (1..exponent).fold(1L) { acc, _ -> acc * DECIMAL_BASE }

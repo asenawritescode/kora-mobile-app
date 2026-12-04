@@ -93,6 +93,8 @@ data class SaleSheetState(
     val currency: Currency,
     val number: SaleNumber? = null,
     val supply: NumberSupply? = null,
+    /** False when the Engine publishes no hold operation for this user: the button is then not drawn. */
+    val holdOffered: Boolean = true,
 ) {
     val total: Money get() = lines.fold(Money(0)) { sum, view -> sum + view.line.amount }
     val itemCount: Int get() = lines.sumOf { it.line.quantity }
@@ -125,6 +127,7 @@ fun SaleSheet(
     state: SaleSheetState,
     actions: SaleSheetActions,
     modifier: Modifier = Modifier,
+    panel: @Composable (Modifier) -> Unit = { SaleSheetPanel(state, actions, it) },
 ) {
     ModalBottomSheet(
         onDismissRequest = actions.onClose,
@@ -136,7 +139,7 @@ fun SaleSheet(
         scrimColor = Color.Black.copy(alpha = SCRIM_ALPHA),
         dragHandle = null,
     ) {
-        SaleSheetPanel(state, actions, Modifier.padding(top = ZanaTillSize.sheetInset))
+        panel(Modifier.padding(top = ZanaTillSize.sheetInset))
     }
 }
 
@@ -158,7 +161,7 @@ internal fun SaleSheetPanel(
                 .background(colors.paper)
                 .semantics { paneTitle = title },
     ) {
-        SheetHeader(title = title, canHold = state.canHold, actions = actions)
+        SheetHeader(title = title, canHold = state.canHold, holdOffered = state.holdOffered, actions = actions)
         HorizontalDivider(thickness = ZanaBorder.hairline, color = colors.line)
         NumbersAlert(state)
         if (state.lines.isEmpty()) {
@@ -176,6 +179,7 @@ internal fun SaleSheetPanel(
 private fun SheetHeader(
     title: String,
     canHold: Boolean,
+    holdOffered: Boolean,
     actions: SaleSheetActions,
 ) {
     val colors = ZanaTheme.colors
@@ -203,28 +207,30 @@ private fun SheetHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        TillTouch(
-            onClick = actions.onHold,
-            enabled = canHold,
-            radius = ZanaRadius.md,
-            modifier = Modifier.alpha(if (canHold) 1f else HOLD_OFF),
-        ) {
-            val shape = RoundedCornerShape(ZanaRadius.md)
-            Box(
-                modifier =
-                    Modifier
-                        .height(ZanaTillSize.outlinedControl)
-                        .background(colors.paper, shape)
-                        .border(BorderStroke(ZanaBorder.hairline, colors.line2), shape)
-                        .padding(horizontal = ZanaSpace.m),
-                contentAlignment = Alignment.Center,
+        if (holdOffered) {
+            TillTouch(
+                onClick = actions.onHold,
+                enabled = canHold,
+                radius = ZanaRadius.md,
+                modifier = Modifier.alpha(if (canHold) 1f else HOLD_OFF),
             ) {
-                Text(
-                    text = stringResource(R.string.till_sale_hold),
-                    style = ZanaTheme.type.button,
-                    color = colors.ink,
-                    maxLines = 1,
-                )
+                val shape = RoundedCornerShape(ZanaRadius.md)
+                Box(
+                    modifier =
+                        Modifier
+                            .height(ZanaTillSize.outlinedControl)
+                            .background(colors.paper, shape)
+                            .border(BorderStroke(ZanaBorder.hairline, colors.line2), shape)
+                            .padding(horizontal = ZanaSpace.m),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.till_sale_hold),
+                        style = ZanaTheme.type.button,
+                        color = colors.ink,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

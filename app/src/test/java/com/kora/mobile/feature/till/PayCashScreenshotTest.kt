@@ -38,6 +38,6 @@ class PayCashScreenshotTest {
     @Test
     fun saleDone() =
         captureLightAndDark("sale-done__paid") {
-            SaleDone("S-0428", total, currency, {})
+            SaleDone("S-0428", total, Money(1500), currency, {})
         }
 }

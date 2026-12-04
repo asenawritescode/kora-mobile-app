@@ -12,16 +12,20 @@ import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.core.security.SecretVault
 import com.kora.mobile.data.AttentionRepository
 import com.kora.mobile.data.CloudAuthClient
+import com.kora.mobile.data.CurrencyRepository
 import com.kora.mobile.data.EngineFrameSources
 import com.kora.mobile.data.NavigationRepository
 import com.kora.mobile.data.NotificationsRepository
 import com.kora.mobile.data.PreferencesSessionMemory
 import com.kora.mobile.data.PreferencesStore
+import com.kora.mobile.data.SaleNumberStore
 import com.kora.mobile.data.SessionRepository
 import com.kora.mobile.data.SseRealtimeSource
 import com.kora.mobile.data.StoredWorkspaceInstances
+import com.kora.mobile.data.TillRepository
 import com.kora.mobile.data.WorkspaceRepository
 import com.kora.mobile.domain.model.Scope
+import com.kora.mobile.feature.till.CurrencySource
 
 /**
  * The app's dependencies, wired by hand and built once by the application. Screens reach it through
@@ -40,6 +44,7 @@ class AppContainer(
     val workspace =
         WorkspaceRepository(http, database, vault, EngineContractDecoder.fromAssets(appContext), canSync)
     val navigation = NavigationRepository(http, database, vault)
+    val currency = CurrencyRepository(http, database, vault)
     val attention = AttentionRepository(http, database, vault)
     val frameSources = EngineFrameSources(navigation, http)
     val preferences = PreferencesStore.of(appContext)
@@ -49,6 +54,16 @@ class AppContainer(
             vault,
             SseRealtimeSource { scope, path, query -> http.openEventStream(scope, path, query) },
         )
+    val till =
+        TillRepository(
+            http,
+            EngineContractDecoder.fromAssets(appContext),
+            database.localDao,
+            vault,
+            workspace.localRecords,
+        )
+    val saleNumbers = SaleNumberStore(database.localDao, vault)
+    val currencySource = CurrencySource(currency::currency)
     val session =
         SessionRepository(
             CloudAuthClient(BuildConfig.CLOUD_BASE_URL),

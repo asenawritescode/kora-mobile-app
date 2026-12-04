@@ -60,6 +60,7 @@ import com.kora.mobile.feature.signin.SignInRoute
 import com.kora.mobile.feature.states.LoadErrorPage
 import com.kora.mobile.feature.states.NoAccessPage
 import com.kora.mobile.feature.states.ProblemKind
+import com.kora.mobile.feature.till.TillRoute
 import com.kora.mobile.feature.today.TodayRoute
 import com.kora.mobile.navigation.FramePages
 import com.kora.mobile.navigation.Menu
@@ -169,6 +170,7 @@ private fun ReadyFrame(
     val pages =
         FramePages(
             today = { actions -> todayPage(model, navController, actions) },
+            till = { till -> TillRoute(route = till.route, onBack = { navController.openTab(Today) }) },
             menu = {
                 MenuPage(
                     model = model,

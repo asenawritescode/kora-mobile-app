@@ -18,6 +18,7 @@ class FramePages(
     val today: @Composable (topBarActions: @Composable RowScope.() -> Unit) -> Unit = { actions ->
         ZanaTopBar(title = stringResource(R.string.today_title), actions = actions)
     },
+    val till: @Composable (Till) -> Unit = { EmptyPage() },
     val page: @Composable (Page) -> Unit = { EmptyPage() },
     val menu: @Composable () -> Unit = { EmptyPage() },
     val profile: @Composable () -> Unit = { EmptyPage() },
