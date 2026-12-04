@@ -18,15 +18,32 @@ sealed interface RecordBody {
     data object Loaded : RecordBody
 }
 
-/** One entry of a section: a labelled value, or a child table's rows. */
+/** The record a linked value opens: its [type] (the Link field's options) and its [name]. */
+data class RecordLink(
+    val type: String,
+    val name: String,
+)
+
+/** The links of one child row: its title, and its facts by their index in [RecordRow.facts]. */
+data class RowLinks(
+    val title: RecordLink? = null,
+    val facts: Map<Int, RecordLink> = emptyMap(),
+)
+
+/**
+ * One entry of a section: a labelled value ([Fact.link] is set when the value opens a record), or a child table's
+ * rows ([Rows.links] holds one entry per row, or none).
+ */
 sealed interface RecordItem {
     data class Fact(
         val fact: RecordFact,
+        val link: RecordLink? = null,
     ) : RecordItem
 
     data class Rows(
         val label: String,
         val rows: List<RecordRow>,
+        val links: List<RowLinks> = emptyList(),
     ) : RecordItem
 }
 
@@ -54,4 +71,5 @@ data class RecordActions(
     val onEdit: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onBack: () -> Unit = {},
+    val onOpenLink: (RecordLink) -> Unit = {},
 )

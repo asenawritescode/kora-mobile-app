@@ -1,6 +1,8 @@
 package com.kora.mobile.feature.records.detail
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -63,6 +65,40 @@ class RecordScreenTest {
         rule.onNodeWithText("a.png").assertExists()
         rule.onNodeWithText("Part one").assertExists()
         rule.onNodeWithText("No rows.").assertExists()
+    }
+
+    @Test fun aLinkedValueOpensItsRecordFromTheValueAndFromAChildRow() {
+        val opened = mutableListOf<RecordLink>()
+        val supplier = RecordLink("Supplier", "SUPP-0001")
+        val item = RecordLink("Item", "ITEM-0001")
+        val bill =
+            loaded.copy(
+                sections =
+                    listOf(
+                        RecordSection(
+                            null,
+                            listOf(
+                                RecordItem.Fact(RecordFact("Supplier", Shown.Text("Acme Ltd")), supplier),
+                                RecordItem.Fact(RecordFact("Notes", Shown.Text("Paid"))),
+                                RecordItem.Rows(
+                                    "Lines",
+                                    listOf(RecordRow("c1", "Bolt", listOf(RecordFact("Unit", Shown.Text("Box"))))),
+                                    listOf(RowLinks(title = item, facts = mapOf(0 to supplier))),
+                                ),
+                            ),
+                        ),
+                    ),
+            )
+        rule.setContent {
+            ZanaTheme {
+                RecordScreen(bill, "alice", RecordActions(onOpenLink = { opened += it }), animated = false)
+            }
+        }
+        rule.onNodeWithText("Acme Ltd").assertHasClickAction().performClick()
+        rule.onNodeWithText("Bolt").performClick()
+        rule.onNodeWithText("Box").performClick()
+        rule.onNodeWithText("Paid").assertHasNoClickAction()
+        assertEquals(listOf(supplier, item, supplier), opened)
     }
 
     @Test fun editIsInTheTopBarOnlyWhenAllowed() {

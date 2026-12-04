@@ -78,8 +78,8 @@ class RecordViewModel(
         val values = buildMap { row.keys().forEach { key -> put(key, row.valueOrNull(key)) } }
         val visible = schema.fields.filter { !FormRules.isLayout(it) && FormRules.visible(it, values) }
         val children = childTypes(visible)
-        val labels = linkLabels(row, visible, children)
-        return RecordPageBuilder(currency.currency(), locale, labels).build(schema, row, children)
+        val lookup = linkLookup(row, visible, children)
+        return RecordPageBuilder(currency.currency(), locale, lookup).build(schema, row, children)
     }
 
     /** Each table field's child type, read once per distinct type. */
@@ -96,35 +96,45 @@ class RecordViewModel(
     }
 
     /** One read per distinct (target, value) pair among the Link fields of the record and of its child rows. */
-    private suspend fun linkLabels(
+    private suspend fun linkLookup(
         row: JSONObject,
         fields: List<FieldSchema>,
         children: Map<String, RecordType>,
-    ): Map<Pair<String, String>, String> {
+    ): LinkLookup {
         val wanted = linkValuesOf(row, fields).toMutableSet()
         for (table in fields.filter { it.fieldtype == TABLE }) {
             val child = children[table.options] ?: continue
             childRowsOf(row, table.fieldname).forEach { wanted += linkValuesOf(it, child.fields) }
         }
-        return coroutineScope {
-            wanted
-                .map { key -> async { labelFor(key.first, key.second)?.let { key to it } } }
-                .awaitAll()
-                .filterNotNull()
-                .toMap()
-        }
+        val reads =
+            coroutineScope {
+                wanted.map { key -> async { key to read(key.first, key.second) } }.awaitAll()
+            }
+        return LinkLookup(
+            labels = reads.mapNotNull { (key, read) -> read.label?.let { key to it } }.toMap(),
+            refused = reads.filter { it.second.refused }.map { it.first }.toSet(),
+        )
     }
 
     private suspend fun typeOf(target: String): RecordType? =
         (repository.schema(scope, target) as? RecordResult.Ok)?.value
 
-    private suspend fun labelFor(
+    /** The label of a linked record, and whether the person is refused the type or the record. */
+    private suspend fun read(
         target: String,
         value: String,
-    ): String? {
-        val schema = typeOf(target) ?: return null
+    ): LinkRead {
+        val found = repository.schema(scope, target)
+        val schema = (found as? RecordResult.Ok)?.value ?: return LinkRead(null, found is RecordResult.Refused)
         val resource = schema.resourceName.ifBlank { target }
-        val linked = (repository.get(scope, resource, value) as? RecordResult.Ok)?.value
-        return linked?.valueOrNull(schema.titleField)?.toString()?.takeIf(String::isNotBlank)
+        val linked = repository.get(scope, resource, value)
+        val record = (linked as? RecordResult.Ok)?.value
+        val label = record?.valueOrNull(schema.titleField)?.toString()?.takeIf(String::isNotBlank)
+        return LinkRead(label, linked is RecordResult.Refused)
     }
+
+    private data class LinkRead(
+        val label: String?,
+        val refused: Boolean,
+    )
 }

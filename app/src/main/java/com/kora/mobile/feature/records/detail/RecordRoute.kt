@@ -16,6 +16,7 @@ import com.kora.mobile.feature.records.CurrencySupplier
 /**
  * The record [name] of type [type] for the signed-in workspace. [repository] is the app's record repository (the
  * frame passes it). [onEdit] runs from the top bar's Edit button, which shows only when the person may edit.
+ * [onOpen] opens the record a linked value names.
  * Draws nothing while no one is signed in.
  */
 @Composable
@@ -26,6 +27,7 @@ fun RecordRoute(
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onOpen: (type: String, name: String) -> Unit = { _, _ -> },
 ) {
     val container = LocalAppContainer.current
     val session by container.session.state.collectAsStateWithLifecycle()
@@ -40,6 +42,9 @@ fun RecordRoute(
                 },
         )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val actions = remember(viewModel, onEdit, onBack) { RecordActions(onEdit, viewModel::retry, onBack) }
+    val actions =
+        remember(viewModel, onEdit, onBack, onOpen) {
+            RecordActions(onEdit, viewModel::retry, onBack) { onOpen(it.type, it.name) }
+        }
     RecordScreen(state = state, signedInAs = scope.userId, actions = actions, modifier = modifier)
 }

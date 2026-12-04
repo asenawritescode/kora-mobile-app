@@ -26,7 +26,7 @@ internal fun PageDestination(
     )
 }
 
-/** One record. Edit opens its form. */
+/** One record. Edit opens its form; a linked value opens the record it names. */
 @Composable
 internal fun RecordDestination(
     record: Record,
@@ -38,6 +38,7 @@ internal fun RecordDestination(
         repository = LocalAppContainer.current.records,
         onEdit = { navController.navigate(RecordForm(record.type, record.name)) },
         onBack = { navController.popBackStack() },
+        onOpen = { type, name -> navController.navigate(Record(type, name)) },
     )
 }
 

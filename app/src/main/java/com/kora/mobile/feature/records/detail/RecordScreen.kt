@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -30,14 +31,15 @@ import com.kora.mobile.design.components.ZanaButtonVariant
 import com.kora.mobile.design.components.ZanaEmptyKind
 import com.kora.mobile.design.components.ZanaEmptyState
 import com.kora.mobile.design.components.ZanaIconButton
+import com.kora.mobile.design.components.ZanaLinkText
 import com.kora.mobile.design.components.ZanaRecordCard
+import com.kora.mobile.design.components.ZanaRecordLinks
 import com.kora.mobile.design.components.zanaAnimationsEnabled
 import com.kora.mobile.design.components.zanaPlaceholder
 import com.kora.mobile.design.theme.ZanaRadius
 import com.kora.mobile.design.theme.ZanaSpace
 import com.kora.mobile.design.theme.ZanaTheme
 import com.kora.mobile.domain.records.Shown
-import com.kora.mobile.feature.records.list.RecordFact
 import com.kora.mobile.feature.states.LoadErrorPage
 import com.kora.mobile.feature.states.NoAccessPage
 import com.kora.mobile.frame.ZanaTopBar
@@ -61,7 +63,7 @@ fun RecordScreen(
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (state.body) {
                 RecordBody.Loading -> Loading(animated)
-                RecordBody.Loaded -> Loaded(state)
+                RecordBody.Loaded -> Loaded(state, actions)
                 RecordBody.NotFound -> NotFound(actions)
                 RecordBody.Refused ->
                     NoAccessPage(
@@ -93,7 +95,10 @@ private fun RowScope.EditAction(
 }
 
 @Composable
-private fun Loaded(state: RecordUiState) {
+private fun Loaded(
+    state: RecordUiState,
+    actions: RecordActions,
+) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ZanaSpace.l),
         verticalArrangement = Arrangement.spacedBy(ZanaSpace.l),
@@ -104,12 +109,15 @@ private fun Loaded(state: RecordUiState) {
             color = ZanaTheme.colors.ink,
             modifier = Modifier.semantics { heading() },
         )
-        state.sections.forEach { Section(it) }
+        state.sections.forEach { Section(it, actions) }
     }
 }
 
 @Composable
-private fun Section(section: RecordSection) {
+private fun Section(
+    section: RecordSection,
+    actions: RecordActions,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(ZanaSpace.m)) {
         section.title?.let {
             Text(
@@ -121,23 +129,41 @@ private fun Section(section: RecordSection) {
         }
         section.items.forEach { item ->
             when (item) {
-                is RecordItem.Fact -> Fact(item.fact)
-                is RecordItem.Rows -> ChildRows(item)
+                is RecordItem.Fact -> Fact(item, actions.onOpenLink)
+                is RecordItem.Rows -> ChildRows(item, actions.onOpenLink)
             }
         }
     }
 }
 
 @Composable
-private fun Fact(fact: RecordFact) {
-    Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        Text(text = fact.label, style = ZanaTheme.type.small, color = ZanaTheme.colors.ink3)
-        Text(text = fact.shown.read(), style = ZanaTheme.type.body, color = ZanaTheme.colors.ink)
+private fun Fact(
+    item: RecordItem.Fact,
+    onOpen: (RecordLink) -> Unit,
+) {
+    val link = item.link
+    val text = item.fact.shown.read()
+    // A linked value is its own button; the label above it is read first, so the pair is not merged.
+    val merged = if (link == null) Modifier.semantics(mergeDescendants = true) {} else Modifier
+    Column(modifier = Modifier.fillMaxWidth().then(merged)) {
+        Text(text = item.fact.label, style = ZanaTheme.type.small, color = ZanaTheme.colors.ink3)
+        if (link == null) {
+            Text(text = text, style = ZanaTheme.type.body, color = ZanaTheme.colors.ink)
+        } else {
+            ZanaLinkText(
+                text = text,
+                onClick = { onOpen(link) },
+                onClickLabel = stringResource(R.string.records_detail_open_link, item.fact.label),
+            )
+        }
     }
 }
 
 @Composable
-private fun ChildRows(item: RecordItem.Rows) {
+private fun ChildRows(
+    item: RecordItem.Rows,
+    onOpen: (RecordLink) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(ZanaSpace.s)) {
         Text(text = item.label, style = ZanaTheme.type.smallStrong, color = ZanaTheme.colors.ink2)
         if (item.rows.isEmpty()) {
@@ -147,11 +173,21 @@ private fun ChildRows(item: RecordItem.Rows) {
                 color = ZanaTheme.colors.ink3,
             )
         }
-        item.rows.forEach { row ->
+        val resources = LocalContext.current.resources
+        item.rows.forEachIndexed { index, row ->
+            val links = item.links.getOrNull(index)
             ZanaRecordCard(
                 title = row.title,
                 lines = row.facts.map { it.label to it.shown.read() },
                 onClick = null,
+                links =
+                    links?.takeIf { it.title != null || it.facts.isNotEmpty() }?.let {
+                        ZanaRecordLinks(
+                            labelOf = { text -> resources.getString(R.string.records_detail_open_link, text) },
+                            title = it.title?.let { link -> { onOpen(link) } },
+                            lines = it.facts.mapValues { (_, link) -> { onOpen(link) } },
+                        )
+                    },
             )
         }
     }
