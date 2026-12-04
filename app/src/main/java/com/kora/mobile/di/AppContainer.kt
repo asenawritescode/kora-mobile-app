@@ -1,0 +1,60 @@
+package com.kora.mobile.di
+
+import android.content.Context
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.kora.mobile.BuildConfig
+import com.kora.mobile.core.config.InstanceStore
+import com.kora.mobile.core.contracts.EngineContractDecoder
+import com.kora.mobile.core.database.KoraDatabase
+import com.kora.mobile.core.network.KoraHttpClient
+import com.kora.mobile.core.security.SecretVault
+import com.kora.mobile.data.CloudAuthClient
+import com.kora.mobile.data.NavigationRepository
+import com.kora.mobile.data.PreferencesSessionMemory
+import com.kora.mobile.data.SessionRepository
+import com.kora.mobile.data.StoredWorkspaceInstances
+import com.kora.mobile.data.WorkspaceRepository
+import com.kora.mobile.domain.model.Scope
+
+/**
+ * The app's dependencies, wired by hand and built once by the application. Screens reach it through
+ * [LocalAppContainer] in their `<Name>Route` composable and hand what a ViewModel needs to [factoryOf].
+ */
+class AppContainer(
+    context: Context,
+    canSync: (Scope) -> Boolean,
+) {
+    private val appContext = context.applicationContext
+    val instanceStore = InstanceStore(appContext)
+    val vault = SecretVault(appContext)
+    private val http = KoraHttpClient(vault)
+    private val database = KoraDatabase.get(appContext)
+
+    val workspace =
+        WorkspaceRepository(http, database, vault, EngineContractDecoder.fromAssets(appContext), canSync)
+    val navigation = NavigationRepository(http, database, vault)
+    val session =
+        SessionRepository(
+            CloudAuthClient(BuildConfig.CLOUD_BASE_URL),
+            http,
+            StoredWorkspaceInstances(instanceStore, BuildConfig.DEFAULT_SERVER_URL),
+            PreferencesSessionMemory(appContext),
+        )
+}
+
+/** The container of the running app. Provided by the activity content; a route read without one is a bug. */
+val LocalAppContainer =
+    staticCompositionLocalOf<AppContainer> { error("AppContainer is not provided") }
+
+/** A ViewModel factory for a ViewModel built from container parts: `viewModel(factory = factoryOf { Vm(a, b) })`. */
+@Suppress("UNCHECKED_CAST")
+fun <VM : ViewModel> factoryOf(create: () -> VM): ViewModelProvider.Factory =
+    object : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            val viewModel = create()
+            require(modelClass.isInstance(viewModel)) { "Factory builds ${viewModel::class}, not $modelClass" }
+            return viewModel as T
+        }
+    }
