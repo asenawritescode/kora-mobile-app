@@ -1,0 +1,14 @@
+{"data":{"modules":[
+ {"module":"sales","label":"Sales","doctypes":[
+  {"name":"Customer","resource_name":"customer","label":"Customers","icon":"users","is_child":false,"sort_order":2},
+  {"name":"SalesOrder","resource_name":"sales_order","label":"Sales Orders","is_child":false,"sort_order":1},
+  {"name":"SalesOrderLine","resource_name":"sales_order_line","label":"Lines","is_child":true},
+  {"name":"SalesSettings","resource_name":"sales_settings","label":"Sales Settings","is_child":false}]},
+ {"module":"stock","label":"Stock","order":0,"icon":"Boxes","doctypes":[
+  {"name":"Item","resource_name":"item","label":"Items","is_child":false},
+  {"name":"Bin","resource_name":"bin","label":"Bins","is_child":false,"show_in_sidebar":false}]},
+ {"module":"config","label":"Configuration","doctypes":[
+  {"name":"GeneralSettings","resource_name":"general_settings","label":"General Settings","is_child":false}]}],
+ "views":[{"name":"till","label":"Till","route":"/till","type":"register","module":"tenant.sales","icon":"cart"}],
+ "has_configuration":true,"user":{"name":"owner","roles":["System Manager"]},
+ "admin_capabilities":["doctypes","users"],"supported_capabilities":["requests.inbox.v2"]}}

@@ -1,0 +1,6 @@
+{"data":[
+ {"name":"till","route":"/till","layout":"register","label":"Till","module":"tenant.sales","status":"active"},
+ {"name":"day-close","route":"/day-close","layout":"workflow","label":"day-close","module":"Sales","status":"active"},
+ {"name":"customer-list","route":"/customer-list","layout":"table","label":"Customer list","module":"Sales","status":"active","purpose":"record_list"},
+ {"name":"old","route":"/old","layout":"workflow","label":"Old","module":"Sales","status":"retired"},
+ {"name":"orphan","route":"/orphan","layout":"workflow","label":"Orphan page","module":"Nowhere","status":"active"}]}

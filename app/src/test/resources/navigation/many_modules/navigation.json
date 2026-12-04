@@ -1,0 +1,116 @@
+{
+ "data": {
+  "modules": [
+   {
+    "module": "m1",
+    "label": "Module 01",
+    "order": 1,
+    "doctypes": [
+     {
+      "name": "Thing1",
+      "resource_name": "thing_1",
+      "label": "Thing 1",
+      "is_child": false
+     }
+    ]
+   },
+   {
+    "module": "m2",
+    "label": "Module 02",
+    "order": 2,
+    "doctypes": [
+     {
+      "name": "Thing2",
+      "resource_name": "thing_2",
+      "label": "Thing 2",
+      "is_child": false
+     }
+    ]
+   },
+   {
+    "module": "m3",
+    "label": "Module 03",
+    "order": 3,
+    "doctypes": [
+     {
+      "name": "Thing3",
+      "resource_name": "thing_3",
+      "label": "Thing 3",
+      "is_child": false
+     }
+    ]
+   },
+   {
+    "module": "m4",
+    "label": "Module 04",
+    "order": 4,
+    "doctypes": [
+     {
+      "name": "Thing4",
+      "resource_name": "thing_4",
+      "label": "Thing 4",
+      "is_child": false
+     }
+    ]
+   },
+   {
+    "module": "m5",
+    "label": "Module 05",
+    "order": 5,
+    "doctypes": [
+     {
+      "name": "Thing5",
+      "resource_name": "thing_5",
+      "label": "Thing 5",
+      "is_child": false
+     }
+    ]
+   },
+   {
+    "module": "m6",
+    "label": "Module 06",
+    "order": 6,
+    "doctypes": [
+     {
+      "name": "Thing6",
+      "resource_name": "thing_6",
+      "label": "Thing 6",
+      "is_child": false
+     }
+    ]
+   },
+   {
+    "module": "m7",
+    "label": "Module 07",
+    "order": 7,
+    "doctypes": [
+     {
+      "name": "Thing7",
+      "resource_name": "thing_7",
+      "label": "Thing 7",
+      "is_child": false
+     }
+    ]
+   },
+   {
+    "module": "m8",
+    "label": "Module 08",
+    "order": 8,
+    "doctypes": [
+     {
+      "name": "Thing8",
+      "resource_name": "thing_8",
+      "label": "Thing 8",
+      "is_child": false
+     }
+    ]
+   }
+  ],
+  "admin_capabilities": [
+   "doctypes"
+  ],
+  "supported_capabilities": [
+   "requests.inbox.v2"
+  ]
+ }
+}
