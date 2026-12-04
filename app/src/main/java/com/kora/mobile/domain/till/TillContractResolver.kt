@@ -161,6 +161,7 @@ private class Resolution(
                         ::ref,
                     ),
                 operations = operations(session, saleContext),
+                shift = shiftQueries(owned, saleContext),
             )
         val (fatal, skipped) = problems.partition { it.role in ContractRole.needed }
         return if (fatal.isEmpty()) {
@@ -246,14 +247,17 @@ private class Resolution(
     private fun operationRef(operation: EnginePublishedOperation): OperationRef {
         val properties = schemaProperties(operation.inputSchema.id, operation.inputSchema.version)
         val inputs =
-            properties.keys().asSequence().associateWith { name ->
-                val property = properties.optJSONObject(name)
-                InputSpec(
-                    property?.optString("type")?.takeIf(String::isNotEmpty),
-                    strings(property?.optJSONArray("enum")),
-                )
-            }
+            properties.keys().asSequence().associateWith { name -> inputSpec(properties.optJSONObject(name)) }
         return OperationRef(operation.operationRef, operation.ownerModuleId, inputs)
+    }
+
+    private fun inputSpec(property: JSONObject?): InputSpec {
+        val entry = property?.optJSONObject("items")?.optJSONObject("properties")
+        return InputSpec(
+            property?.optString("type")?.takeIf(String::isNotEmpty),
+            strings(property?.optJSONArray("enum")),
+            entry?.keys()?.asSequence()?.associateWith { inputSpec(entry.optJSONObject(it)) } ?: emptyMap(),
+        )
     }
 
     private fun operations(
@@ -355,7 +359,8 @@ private class Resolution(
         val matches =
             owned.mapNotNull { operation ->
                 val fields = operation.inputs.keys
-                val rest = fields.filter { it !in rowFields && it !in Field.DIFFERENCE }
+                val held = heldClose(operation)
+                val rest = fields.filter { it !in rowFields && it !in Field.DIFFERENCE && it != held?.field }
                 val count = rest.singleOrNull() ?: return@mapNotNull null
                 val type = operation.inputs.getValue(count).type
                 val fromRow = fields.filter { it in rowFields }
@@ -377,9 +382,55 @@ private class Resolution(
                     fromRow,
                     difference,
                     operation.inputs[Field.DIFFERENCE[0]]?.options.orEmpty(),
+                    held,
                 )
             }
         return only(ContractRole.Close, matches) { it.operation.ref }
+    }
+
+    /**
+     * The list input whose entries are a held sale and a choice between two words: an entry field of text and
+     * one that lists exactly two options, the one reading "keep" being the one that leaves the sale held.
+     */
+    private fun heldClose(operation: OperationRef): HeldClose? =
+        operation.inputs.firstNotNullOfOrNull { (field, spec) -> heldEntry(field, spec) }
+
+    private fun heldEntry(
+        field: String,
+        spec: InputSpec,
+    ): HeldClose? {
+        val choice = spec.entry.entries.singleOrNull { it.value.options.size == 2 }
+        val sale = spec.entry.keys.singleOrNull { it != choice?.key }
+        if (spec.type != "array" || choice == null || sale == null) return null
+        val options = choice.value.options
+        val keep = options.firstOrNull { it.equals("keep", ignoreCase = true) } ?: options[0]
+        return HeldClose(field, sale, choice.key, keep, options.first { it != keep })
+    }
+
+    /**
+     * The shift report queries, each the one that carries its fields. Payments by method are the query with exactly
+     * a method, a count and a total (a query with more, such as one by account, is another report). Payments taken
+     * and given back have the same shape, so the word "refund" in the name tells them apart, as the direction word
+     * does for cash movements.
+     */
+    private fun shiftQueries(
+        owned: List<EnginePublishedQuery>,
+        saleContext: Map<String, String>,
+    ): ShiftQueries {
+        fun pick(
+            role: ContractRole,
+            vararg fields: String,
+        ) = shaped(role, owned, saleContext, *fields)
+        val perMethod = owned.filter { it.allowedFields.toSet() == setOf("method", "payment_count", "total") }
+        val (given, taken) = perMethod.partition { "refund" in it.name.split('_') || "refunds" in it.name.split('_') }
+        return ShiftQueries(
+            header = pick(ContractRole.ShiftHeader, "register", "creation", "status", "shift"),
+            closed = pick(ContractRole.ClosedReport, "z_number", "closing_count", "taken_out"),
+            sales = pick(ContractRole.ReportSales, "sale_count", "gross"),
+            payouts = pick(ContractRole.ReportPayouts, "payout_count", "reason", "total"),
+            methods = only(ContractRole.PaymentTotals, taken) { it.name }?.let(::ref),
+            refunds = only(ContractRole.RefundTotals, given) { it.name }?.let(::ref),
+        )
     }
 
     /**

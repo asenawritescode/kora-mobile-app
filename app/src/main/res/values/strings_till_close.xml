@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="till_close_step_count">Count cash</string>
+    <string name="till_close_step_difference">Check difference</string>
+    <string name="till_close_step_report">Z report</string>
+    <string name="till_close_back">Back</string>
+
+    <string name="till_close_count_title">Count the cash drawer</string>
+    <string name="till_close_count_intro">Count before you see what the till expects. That keeps every count honest.</string>
+    <string name="till_close_count_field">Cash counted</string>
+    <string name="till_close_count_error">Type the cash you counted. Use 0 if the drawer is empty.</string>
+    <string name="till_close_count_next">Next: compare with the till</string>
+    <string name="till_close_count_checking">Checking the till</string>
+    <string name="till_close_cancel">Cancel, keep selling</string>
+
+    <string name="till_close_difference_title">Check the difference</string>
+    <string name="till_close_subtitle_since">Shift since %1$s</string>
+    <string name="till_close_subtitle_sales">%1$d sales</string>
+    <string name="till_close_subtitle_separator" translatable="false">" · "</string>
+    <string name="till_close_cash">Cash</string>
+    <string name="till_close_expected">Expected</string>
+    <string name="till_close_counted">Counted</string>
+    <string name="till_close_difference">Difference</string>
+    <string name="till_close_tag_short">Short</string>
+    <string name="till_close_tag_over">Over</string>
+    <string name="till_close_tag_matches">Matches</string>
+    <string name="till_close_how_expected">How the till works out expected cash</string>
+    <string name="till_close_term_float">Opening float</string>
+    <string name="till_close_term_sales">Cash sales (%1$d)</string>
+    <string name="till_close_term_refunds">Cash refunds (%1$d)</string>
+    <string name="till_close_term_payouts">Pay-outs (%1$d)</string>
+    <string name="till_close_term_payins">Pay-ins (%1$d)</string>
+    <string name="till_close_term_expected">Expected in the drawer</string>
+    <string name="till_close_reason_short">Why is the cash short?</string>
+    <string name="till_close_reason_over">Why is there extra cash?</string>
+    <string name="till_close_reason_text">A big difference needs a reason. The owner sees it on the Z report.</string>
+    <string name="till_close_reason_error">Pick a reason before closing.</string>
+    <string name="till_close_note">What happened</string>
+    <string name="till_close_left">Leave in the drawer for the next shift</string>
+    <string name="till_close_safe">Take to the safe or bank</string>
+    <string name="till_close_held_title">Held sales on this till (%1$d)</string>
+    <string name="till_close_held_text">Keep each one for the next shift, or void it. A sale you leave alone is kept.</string>
+    <string name="till_close_held_keep">Keep</string>
+    <string name="till_close_held_void">Void</string>
+    <string name="till_close_ends">Closing ends this shift. No more sales can go on it, and the Z report is saved for good.</string>
+    <string name="till_close_recount">Recount</string>
+    <string name="till_close_button">Close till</string>
+    <string name="till_close_busy">Closing the till</string>
+
+    <string name="till_close_refused_title">The till was not closed</string>
+    <string name="till_close_refused_fallback">The shop did not accept it. Check the count and try again.</string>
+    <string name="till_close_offline_title">No connection</string>
+    <string name="till_close_offline_text">Closing needs a connection. Nothing was changed. Try again when you are online.</string>
+    <string name="till_close_unconfirmed_title">Not confirmed yet</string>
+    <string name="till_close_unconfirmed_text">The shop has not answered yet. Try again: the till will not close twice.</string>
+
+    <string name="till_report_z_title">Z report %1$s</string>
+    <string name="till_report_z_title_plain">Z report</string>
+    <string name="till_report_x_title">X report</string>
+    <string name="till_report_x_text">Totals so far. The shift stays open.</string>
+    <string name="till_report_closed_title">Till closed at %1$s</string>
+    <string name="till_report_closed_text">Z report %1$s is saved.</string>
+    <string name="till_report_closed_text_plain">The Z report is saved.</string>
+    <string name="till_report_sales">Sales (%1$d)</string>
+    <string name="till_report_sales_plain">Sales</string>
+    <string name="till_report_refunds">Refunds (%1$d)</string>
+    <string name="till_report_refunds_method">Refunds (%1$d, %2$s)</string>
+    <string name="till_report_voided">Voided sales</string>
+    <string name="till_report_held">Held, not counted</string>
+    <string name="till_report_payouts">Pay-outs (%1$d, %2$s)</string>
+    <string name="till_report_payouts_plain">Pay-outs (%1$d)</string>
+    <string name="till_report_cash_short">Cash short</string>
+    <string name="till_report_cash_over">Cash over</string>
+    <string name="till_report_cash_matches">Cash matches</string>
+    <string name="till_report_cash_expected_so_far">Expected in the drawer so far</string>
+    <string name="till_report_cash_line">Expected %1$s, counted %2$s.</string>
+    <string name="till_report_cash_reason">Reason: %1$s.</string>
+    <string name="till_report_left">Left in the drawer: %1$s</string>
+    <string name="till_report_safe">To the safe: %1$s</string>
+    <string name="till_report_done">Done</string>
+    <string name="till_report_loading">Reading the report</string>
+    <string name="till_report_unavailable_title">No report to show</string>
+    <string name="till_report_unavailable_text">The shop shares no totals for this till, or they could not be read.</string>
+    <string name="till_report_time_range">%1$s to %2$s</string>
+    <string name="till_report_menu">X report</string>
+    <string name="till_report_menu_hint">Totals so far. The shift stays open.</string>
+
+    <string name="till_closed_title_counter">%1$s is closed</string>
+    <string name="till_closed_title">The till is closed</string>
+    <string name="till_closed_text">%1$s ended the shift at %2$s.</string>
+    <string name="till_closed_text_plain">The shift ended at %1$s.</string>
+    <string name="till_closed_left">%1$s is in the drawer for the next shift.</string>
+    <string name="till_closed_open">Open till</string>
+    <string name="till_closed_see_report">See Z report</string>
+    <string name="till_closed_leave">Leave the till</string>
+
+    <string name="till_menu_close_blocked_hint">Finish or hold the open sale first</string>
+</resources>
