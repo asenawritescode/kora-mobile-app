@@ -227,7 +227,8 @@ class TillOfflineColdStartTest {
             assertNull(opened.openedFloat)
 
             val till = cold.till()
-            val ready = till.state.await { !it.loading }
+            // The saved items show first; the chip turns Offline once the Engine read has failed.
+            val ready = till.state.await { !it.loading && it.connection == TillConnection.Offline }
             assertFalse(ready.loadFailed)
             assertEquals(TillConnection.Offline, ready.connection)
             val item = ready.finder.shelf.first()

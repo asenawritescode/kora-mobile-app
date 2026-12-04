@@ -25,13 +25,16 @@ class CurrencyRepository(
     constructor(http: KoraHttpClient, db: KoraDatabase, vault: PayloadCipher) :
         this(db.localDao, vault, { scope, path, query -> http.get(scope, path, query) })
 
-    suspend fun currency(scope: Scope): Currency? {
-        val settings = fetchOrSaved(scope) ?: return null
-        return currencyFromSettings(
+    suspend fun currency(scope: Scope): Currency? = fetchOrSaved(scope)?.let(::currencyOf)
+
+    /** The saved currency alone, without asking the Engine; null when none was saved. */
+    suspend fun savedCurrency(scope: Scope): Currency? = savedCopy(scope)?.let(::currencyOf)
+
+    private fun currencyOf(settings: JSONObject): Currency? =
+        currencyFromSettings(
             code = settings.optString(CODE_KEY),
             decimals = settings.optIntOrNull(PRECISION_KEY),
         )
-    }
 
     /** Network first; on any failure the saved copy; null when there is neither. */
     @Suppress("TooGenericExceptionCaught", "SwallowedException") // any failure falls back to the saved copy

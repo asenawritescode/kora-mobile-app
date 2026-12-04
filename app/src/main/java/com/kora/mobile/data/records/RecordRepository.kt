@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
 
 /** What a page route shows: a plain list of one record type, or a page the Engine composed. */
 sealed interface PageKind {
@@ -185,7 +186,23 @@ class EngineRecordRepository(
         type: String,
     ) = outcome { RecordTypeDecoder.decode(schemas.schema(scope, type)) }
 
+    /** Answers kept for a minute: the frame and the page both ask what a page is, and most pages have no manifest. */
+    private val pageKinds = ConcurrentHashMap<String, Pair<Long, RecordResult<PageKind>>>()
+
     override suspend fun pageKind(
+        scope: Scope,
+        route: String,
+    ): RecordResult<PageKind> {
+        val key = "${scope.key}|$route"
+        val now = System.nanoTime()
+        pageKinds[key]?.takeIf { now - it.first < PAGE_KIND_TTL_NANOS }?.let { return it.second }
+        val result = fetchPageKind(scope, route)
+        // Only a settled answer is kept; a failure is asked again.
+        if (result is RecordResult.Ok || result is RecordResult.NotFound) pageKinds[key] = now to result
+        return result
+    }
+
+    private suspend fun fetchPageKind(
         scope: Scope,
         route: String,
     ): RecordResult<PageKind> {
@@ -313,6 +330,7 @@ private fun KoraError.toResult(): RecordResult<Nothing> =
     }
 
 private const val HTTP_NOT_FOUND = 404
+private const val PAGE_KIND_TTL_NANOS = 60_000_000_000L
 private const val HTTP_CONFLICT = 409
 private val REFUSED_STATUSES = setOf(401, 403)
 private val INVALID_STATUSES = setOf(400, 422, HTTP_CONFLICT)

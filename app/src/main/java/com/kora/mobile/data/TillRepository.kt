@@ -178,6 +178,13 @@ class TillRepository(
         }
     }
 
+    /** The rows of [query] saved by the last full [load], or null when none were. Never calls the Engine. */
+    suspend fun savedRows(
+        scope: Scope,
+        query: QueryRef,
+        input: JSONObject = JSONObject(),
+    ): List<JSONObject>? = saved(scope, query, input)
+
     /** The saved rows of [query] as they change: emits after every [load], and from the first collect while offline. */
     fun observe(
         scope: Scope,
