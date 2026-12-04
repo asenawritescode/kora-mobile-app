@@ -34,6 +34,7 @@ data class FieldSchema(
     val constraints: List<FieldConstraint> = emptyList(),
     val collapsible: Boolean = false,
     val collapsed: Boolean = false,
+    val computed: String? = null,
 )
 data class FieldConstraint(
     val type: String,
