@@ -53,4 +53,15 @@ class ZanaNavHostTest {
     fun opensOnTheDestinationGivenByTheSession() {
         assertTrue(show(SignIn).currentDestination!!.hasRoute<SignIn>())
     }
+
+    @Test
+    fun todayIsADestinationOfTheNavHost() {
+        val controller = show(Today)
+        assertTrue(controller.currentDestination!!.hasRoute<Today>())
+
+        rule.runOnUiThread { controller.navigate(Page(HOME_ROUTE)) }
+        rule.waitForIdle()
+        systemBack()
+        assertTrue(controller.currentDestination!!.hasRoute<Today>())
+    }
 }

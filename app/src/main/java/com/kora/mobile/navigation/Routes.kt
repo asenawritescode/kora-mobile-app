@@ -10,6 +10,10 @@ const val HOME_ROUTE = "/workspace"
 @Serializable
 data object SignIn
 
+/** The Today page: what needs attention now. Opens for everyone without a till. */
+@Serializable
+data object Today
+
 /** A page of the workspace, addressed like Studio: `/workspace/<resource>`. */
 @Serializable
 data class Page(
