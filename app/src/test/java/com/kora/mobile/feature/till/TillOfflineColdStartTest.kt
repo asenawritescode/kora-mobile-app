@@ -230,7 +230,7 @@ class TillOfflineColdStartTest {
             val ready = till.state.await { !it.loading }
             assertFalse(ready.loadFailed)
             assertEquals(TillConnection.Offline, ready.connection)
-            val item = ready.finder.favourites.first()
+            val item = ready.finder.shelf.first()
             till.onAdd(item)
             val withLine = till.state.await { it.sale.lines.isNotEmpty() }
             assertEquals("SALE-00101", (withLine.sale.number as com.kora.mobile.data.SaleNumber.Assigned).sale)
