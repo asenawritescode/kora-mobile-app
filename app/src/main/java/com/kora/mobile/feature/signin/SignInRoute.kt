@@ -1,9 +1,54 @@
 package com.kora.mobile.feature.signin
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kora.mobile.BuildConfig
+import com.kora.mobile.data.SessionState
+import com.kora.mobile.di.LocalAppContainer
+import com.kora.mobile.di.factoryOf
+import kotlinx.coroutines.flow.StateFlow
 
-/** Placeholder; D2 replaces this file with the sign-in screen. */
+/** Sign-in destination: wires the view model to the session and the links to the browser. */
 @Composable
-fun SignInRoute(modifier: Modifier = Modifier) = Box(modifier)
+fun SignInRoute(modifier: Modifier = Modifier) {
+    val session = LocalAppContainer.current.session
+    val viewModel: SignInViewModel =
+        viewModel(
+            factory =
+                factoryOf {
+                    SignInViewModel(
+                        object : SigningIn {
+                            override val state: StateFlow<SessionState> = session.state
+
+                            override suspend fun signIn(
+                                email: String,
+                                password: String,
+                            ) = session.signIn(email, password)
+                        },
+                    )
+                },
+        )
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val uri = LocalUriHandler.current
+    val links = remember { SignInLinks.of(BuildConfig.CLOUD_BASE_URL) }
+    val actions =
+        remember(viewModel, uri, links) {
+            SignInActions(
+                onEmailChange = viewModel::onEmailChange,
+                onPasswordChange = viewModel::onPasswordChange,
+                onTogglePassword = viewModel::onTogglePassword,
+                onContinue = viewModel::onContinue,
+                onChangeEmail = viewModel::onChangeEmail,
+                onForgotPassword = { uri.openUri(links.reset) },
+                onCreateWorkspace = { uri.openUri(links.create) },
+                onPrivacy = { uri.openUri(links.privacy) },
+                onHelp = { uri.openUri(links.help) },
+            )
+        }
+    SignInScreen(state = state, actions = actions, modifier = modifier)
+}
