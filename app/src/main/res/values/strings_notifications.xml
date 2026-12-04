@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_mark_all_read">Mark all as read</string>
+    <string name="notifications_filter_all">All</string>
+    <!-- Tab with the number of unread notifications. -->
+    <string name="notifications_filter_unread">Unread %1$d</string>
+    <string name="notifications_filter_mentions">Mentions</string>
+    <string name="notifications_empty_title">You’re all caught up</string>
+    <string name="notifications_empty_text">Mentions, approvals and stock alerts show here.</string>
+    <!-- Spoken state of a row that has not been opened yet. -->
+    <string name="notifications_state_unread">Unread</string>
+    <string name="notifications_footer">Kept for 30 days. Choose what also goes to WhatsApp or email in Settings, Notifications.</string>
+    <string name="notifications_settings">Notification settings</string>
+</resources>
