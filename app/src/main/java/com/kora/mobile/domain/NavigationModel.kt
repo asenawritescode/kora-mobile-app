@@ -88,6 +88,9 @@ data class FrameModel(
     val approvals: ApprovalCount?,
     val isAdmin: Boolean,
 ) {
+    /** True when the workspace publishes the request inbox: its tab is in the bar, or its count was read. */
+    val offersApprovals: Boolean get() = approvals != null || tabs.any { it.kind == TabKind.Approvals }
+
     companion object {
         val EMPTY = FrameModel(emptyList(), emptyList(), null, null, false)
     }
@@ -102,6 +105,9 @@ object NavigationModel {
     const val MAX_TABS = 4
     private const val MAX_REGISTER_TABS = 2
     const val APPROVALS_ROUTE = "/workspace/requests"
+
+    /** True for the approvals inbox's own route: Studio's `/workspace/requests`, with or without a final slash. */
+    fun isApprovalsRoute(route: String): Boolean = route.trimEnd('/') == APPROVALS_ROUTE
 
     fun build(input: NavigationInput): FrameModel {
         val modules = input.modules.sortedWith(moduleOrder)
