@@ -128,6 +128,12 @@ class ZanaTokensTest {
         assertEquals(48.dp, ZanaSize.touch)
         assertEquals(48.dp, ZanaSize.mainAction)
         assertEquals(64.dp, ZanaSize.navigationBar)
+        assertEquals(32.dp, ZanaSize.chip)
+        assertEquals(22.dp, ZanaSize.badge)
+        assertEquals(24.dp, ZanaSize.avatarSmall)
+        assertEquals(32.dp, ZanaSize.avatarMedium)
+        assertEquals(40.dp, ZanaSize.avatarLarge)
+        assertEquals(56.dp, ZanaSize.avatarXLarge)
         assertEquals(
             listOf(100, 120, 140, 160, 200, 280, 1200),
             listOf(

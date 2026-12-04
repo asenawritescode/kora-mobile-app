@@ -170,6 +170,18 @@ object ZanaSize {
     val touch: Dp = 48.dp
     val mainAction: Dp = 48.dp
     val navigationBar: Dp = 64.dp
+
+    /** Filter chip pill height (board: 32 px). */
+    val chip: Dp = 32.dp
+
+    /** Status badge height (board: 22 px). */
+    val badge: Dp = 22.dp
+
+    /** Avatar diameters (board: 24, 32, 40 and 56 px). */
+    val avatarSmall: Dp = 24.dp
+    val avatarMedium: Dp = 32.dp
+    val avatarLarge: Dp = 40.dp
+    val avatarXLarge: Dp = 56.dp
 }
 
 /** Motion durations in milliseconds and the shared easing curve. */
