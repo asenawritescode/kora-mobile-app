@@ -22,7 +22,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -300,7 +299,8 @@ private fun ReadyFrame(
             },
         )
     // The Ask Zana button shows unless the Engine refuses this person the assistant; the page is read when it opens.
-    val askAvailable by produceState(true, scope.key) { value = container.askZana.available(scope) }
+    var askAvailable by remember(scope.key) { mutableStateOf(true) }
+    LaunchedEffect(scope.key) { askAvailable = container.askZana.available(scope) }
     var askFrom by remember { mutableStateOf<AskContext?>(null) }
     CompositionLocalProvider(
         LocalAskZana provides
