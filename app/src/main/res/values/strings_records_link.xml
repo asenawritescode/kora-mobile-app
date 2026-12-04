@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Link picker (ticket R11). %1$s is the field's label. -->
+    <string name="records_link_placeholder">Search</string>
+    <string name="records_link_search_label">Search %1$s</string>
+    <string name="records_link_search_placeholder">Type at least 2 letters</string>
+    <string name="records_link_close">Close the search</string>
+    <string name="records_link_no_match">No match. Try other letters.</string>
+    <string name="records_link_loading">Looking&#8230;</string>
+    <string name="records_link_offline">You are offline. Search again when you are back online.</string>
+    <string name="records_link_failed">Could not search just now. Try again.</string>
+    <string name="records_link_clear">Clear %1$s</string>
+</resources>

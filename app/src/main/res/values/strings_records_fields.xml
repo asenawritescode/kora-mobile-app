@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Field editors of a record form (ticket R10). -->
+    <string name="records_field_choose_one">Choose one</string>
+    <string name="records_field_choice_none">None</string>
+    <string name="records_field_list_close">Close the list</string>
+    <string name="records_field_list_search">Search the list</string>
+    <string name="records_field_list_no_match">Nothing matches.</string>
+
+    <string name="records_field_date_pick_title">Pick a date</string>
+    <string name="records_field_time_pick_title">Pick a time</string>
+    <string name="records_field_date_confirm">OK</string>
+    <string name="records_field_date_cancel">Cancel</string>
+    <string name="records_field_date_clear">Clear</string>
+
+    <string name="records_field_yes">Yes</string>
+    <string name="records_field_no">No</string>
+    <string name="records_field_no_value">&#8212;</string>
+
+    <!-- A field the phone cannot edit yet: a table, a photo, or a kind this app does not know. -->
+    <string name="records_field_finish_title">Finish this one on a computer</string>
+    <string name="records_field_finish_message">%1$s cannot be filled in on the phone yet.</string>
+
+    <!-- Why a value is refused, by kind. A constraint with its own message shows that message instead. -->
+    <string name="records_field_problem_required">Fill this in.</string>
+    <string name="records_field_problem_too_small">That number is too small.</string>
+    <string name="records_field_problem_too_large">That number is too large.</string>
+    <string name="records_field_problem_too_short">That is too short.</string>
+    <string name="records_field_problem_too_long">That is too long.</string>
+    <string name="records_field_problem_wrong_format">That is not in the right form.</string>
+    <string name="records_field_problem_not_allowed">Choose one of the listed options.</string>
+    <string name="records_field_problem_refused">That value is not allowed.</string>
+</resources>
