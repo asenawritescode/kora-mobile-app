@@ -36,7 +36,10 @@ data class ScreenSource(
 )
 
 /** Waiting approvals: the page size, with [more] when the inbox has another page. */
-data class ApprovalCount(val count: Int, val more: Boolean) {
+data class ApprovalCount(
+    val count: Int,
+    val more: Boolean,
+) {
     val label: String get() = if (more) "$count+" else count.toString()
 }
 
@@ -53,14 +56,29 @@ data class NavigationInput(
 enum class TabKind { Register, Approvals, Module }
 
 /** A navigation-bar tab. [label] is null for approvals: the UI names it. [badge] is the waiting-approvals label. */
-data class NavTab(val kind: TabKind, val label: String?, val route: String, val icon: String? = null, val badge: String? = null)
+data class NavTab(
+    val kind: TabKind,
+    val label: String?,
+    val route: String,
+    val icon: String? = null,
+    val badge: String? = null,
+)
 
 enum class GroupKind { Headless, Module, Settings }
 
-data class MenuItem(val label: String, val route: String, val icon: String? = null)
+data class MenuItem(
+    val label: String,
+    val route: String,
+    val icon: String? = null,
+)
 
 /** A Menu section. [label] is null for headless and settings groups: the UI names them. */
-data class MenuGroup(val kind: GroupKind, val label: String?, val items: List<MenuItem>, val icon: String? = null)
+data class MenuGroup(
+    val kind: GroupKind,
+    val label: String?,
+    val items: List<MenuItem>,
+    val icon: String? = null,
+)
 
 /** What the app frame draws: up to [MAX_TABS] tabs, the Menu and where a person starts. */
 data class FrameModel(
@@ -75,7 +93,11 @@ data class FrameModel(
     }
 }
 
-/** The rules of Studio's `sidebar-model.ts`, `module-navigation.ts` and `MobileBottomBar.tsx`, as pure functions. */
+/**
+ * The rules of Studio's `sidebar-model.ts`, `module-navigation.ts` and `MobileBottomBar.tsx`, as pure functions.
+ * One object holds the rules of one Studio model; its small private steps are tested through build().
+ */
+@Suppress("TooManyFunctions")
 object NavigationModel {
     const val MAX_TABS = 4
     private const val MAX_REGISTER_TABS = 2
@@ -92,50 +114,104 @@ object NavigationModel {
         val groups = entries.map { it.second }
         val headless = screens.filter { s -> work.none { it.owns(s.module) } }.map { it.toItem() }
         val settings = settingsOnly.flatMap { m -> m.pages.filter { !it.isChild } }.map { it.toItem() }
-        val menu = buildList {
-            if (headless.isNotEmpty()) add(MenuGroup(GroupKind.Headless, null, headless))
-            addAll(groups)
-            if (settings.isNotEmpty()) add(MenuGroup(GroupKind.Settings, null, settings))
-        }
+        val menu =
+            buildList {
+                if (headless.isNotEmpty()) add(MenuGroup(GroupKind.Headless, null, headless))
+                addAll(groups)
+                if (settings.isNotEmpty()) add(MenuGroup(GroupKind.Settings, null, settings))
+            }
         val approvals = input.approvals.takeIf { input.supportsApprovals }
         val tabs = tabs(registers, approvals, input.supportsApprovals, entries)
-        return FrameModel(tabs, menu, tabs.firstOrNull()?.takeIf { it.kind == TabKind.Register }?.route, approvals, input.isAdmin)
+        return FrameModel(
+            tabs,
+            menu,
+            tabs
+                .firstOrNull()
+                ?.takeIf {
+                    it.kind == TabKind.Register
+                }?.route,
+            approvals,
+            input.isAdmin,
+        )
     }
 
-    private fun tabs(registers: List<Register>, approvals: ApprovalCount?, supportsApprovals: Boolean, entries: List<Pair<ModuleSource, MenuGroup>>): List<NavTab> {
-        val tabs = registers.take(MAX_REGISTER_TABS).map { NavTab(TabKind.Register, it.label, it.route, it.icon) }.toMutableList()
-        if (supportsApprovals) tabs += NavTab(TabKind.Approvals, null, APPROVALS_ROUTE, badge = approvals?.takeIf { it.count > 0 }?.label)
+    private fun tabs(
+        registers: List<Register>,
+        approvals: ApprovalCount?,
+        supportsApprovals: Boolean,
+        entries: List<Pair<ModuleSource, MenuGroup>>,
+    ): List<NavTab> {
+        val tabs =
+            registers
+                .take(MAX_REGISTER_TABS)
+                .map {
+                    NavTab(TabKind.Register, it.label, it.route, it.icon)
+                }.toMutableList()
+        if (supportsApprovals) {
+            tabs +=
+                NavTab(TabKind.Approvals, null, APPROVALS_ROUTE, badge = approvals?.takeIf { it.count > 0 }?.label)
+        }
         val covered = registers.take(MAX_REGISTER_TABS).map { declaredKey(it.module) }.toSet()
         val registerRoutes = registers.map { it.route }.toSet()
-        for ((module, group) in entries) {
-            if (tabs.size >= MAX_TABS) break
-            if (declaredKey(module.module) in covered) continue
-            val first = group.items.firstOrNull { it.route !in registerRoutes } ?: continue
-            tabs += NavTab(TabKind.Module, group.label, first.route, group.icon)
-        }
-        return tabs.take(MAX_TABS)
+        val moduleTabs =
+            entries
+                .asSequence()
+                .filter { (module, _) -> declaredKey(module.module) !in covered }
+                .mapNotNull { (_, group) ->
+                    group.items
+                        .firstOrNull { it.route !in registerRoutes }
+                        ?.let { NavTab(TabKind.Module, group.label, it.route, group.icon) }
+                }.take((MAX_TABS - tabs.size).coerceAtLeast(0))
+        return (tabs + moduleTabs).take(MAX_TABS)
     }
 
-    private fun moduleGroup(module: ModuleSource, registers: List<Register>, screens: List<ScreenSource>): MenuGroup? {
+    private fun moduleGroup(
+        module: ModuleSource,
+        registers: List<Register>,
+        screens: List<ScreenSource>,
+    ): MenuGroup? {
         val register = registers.firstOrNull { module.owns(it.module) }
-        val pages = visiblePages(module).filter { page -> register == null || page.displayLabel().lowercase() != register.label.trim().lowercase() }
-        val items = listOfNotNull(register?.let { MenuItem(it.label, it.route, it.icon) }) +
-            pages.map { it.toItem() } + screens.filter { module.owns(it.module) }.map { it.toItem() }
-        return items.takeIf { it.isNotEmpty() }?.let { MenuGroup(GroupKind.Module, displayLabel(module), it, normalizeIcon(module.icon)) }
+        val pages =
+            visiblePages(module).filter { page ->
+                register == null ||
+                    page.displayLabel().lowercase() != register.label.trim().lowercase()
+            }
+        val items =
+            listOfNotNull(register?.let { MenuItem(it.label, it.route, it.icon) }) +
+                pages.map { it.toItem() } + screens.filter { module.owns(it.module) }.map { it.toItem() }
+        return items
+            .takeIf {
+                it.isNotEmpty()
+            }?.let { MenuGroup(GroupKind.Module, displayLabel(module), it, normalizeIcon(module.icon)) }
     }
 
-    private class Register(val label: String, val route: String, val module: String, val icon: String?)
+    private class Register(
+        val label: String,
+        val route: String,
+        val module: String,
+        val icon: String?,
+    )
 
-    private fun registerEntries(input: NavigationInput, work: List<ModuleSource>): List<Register> {
-        val declared = (input.views.filter { it.layout == REGISTER } + input.manifests.filter { it.layout == REGISTER && it.status != RETIRED })
-            .filter { it.module.isNotBlank() && it.route.isNotBlank() }
+    private fun registerEntries(
+        input: NavigationInput,
+        work: List<ModuleSource>,
+    ): List<Register> {
+        val declared =
+            (
+                input.views.filter { it.layout == REGISTER } +
+                    input.manifests.filter { it.layout == REGISTER && it.status != RETIRED }
+            ).filter { it.module.isNotBlank() && it.route.isNotBlank() }
         val seen = mutableSetOf<String>()
         val ordered = work.mapNotNull { m -> declared.firstOrNull { m.owns(it.module) } } + declared
-        return ordered.filter { seen.add(declaredKey(it.module)) }.map { Register(it.screenLabel(), workspaceRoute(it.route), it.module, normalizeIcon(it.icon)) }
+        return ordered
+            .filter {
+                seen.add(declaredKey(it.module))
+            }.map { Register(it.screenLabel(), workspaceRoute(it.route), it.module, normalizeIcon(it.icon)) }
     }
 
     private fun ModuleSource.owns(declared: String): Boolean =
-        declared.isNotBlank() && listOf(module, label).filter { it.isNotBlank() }.any { declaredKey(it) == declaredKey(declared) }
+        declared.isNotBlank() &&
+            listOf(module, label).filter { it.isNotBlank() }.any { declaredKey(it) == declaredKey(declared) }
 
     private fun isSettingsOnly(module: ModuleSource): Boolean {
         val records = module.pages.filter { !it.isChild }
@@ -146,9 +222,22 @@ object NavigationModel {
         module.pages.filter { !it.isChild && it.showInSidebar && !it.isSetup && !it.isSettings() }.sortedWith(pageOrder)
 
     private fun PageSource.isSettings() = SETTINGS_SUFFIX.containsMatchIn(displayLabel().trim())
+
     private fun PageSource.displayLabel() = label.trim().ifEmpty { humanize(name) }
-    private fun PageSource.toItem() = MenuItem(displayLabel(), recordRoute(resourceName.ifBlank { name }), normalizeIcon(icon))
+
+    private fun PageSource.toItem() =
+        MenuItem(
+            displayLabel(),
+            recordRoute(
+                resourceName.ifBlank {
+                    name
+                },
+            ),
+            normalizeIcon(icon),
+        )
+
     private fun ScreenSource.toItem() = MenuItem(screenLabel(), workspaceRoute(route), normalizeIcon(icon))
+
     private fun ScreenSource.isDistinct() = status != RETIRED && purpose != "record_list" && purpose != "table_view"
 
     /** A label that is not just the screen's identifier; otherwise the last route segment, humanized. */
@@ -163,43 +252,70 @@ object NavigationModel {
     private fun recordRoute(resource: String) = "/workspace/" + URLEncoder.encode(resource, "UTF-8").replace("+", "%20")
 
     fun workspaceRoute(route: String): String {
-        val path = if (route.startsWith("/workspace")) route else "/workspace" + (if (route.startsWith("/")) route else "/$route")
+        val path =
+            if (route.startsWith("/workspace")) {
+                route
+            } else {
+                "/workspace" +
+                    (if (route.startsWith("/")) route else "/$route")
+            }
         return path.trimEnd('/').ifEmpty { "/workspace" }
     }
 
     /** Engine icon names arrive in any case; the UI maps the kebab-case form to a symbol. */
-    private fun normalizeIcon(icon: String?): String? = icon?.trim()?.takeIf(String::isNotEmpty)
-        ?.replace(Regex("([a-z0-9])([A-Z])"), "$1-$2")?.replace(Regex("[_\\s]+"), "-")?.lowercase()
+    private fun normalizeIcon(icon: String?): String? =
+        icon
+            ?.trim()
+            ?.takeIf(String::isNotEmpty)
+            ?.replace(Regex("([a-z0-9])([A-Z])"), "$1-$2")
+            ?.replace(Regex("[_\\s]+"), "-")
+            ?.lowercase()
 
-    /** "POS" and "tenant.pos" name the same module: compare by the bare, lower-case name. */
-    private fun declaredKey(value: String) = value.removePrefix("tenant.").removePrefix("Tenant.").lowercase().replace(Regex("[^a-z0-9]+"), "")
+    /** "Sales" and "tenant.sales" name the same module: compare by the bare, lower-case name. */
+    private fun declaredKey(value: String) =
+        value
+            .removePrefix("tenant.")
+            .removePrefix("Tenant.")
+            .lowercase()
+            .replace(Regex("[^a-z0-9]+"), "")
 
     /** Turns generated identifiers into readable labels: "work_order" and "WorkOrder" become "Work Order". */
-    fun humanize(value: String): String = value.trim()
-        .replace(Regex("([A-Z]+)([A-Z][a-z])"), "$1 $2").replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
-        .replace(Regex("[_-]+"), " ").replace(Regex("\\s+"), " ")
-        .replace(Regex("\\b\\w")) { it.value.uppercase() }
-        .replace(Regex("\\b(api|sku)\\b", RegexOption.IGNORE_CASE)) { it.value.uppercase() }
+    fun humanize(value: String): String =
+        value
+            .trim()
+            .replace(Regex("([A-Z]+)([A-Z][a-z])"), "$1 $2")
+            .replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
+            .replace(Regex("[_-]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .replace(Regex("\\b\\w")) { it.value.uppercase() }
+            .replace(Regex("\\b(api|sku)\\b", RegexOption.IGNORE_CASE)) { it.value.uppercase() }
 
-    private val moduleOrder = Comparator<ModuleSource> { a, b ->
-        val byOrder = when {
-            a.order != null && b.order != null -> a.order.compareTo(b.order)
-            a.order != null -> -1
-            b.order != null -> 1
-            else -> 0
+    private val moduleOrder =
+        Comparator<ModuleSource> { a, b ->
+            val byOrder =
+                when {
+                    a.order != null && b.order != null -> a.order.compareTo(b.order)
+                    a.order != null -> -1
+                    b.order != null -> 1
+                    else -> 0
+                }
+            if (byOrder != 0) {
+                byOrder
+            } else {
+                displayLabel(a).compareTo(displayLabel(b), ignoreCase = true).takeIf { it != 0 }
+                    ?: a.module.compareTo(b.module)
+            }
         }
-        if (byOrder != 0) byOrder
-        else displayLabel(a).compareTo(displayLabel(b), ignoreCase = true).takeIf { it != 0 } ?: a.module.compareTo(b.module)
-    }
 
-    private val pageOrder = Comparator<PageSource> { a, b ->
-        when {
-            a.sortOrder != null && b.sortOrder != null -> a.sortOrder.compareTo(b.sortOrder)
-            a.sortOrder != null -> -1
-            b.sortOrder != null -> 1
-            else -> 0
+    private val pageOrder =
+        Comparator<PageSource> { a, b ->
+            when {
+                a.sortOrder != null && b.sortOrder != null -> a.sortOrder.compareTo(b.sortOrder)
+                a.sortOrder != null -> -1
+                b.sortOrder != null -> 1
+                else -> 0
+            }
         }
-    }
 
     private const val REGISTER = "register"
     private const val RETIRED = "retired"

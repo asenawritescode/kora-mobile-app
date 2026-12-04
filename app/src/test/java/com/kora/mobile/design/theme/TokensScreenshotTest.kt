@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -63,7 +63,11 @@ private fun Swatches() {
 }
 
 @Composable
-private fun Swatch(name: String, color: Color, modifier: Modifier) {
+private fun Swatch(
+    name: String,
+    color: Color,
+    modifier: Modifier,
+) {
     val c = LocalZanaColors.current
     val shape = RoundedCornerShape(ZanaRadius.sm)
     Column(modifier = modifier) {
@@ -78,14 +82,39 @@ private fun Swatch(name: String, color: Color, modifier: Modifier) {
     }
 }
 
-private fun swatchList(c: ZanaColors): List<Pair<String, Color>> = listOf(
-    "surface" to c.surface, "paper" to c.paper, "surface2" to c.surface2, "canvas" to c.canvas,
-    "ink" to c.ink, "ink2" to c.ink2, "ink3" to c.ink3, "line" to c.line,
-    "lineFaint" to c.lineFaint, "line2" to c.line2, "lineStrong" to c.lineStrong, "lineControl" to c.lineControl,
-    "lineFrame" to c.lineFrame, "skeleton" to c.skeleton, "skeletonHi" to c.skeletonHi, "accent" to c.accent,
-    "onAccent" to c.onAccent, "sel" to c.sel, "focusRow" to c.focusRow, "action" to c.action,
-    "actionBusy" to c.actionBusy, "successInk" to c.successInk, "successTint" to c.successTint,
-    "amberInk" to c.amberInk, "amberTint" to c.amberTint, "infoInk" to c.infoInk, "infoTint" to c.infoTint,
-    "red" to c.red, "redInk" to c.redInk, "redTint" to c.redTint, "redWash" to c.redWash,
-    "slate" to c.slate, "slateTint" to c.slateTint,
-)
+private fun swatchList(c: ZanaColors): List<Pair<String, Color>> =
+    listOf(
+        "surface" to c.surface,
+        "paper" to c.paper,
+        "surface2" to c.surface2,
+        "canvas" to c.canvas,
+        "ink" to c.ink,
+        "ink2" to c.ink2,
+        "ink3" to c.ink3,
+        "line" to c.line,
+        "lineFaint" to c.lineFaint,
+        "line2" to c.line2,
+        "lineStrong" to c.lineStrong,
+        "lineControl" to c.lineControl,
+        "lineFrame" to c.lineFrame,
+        "skeleton" to c.skeleton,
+        "skeletonHi" to c.skeletonHi,
+        "accent" to c.accent,
+        "onAccent" to c.onAccent,
+        "sel" to c.sel,
+        "focusRow" to c.focusRow,
+        "action" to c.action,
+        "actionBusy" to c.actionBusy,
+        "successInk" to c.successInk,
+        "successTint" to c.successTint,
+        "amberInk" to c.amberInk,
+        "amberTint" to c.amberTint,
+        "infoInk" to c.infoInk,
+        "infoTint" to c.infoTint,
+        "red" to c.red,
+        "redInk" to c.redInk,
+        "redTint" to c.redTint,
+        "redWash" to c.redWash,
+        "slate" to c.slate,
+        "slateTint" to c.slateTint,
+    )

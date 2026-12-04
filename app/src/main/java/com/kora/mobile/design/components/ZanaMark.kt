@@ -18,7 +18,10 @@ import com.kora.mobile.design.theme.LocalZanaColors
  * Drawn on a 32-unit grid, the same geometry as the web LogoMark. Colours flip with the theme.
  */
 @Composable
-fun ZanaMark(size: Dp, modifier: Modifier = Modifier) {
+fun ZanaMark(
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalZanaColors.current
     Canvas(modifier.size(size)) {
         val unit = this.size.width / GRID
@@ -26,12 +29,13 @@ fun ZanaMark(size: Dp, modifier: Modifier = Modifier) {
             color = colors.action,
             cornerRadius = CornerRadius(8f * unit),
         )
-        val zPath = Path().apply {
-            moveTo(9f * unit, 10f * unit)
-            lineTo(23f * unit, 10f * unit)
-            lineTo(9f * unit, 22f * unit)
-            lineTo(23f * unit, 22f * unit)
-        }
+        val zPath =
+            Path().apply {
+                moveTo(9f * unit, 10f * unit)
+                lineTo(23f * unit, 10f * unit)
+                lineTo(9f * unit, 22f * unit)
+                lineTo(23f * unit, 22f * unit)
+            }
         drawPath(
             path = zPath,
             color = colors.paper,

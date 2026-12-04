@@ -7,8 +7,8 @@ import com.kora.mobile.core.contracts.decodeApplicationCatalog
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,12 +19,18 @@ import java.io.File
 /** Fixtures in src/test/resources/till are the Engine's register view and application catalogue, copied as JSON. */
 @RunWith(RobolectricTestRunner::class)
 class TillContractResolverTest {
-    private fun text(path: String) = javaClass.classLoader!!.getResourceAsStream(path)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+    private fun text(path: String) =
+        javaClass.classLoader!!.getResourceAsStream(path)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+
     private fun manifest() = JSONObject(text("till/register-manifest.json"))
+
     private fun catalogJson() = JSONObject(text("till/application-catalog.json"))
 
     private fun decode(json: JSONObject): EngineApplicationCatalog =
-        EngineContractDecoder.fromAssets(ApplicationProvider.getApplicationContext()).decodeApplicationCatalog(json.toString())
+        EngineContractDecoder
+            .fromAssets(
+                ApplicationProvider.getApplicationContext(),
+            ).decodeApplicationCatalog(json.toString())
 
     private fun resolve(
         catalog: JSONObject = catalogJson(),
@@ -35,14 +41,20 @@ class TillContractResolverTest {
         (result as? TillContractResult.Resolved ?: error("unresolved: $result")).contract
 
     private fun JSONObject.operations(): MutableList<JSONObject> =
-        getJSONArray("published_operations").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.toMutableList() }
+        getJSONArray("published_operations").let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.toMutableList()
+        }
 
     private fun JSONObject.withOperations(list: List<JSONObject>): JSONObject =
         apply { put("published_operations", JSONArray(list)) }
 
     private fun without(vararg names: String): JSONObject {
         val json = catalogJson()
-        return json.withOperations(json.operations().filter { op -> names.none { op.getString("operation_ref").endsWith("~$it") } })
+        return json.withOperations(
+            json.operations().filter { op ->
+                names.none { op.getString("operation_ref").endsWith("~$it") }
+            },
+        )
     }
 
     private fun duplicating(name: String): JSONObject {
@@ -63,7 +75,10 @@ class TillContractResolverTest {
         assertEquals("price", contract.finderBindings["price"])
         assertEquals("my_session", contract.session.name)
         assertEquals("my_registers", contract.registers?.name)
-        assertEquals(mapOf("register" to "register", "location" to "location", "till_session" to "name"), contract.saleContext)
+        assertEquals(
+            mapOf("register" to "register", "location" to "location", "till_session" to "name"),
+            contract.saleContext,
+        )
         assertTrue("term" in contract.items.inputs)
         assertEquals("held_sales", contract.heldSales?.name)
         assertEquals("sale_items", contract.saleItems?.name)
@@ -78,7 +93,13 @@ class TillContractResolverTest {
         assertEquals("pos.core~pos.checkout~delete_held_sale", ops.deleteHeldSale?.ref)
         assertEquals("pos.core~pos.checkout~void_sale", ops.voidSale?.ref)
         assertEquals("pos.core~pos.checkout~return_sale", ops.returnSale?.ref)
-        assertEquals(listOf("Damaged", "Wrong item", "Changed their mind", "Other"), ops.returnSale?.inputs?.get("reason")?.options)
+        assertEquals(
+            listOf("Damaged", "Wrong item", "Changed their mind", "Other"),
+            ops.returnSale
+                ?.inputs
+                ?.get("reason")
+                ?.options,
+        )
     }
 
     @Test
@@ -94,7 +115,10 @@ class TillContractResolverTest {
         assertEquals("pos.core~pos.drawer~close_session", close.operation.ref)
         assertEquals("closing_count", close.countField)
         assertEquals(listOf("shift"), close.sessionFields)
-        assertEquals(setOf("difference_reason", "difference_note", "left_in_drawer", "closing_counts"), close.difference.keys)
+        assertEquals(
+            setOf("difference_reason", "difference_note", "left_in_drawer", "closing_counts"),
+            close.difference.keys,
+        )
         assertTrue(close.differenceReasons.isNotEmpty())
     }
 
@@ -118,43 +142,65 @@ class TillContractResolverTest {
 
     @Test
     fun missingOptionalOperationsAreNullAndTheRestStillResolve() {
-        val cases = listOf<Pair<String, (TillOperations) -> Any?>>(
-            "reserve_numbers" to { it.reserveNumbers },
-            "hold_sale" to { it.holdSale },
-            "delete_held_sale" to { it.deleteHeldSale },
-            "void_sale" to { it.voidSale },
-            "return_sale" to { it.returnSale },
-            "record_pay_in" to { it.payIn },
-            "record_pay_out" to { it.payOut },
-            "open_session" to { it.open },
-            "close_session" to { it.close },
-            "record_sale" to { it.recordSale },
-        )
+        val cases =
+            listOf<Pair<String, (TillOperations) -> Any?>>(
+                "reserve_numbers" to { it.reserveNumbers },
+                "hold_sale" to { it.holdSale },
+                "delete_held_sale" to { it.deleteHeldSale },
+                "void_sale" to { it.voidSale },
+                "return_sale" to { it.returnSale },
+                "record_pay_in" to { it.payIn },
+                "record_pay_out" to { it.payOut },
+                "open_session" to { it.open },
+                "close_session" to { it.close },
+                "record_sale" to { it.recordSale },
+            )
         for ((name, read) in cases) {
             val ops = resolved(resolve(without(name, "record_cash_movement"))).operations
             assertNull("$name should be hidden", read(ops))
-            assertNotNull("others must stay", ops.holdSale.takeIf { name != "hold_sale" } ?: ops.reserveNumbers.takeIf { name != "reserve_numbers" })
+            assertNotNull(
+                "others must stay",
+                ops.holdSale.takeIf { name != "hold_sale" } ?: ops.reserveNumbers.takeIf { name != "reserve_numbers" },
+            )
         }
     }
 
     @Test
     fun noOperationsAtAllStillGivesTheSellingQueries() {
-        val contract = resolved(resolve(without("reserve_numbers", "hold_sale", "delete_held_sale", "void_sale", "return_sale", "record_pay_in", "record_pay_out", "record_cash_movement", "open_session", "close_session", "record_sale")))
+        val contract =
+            resolved(
+                resolve(
+                    without(
+                        "reserve_numbers",
+                        "hold_sale",
+                        "delete_held_sale",
+                        "void_sale",
+                        "return_sale",
+                        "record_pay_in",
+                        "record_pay_out",
+                        "record_cash_movement",
+                        "open_session",
+                        "close_session",
+                        "record_sale",
+                    ),
+                ),
+            )
         assertEquals(TillOperations(null, null, null, null, null, null, null, null, null, null), contract.operations)
         assertEquals("item_search", contract.items.name)
     }
 
     @Test
     fun twoCandidatesForOneRoleIsAClearError() {
-        val cases = listOf(
-            "reserve_numbers" to ContractRole.ReserveNumbers,
-            "hold_sale" to ContractRole.HoldSale,
-            "delete_held_sale" to ContractRole.DeleteHeldSale,
-            "void_sale" to ContractRole.VoidSale,
-            "return_sale" to ContractRole.ReturnSale,
-            "open_session" to ContractRole.Open,
-            "close_session" to ContractRole.Close,
-        )
+        val cases =
+            listOf(
+                "reserve_numbers" to ContractRole.ReserveNumbers,
+                "hold_sale" to ContractRole.HoldSale,
+                "delete_held_sale" to ContractRole.DeleteHeldSale,
+                "void_sale" to ContractRole.VoidSale,
+                "return_sale" to ContractRole.ReturnSale,
+                "open_session" to ContractRole.Open,
+                "close_session" to ContractRole.Close,
+            )
         for ((name, role) in cases) {
             val result = resolve(duplicating(name)) as TillContractResult.Unresolved
             val problem = result.problems.single() as ContractProblem.Ambiguous
@@ -167,24 +213,45 @@ class TillContractResolverTest {
     fun twoQueriesWithTheSameShapeIsAClearError() {
         val json = catalogJson()
         val queries = json.getJSONArray("published_queries")
-        val held = (0 until queries.length()).map { queries.getJSONObject(it) }.first { it.getString("name") == "held_sales" }
+        val held =
+            (0 until queries.length()).map { queries.getJSONObject(it) }.first {
+                it.getString("name") ==
+                    "held_sales"
+            }
         queries.put(JSONObject(held.toString()).put("name", "held_sales_copy"))
         val result = resolve(json) as TillContractResult.Unresolved
-        assertEquals(ContractProblem.Ambiguous(ContractRole.HeldSales, listOf("held_sales", "held_sales_copy")), result.problems.single())
+        assertEquals(
+            ContractProblem.Ambiguous(ContractRole.HeldSales, listOf("held_sales", "held_sales_copy")),
+            result.problems.single(),
+        )
     }
 
     @Test
     fun theSaleOperationComesFromTheTenderBindingWhenTheViewNamesOne() {
         val unpublished = manifest()
-        val tender = unpublished.getJSONObject("spec").getJSONObject("layout").getJSONArray("children").getJSONObject(2)
-        tender.getJSONObject("props").getJSONObject("bindings").put("submit_operation_ref", "pos.core~pos.checkout~gone")
+        val tender =
+            unpublished
+                .getJSONObject("spec")
+                .getJSONObject("layout")
+                .getJSONArray("children")
+                .getJSONObject(2)
+        tender
+            .getJSONObject(
+                "props",
+            ).getJSONObject("bindings")
+            .put("submit_operation_ref", "pos.core~pos.checkout~gone")
         assertNull(resolved(resolve(manifest = unpublished)).operations.recordSale)
     }
 
     @Test
     fun theSaleOperationIsFoundByShapeWhenTheViewNamesNone() {
         val bare = manifest()
-        val tender = bare.getJSONObject("spec").getJSONObject("layout").getJSONArray("children").getJSONObject(2)
+        val tender =
+            bare
+                .getJSONObject("spec")
+                .getJSONObject("layout")
+                .getJSONArray("children")
+                .getJSONObject(2)
         tender.getJSONObject("props").getJSONObject("bindings").remove("submit_operation_ref")
         assertEquals("pos.core~pos.checkout~record_sale", resolved(resolve(manifest = bare)).operations.recordSale?.ref)
     }
@@ -192,24 +259,59 @@ class TillContractResolverTest {
     @Test
     fun theTillCannotRunWithoutItsItemsOrSessionQuery() {
         val noItems = catalogJson()
-        noItems.put("published_queries", JSONArray((0 until noItems.getJSONArray("published_queries").length()).map { noItems.getJSONArray("published_queries").getJSONObject(it) }.filter { it.getString("name") != "item_search" }))
-        assertEquals(listOf(ContractProblem.Missing(ContractRole.Items)), (resolve(noItems) as TillContractResult.Unresolved).problems)
+        noItems.put(
+            "published_queries",
+            JSONArray(
+                (0 until noItems.getJSONArray("published_queries").length())
+                    .map {
+                        noItems.getJSONArray("published_queries").getJSONObject(it)
+                    }.filter {
+                        it.getString("name") !=
+                            "item_search"
+                    },
+            ),
+        )
+        assertEquals(
+            listOf(ContractProblem.Missing(ContractRole.Items)),
+            (resolve(noItems) as TillContractResult.Unresolved).problems,
+        )
         val noSession = catalogJson()
-        noSession.put("published_queries", JSONArray((0 until noSession.getJSONArray("published_queries").length()).map { noSession.getJSONArray("published_queries").getJSONObject(it) }.filter { it.getString("name") != "my_session" }))
-        assertEquals(listOf(ContractProblem.Missing(ContractRole.Session)), (resolve(noSession) as TillContractResult.Unresolved).problems)
+        noSession.put(
+            "published_queries",
+            JSONArray(
+                (0 until noSession.getJSONArray("published_queries").length())
+                    .map {
+                        noSession.getJSONArray("published_queries").getJSONObject(it)
+                    }.filter {
+                        it.getString("name") !=
+                            "my_session"
+                    },
+            ),
+        )
+        assertEquals(
+            listOf(ContractProblem.Missing(ContractRole.Session)),
+            (resolve(noSession) as TillContractResult.Unresolved).problems,
+        )
     }
 
     @Test
     fun aPageThatIsNotARegisterLayoutIsRefused() {
         val page = manifest()
         page.getJSONObject("spec").getJSONObject("layout").put("type", "single")
-        assertEquals(listOf(ContractProblem.NotRegisterLayout), (resolve(manifest = page) as TillContractResult.Unresolved).problems)
+        assertEquals(
+            listOf(ContractProblem.NotRegisterLayout),
+            (resolve(manifest = page) as TillContractResult.Unresolved).problems,
+        )
     }
 
     @Test
     fun mainCodeNamesNoBusinessVertical() {
         val dir = File("src/main/java/com/kora/mobile/domain/till")
-        val banned = Regex("\\b(pos|shop|retail|grocery|fuel|pharmacy|restaurant|petrol|mpesa|jogoo)\\b", RegexOption.IGNORE_CASE)
+        val banned =
+            Regex(
+                "\\b(pos|shop|retail|grocery|fuel|pharmacy|restaurant|petrol|mpesa|jogoo)\\b",
+                RegexOption.IGNORE_CASE,
+            )
         val files = dir.listFiles { f -> f.extension == "kt" }.orEmpty()
         assertTrue("sources not found at ${dir.absolutePath}", files.isNotEmpty())
         for (file in files) assertNull(file.name, banned.find(file.readText())?.value)

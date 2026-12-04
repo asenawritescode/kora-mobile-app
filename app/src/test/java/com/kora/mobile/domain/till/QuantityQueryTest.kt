@@ -19,16 +19,17 @@ class QuantityQueryTest(
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun cases(): List<Array<Any?>> = listOf(
-            arrayOf("quantity then one word", "3 unga", QuantityQuery(3, "unga")),
-            arrayOf("quantity then words and a number", "3 jogoo 2", QuantityQuery(3, "jogoo 2")),
-            arrayOf("bare number is a code", "3", QuantityQuery(null, "3")),
-            arrayOf("leading zero is not a quantity", "03 unga", QuantityQuery(null, "03 unga")),
-            arrayOf("four digits are not a quantity", "1234 unga", QuantityQuery(null, "1234 unga")),
-            arrayOf("three digits are a quantity", "120 unga", QuantityQuery(120, "unga")),
-            arrayOf("surrounding spaces are trimmed", "  2   jogoo  ", QuantityQuery(2, "jogoo")),
-            arrayOf("no quantity", "jogoo", QuantityQuery(null, "jogoo")),
-            arrayOf("empty text", "", QuantityQuery(null, "")),
-        )
+        fun cases(): List<Array<Any?>> =
+            listOf(
+                arrayOf("quantity then one word", "3 unga", QuantityQuery(3, "unga")),
+                arrayOf("quantity then words and a number", "3 jogoo 2", QuantityQuery(3, "jogoo 2")),
+                arrayOf("bare number is a code", "3", QuantityQuery(null, "3")),
+                arrayOf("leading zero is not a quantity", "03 unga", QuantityQuery(null, "03 unga")),
+                arrayOf("four digits are not a quantity", "1234 unga", QuantityQuery(null, "1234 unga")),
+                arrayOf("three digits are a quantity", "120 unga", QuantityQuery(120, "unga")),
+                arrayOf("surrounding spaces are trimmed", "  2   jogoo  ", QuantityQuery(2, "jogoo")),
+                arrayOf("no quantity", "jogoo", QuantityQuery(null, "jogoo")),
+                arrayOf("empty text", "", QuantityQuery(null, "")),
+            )
     }
 }

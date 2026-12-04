@@ -10,7 +10,10 @@ data class QueryRef(
 )
 
 /** One input of a published operation, from its schema: the JSON type and the allowed values, if listed. */
-data class InputSpec(val type: String?, val options: List<String>)
+data class InputSpec(
+    val type: String?,
+    val options: List<String>,
+)
 
 /** A published operation the till can run: its reference and the inputs its schema takes. */
 data class OperationRef(
@@ -31,7 +34,10 @@ data class OpenSession(
     val optionalInputs: List<String>,
 )
 
-/** Closes the till and its shift. [sessionFields] are inputs read from the session row, [difference] maps each difference input to its type. */
+/**
+ * Closes the till and its shift. [sessionFields] are inputs read from the session row,
+ * [difference] maps each difference input to its type.
+ */
 data class CloseSession(
     val operation: OperationRef,
     val countField: String,
@@ -43,7 +49,10 @@ data class CloseSession(
 
 enum class Direction { In, Out }
 
-/** Moves cash in or out. [takesDirection] is true for an operation that serves both directions and needs the direction input. */
+/**
+ * Moves cash in or out. [takesDirection] is true for an operation that serves both directions
+ * and needs the direction input.
+ */
 data class CashMovement(
     val operation: OperationRef,
     val sessionField: String,
@@ -89,8 +98,24 @@ data class TillContract(
 
 /** What a contract part is for, used in problems. */
 enum class ContractRole {
-    Items, Session, Registers, HeldSales, SaleItems, ShiftSummary, ExpectedCash, LastClose,
-    Open, ReserveNumbers, RecordSale, HoldSale, DeleteHeldSale, VoidSale, ReturnSale, PayIn, PayOut, Close,
+    Items,
+    Session,
+    Registers,
+    HeldSales,
+    SaleItems,
+    ShiftSummary,
+    ExpectedCash,
+    LastClose,
+    Open,
+    ReserveNumbers,
+    RecordSale,
+    HoldSale,
+    DeleteHeldSale,
+    VoidSale,
+    ReturnSale,
+    PayIn,
+    PayOut,
+    Close,
 }
 
 sealed interface ContractProblem {
@@ -98,13 +123,26 @@ sealed interface ContractProblem {
     data object NotRegisterLayout : ContractProblem
 
     /** A part the till cannot work without is not published to this user. */
-    data class Missing(val role: ContractRole) : ContractProblem
+    data class Missing(
+        val role: ContractRole,
+    ) : ContractProblem
 
-    /** More than one published item fits the role; the till does not guess. [candidates] are query names or operation references. */
-    data class Ambiguous(val role: ContractRole, val candidates: List<String>) : ContractProblem
+    /**
+     * More than one published item fits the role; the till does not guess.
+     * [candidates] are query names or operation references.
+     */
+    data class Ambiguous(
+        val role: ContractRole,
+        val candidates: List<String>,
+    ) : ContractProblem
 }
 
 sealed interface TillContractResult {
-    data class Resolved(val contract: TillContract) : TillContractResult
-    data class Unresolved(val problems: List<ContractProblem>) : TillContractResult
+    data class Resolved(
+        val contract: TillContract,
+    ) : TillContractResult
+
+    data class Unresolved(
+        val problems: List<ContractProblem>,
+    ) : TillContractResult
 }

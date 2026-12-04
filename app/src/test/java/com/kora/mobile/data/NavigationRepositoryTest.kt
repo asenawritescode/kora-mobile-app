@@ -30,55 +30,117 @@ class NavigationRepositoryTest {
     private var offline = false
     private var manifestStatus: Int? = null
 
-    private val plain = object : PayloadCipher {
-        override fun encrypt(value: String) = value
-        override fun decrypt(encoded: String) = encoded
-    }
+    private val plain =
+        object : PayloadCipher {
+            override fun encrypt(value: String) = value
+
+            override fun decrypt(encoded: String) = encoded
+        }
 
     @Before fun open() {
-        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), KoraDatabase::class.java).allowMainThreadQueries().build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(
+                    ApplicationProvider.getApplicationContext<Context>(),
+                    KoraDatabase::class.java,
+                ).allowMainThreadQueries()
+                .build()
     }
 
-    @After fun close() { db.close() }
+    @After fun close() {
+        db.close()
+    }
 
     /** Serves `navigation/<case>/<file>.json`, unwrapped the way the HTTP client unwraps `data`. */
-    private fun repository(case: String) = NavigationRepository(db.localDao, plain, { _, path, _ ->
-        if (offline) throw KoraError("network_error", "offline", retryable = true)
-        val file = when (path) {
-            "/api/v1/system/navigation" -> "navigation"
-            "/api/v1/system/page-manifests" -> "page-manifests".also { manifestStatus?.let { s -> throw KoraError("http_$s", "no", s) } }
-            else -> "requests"
-        }
-        val raw = javaClass.getResource("/navigation/$case/$file.json")?.readText() ?: throw KoraError("http_404", "none", 404)
-        (JSONTokener(raw).nextValue() as JSONObject).get("data")
-    })
+    private fun repository(case: String) =
+        NavigationRepository(db.localDao, plain, { _, path, _ ->
+            if (offline) throw KoraError("network_error", "offline", retryable = true)
+            val file =
+                when (path) {
+                    "/api/v1/system/navigation" -> "navigation"
+                    "/api/v1/system/page-manifests" ->
+                        "page-manifests".also {
+                            manifestStatus?.let { s ->
+                                throw KoraError("http_$s", "no", s)
+                            }
+                        }
+                    else -> "requests"
+                }
+            val raw =
+                javaClass.getResource("/navigation/$case/$file.json")?.readText()
+                    ?: throw KoraError("http_404", "none", 404)
+            (JSONTokener(raw).nextValue() as JSONObject).get("data")
+        })
 
     private fun load(case: String) = runBlocking { repository(case).load(scope) } as NavigationLoad.Loaded
 
-    private fun NavTab.summary() = "${kind.name}:${label}:${route}:${badge}"
+    private fun NavTab.summary() = "${kind.name}:$label:$route:$badge"
 
-    @Test fun fixtureCases() {
-        data class Case(val name: String, val tabs: List<String>, val groups: List<String>, val start: String?, val admin: Boolean, val approvals: ApprovalCount?)
+    data class Case(
+        val name: String,
+        val tabs: List<String>,
+        val groups: List<String>,
+        val start: String?,
+        val admin: Boolean,
+        val approvals: ApprovalCount?,
+    )
+
+    private val cases =
         listOf(
             Case(
                 "owner",
-                listOf("Register:Till:/workspace/till:null", "Approvals:null:/workspace/requests:3", "Module:Stock:/workspace/item:null"),
-                listOf("Headless:null:Orphan page", "Module:Stock:Items", "Module:Sales:Till,Sales Orders,Customers,Day Close", "Settings:null:General Settings"),
-                "/workspace/till", true, ApprovalCount(3, false),
+                listOf(
+                    "Register:Till:/workspace/till:null",
+                    "Approvals:null:/workspace/requests:3",
+                    "Module:Stock:/workspace/item:null",
+                ),
+                listOf(
+                    "Headless:null:Orphan page",
+                    "Module:Stock:Items",
+                    "Module:Sales:Till,Sales Orders,Customers,Day Close",
+                    "Settings:null:General Settings",
+                ),
+                "/workspace/till",
+                true,
+                ApprovalCount(3, false),
             ),
-            Case("cashier", listOf("Register:Till:/workspace/till:null"), listOf("Module:Sales:Till,Customers"), "/workspace/till", false, null),
+            Case(
+                "cashier",
+                listOf("Register:Till:/workspace/till:null"),
+                listOf("Module:Sales:Till,Customers"),
+                "/workspace/till",
+                false,
+                null,
+            ),
             Case(
                 "many_modules",
-                listOf("Approvals:null:/workspace/requests:25+", "Module:Module 01:/workspace/thing_1:null", "Module:Module 02:/workspace/thing_2:null", "Module:Module 03:/workspace/thing_3:null"),
-                (1..8).map { "Module:Module 0$it:Thing $it" }, null, true, ApprovalCount(25, true),
+                listOf(
+                    "Approvals:null:/workspace/requests:25+",
+                    "Module:Module 01:/workspace/thing_1:null",
+                    "Module:Module 02:/workspace/thing_2:null",
+                    "Module:Module 03:/workspace/thing_3:null",
+                ),
+                (1..8).map { "Module:Module 0$it:Thing $it" },
+                null,
+                true,
+                ApprovalCount(25, true),
             ),
             Case("empty", emptyList(), emptyList(), null, false, null),
-        ).forEach { case ->
+        )
+
+    @Test fun fixtureCases() {
+        cases.forEach { case ->
             val loaded = load(case.name)
             val frame = loaded.frame
             assertFalse(case.name, loaded.fromCache)
             assertEquals(case.name, case.tabs, frame.tabs.map { it.summary() })
-            assertEquals(case.name, case.groups, frame.menu.map { "${it.kind}:${it.label}:${it.items.joinToString(",") { i -> i.label }}" })
+            assertEquals(
+                case.name,
+                case.groups,
+                frame.menu.map {
+                    "${it.kind}:${it.label}:${it.items.joinToString(",") { i -> i.label }}"
+                },
+            )
             assertEquals(case.name, case.start, frame.startRoute)
             assertEquals(case.name, case.admin, frame.isAdmin)
             assertEquals(case.name, case.approvals, frame.approvals)

@@ -68,21 +68,22 @@ private fun Themed(content: @Composable () -> Unit) {
     )
 }
 
-private fun scaleStyles(type: ZanaType): List<Pair<String, TextStyle>> = listOf(
-    "pageTitle" to type.pageTitle,
-    "title" to type.title,
-    "heading" to type.heading,
-    "subheading" to type.subheading,
-    "body" to type.body,
-    "bodyStrong" to type.bodyStrong,
-    "input" to type.input,
-    "button" to type.button,
-    "small" to type.small,
-    "smallStrong" to type.smallStrong,
-    "caption" to type.caption,
-    "tabLabel" to type.tabLabel,
-    "mono" to type.mono,
-)
+private fun scaleStyles(type: ZanaType): List<Pair<String, TextStyle>> =
+    listOf(
+        "pageTitle" to type.pageTitle,
+        "title" to type.title,
+        "heading" to type.heading,
+        "subheading" to type.subheading,
+        "body" to type.body,
+        "bodyStrong" to type.bodyStrong,
+        "input" to type.input,
+        "button" to type.button,
+        "small" to type.small,
+        "smallStrong" to type.smallStrong,
+        "caption" to type.caption,
+        "tabLabel" to type.tabLabel,
+        "mono" to type.mono,
+    )
 
 @Composable
 private fun TypeScale(styles: List<Pair<String, TextStyle>>) {

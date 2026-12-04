@@ -32,33 +32,36 @@ data class ZanaType(
     val mono: TextStyle,
 )
 
-val PlexSans = FontFamily(
-    Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
-    Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
-    Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
-    Font(R.font.ibm_plex_sans_bold, FontWeight.Bold),
-)
+val PlexSans =
+    FontFamily(
+        Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
+        Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
+        Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
+        Font(R.font.ibm_plex_sans_bold, FontWeight.Bold),
+    )
 
-val PlexMono = FontFamily(
-    Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
-    Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
-)
+val PlexMono =
+    FontFamily(
+        Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
+        Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
+    )
 
-val DefaultZanaType = ZanaType(
-    pageTitle = sansStyle(size = 20, weight = FontWeight.Bold, letterSpacing = (-0.01).em),
-    title = sansStyle(size = 22, weight = FontWeight.Bold),
-    heading = sansStyle(size = 18, weight = FontWeight.Bold),
-    subheading = sansStyle(size = 16, weight = FontWeight.Bold),
-    body = sansStyle(size = 15, weight = FontWeight.Normal, lineHeight = 22.5.sp),
-    bodyStrong = sansStyle(size = 15, weight = FontWeight.SemiBold),
-    input = sansStyle(size = 16, weight = FontWeight.Normal),
-    button = sansStyle(size = 14, weight = FontWeight.SemiBold),
-    small = sansStyle(size = 13, weight = FontWeight.Normal),
-    smallStrong = sansStyle(size = 13, weight = FontWeight.SemiBold),
-    caption = sansStyle(size = 12, weight = FontWeight.SemiBold),
-    tabLabel = sansStyle(size = 11, weight = FontWeight.SemiBold),
-    mono = TextStyle(fontFamily = PlexMono, fontWeight = FontWeight.Normal, fontSize = 13.sp),
-)
+val DefaultZanaType =
+    ZanaType(
+        pageTitle = sansStyle(size = 20, weight = FontWeight.Bold, letterSpacing = (-0.01).em),
+        title = sansStyle(size = 22, weight = FontWeight.Bold),
+        heading = sansStyle(size = 18, weight = FontWeight.Bold),
+        subheading = sansStyle(size = 16, weight = FontWeight.Bold),
+        body = sansStyle(size = 15, weight = FontWeight.Normal, lineHeight = 22.5.sp),
+        bodyStrong = sansStyle(size = 15, weight = FontWeight.SemiBold),
+        input = sansStyle(size = 16, weight = FontWeight.Normal),
+        button = sansStyle(size = 14, weight = FontWeight.SemiBold),
+        small = sansStyle(size = 13, weight = FontWeight.Normal),
+        smallStrong = sansStyle(size = 13, weight = FontWeight.SemiBold),
+        caption = sansStyle(size = 12, weight = FontWeight.SemiBold),
+        tabLabel = sansStyle(size = 11, weight = FontWeight.SemiBold),
+        mono = TextStyle(fontFamily = PlexMono, fontWeight = FontWeight.Normal, fontSize = 13.sp),
+    )
 
 /** Current type styles. Provided by the theme; defaults to [DefaultZanaType]. */
 val LocalZanaType = staticCompositionLocalOf { DefaultZanaType }
@@ -71,10 +74,11 @@ private fun sansStyle(
     weight: FontWeight,
     lineHeight: TextUnit = TextUnit.Unspecified,
     letterSpacing: TextUnit = TextUnit.Unspecified,
-): TextStyle = TextStyle(
-    fontFamily = PlexSans,
-    fontWeight = weight,
-    fontSize = size.sp,
-    lineHeight = lineHeight,
-    letterSpacing = letterSpacing,
-)
+): TextStyle =
+    TextStyle(
+        fontFamily = PlexSans,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = lineHeight,
+        letterSpacing = letterSpacing,
+    )

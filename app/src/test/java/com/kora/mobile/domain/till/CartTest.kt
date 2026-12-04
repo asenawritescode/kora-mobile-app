@@ -24,31 +24,32 @@ class CartTotalTest(
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun cases(): List<Array<Any?>> = listOf(
-            arrayOf("empty cart is zero", Cart(), 0L),
-            arrayOf("one line", Cart().add("bread", bread), 12_550L),
-            arrayOf("quantity multiplies the price", Cart().add("bread", bread, 3), 37_650L),
-            arrayOf(
-                "lines add up",
-                Cart().add("bread", bread, 2).add("milk", milk),
-                31_100L,
-            ),
-            arrayOf(
-                "adding the same item adds to its quantity",
-                Cart().add("milk", milk).add("milk", milk, 2),
-                18_000L,
-            ),
-            arrayOf(
-                "setting a quantity replaces it",
-                Cart().add("milk", milk, 5).setQuantity("milk", 1),
-                6_000L,
-            ),
-            arrayOf(
-                "removing a line drops its amount",
-                Cart().add("bread", bread).add("milk", milk).remove("bread"),
-                6_000L,
-            ),
-        )
+        fun cases(): List<Array<Any?>> =
+            listOf(
+                arrayOf("empty cart is zero", Cart(), 0L),
+                arrayOf("one line", Cart().add("bread", bread), 12_550L),
+                arrayOf("quantity multiplies the price", Cart().add("bread", bread, 3), 37_650L),
+                arrayOf(
+                    "lines add up",
+                    Cart().add("bread", bread, 2).add("milk", milk),
+                    31_100L,
+                ),
+                arrayOf(
+                    "adding the same item adds to its quantity",
+                    Cart().add("milk", milk).add("milk", milk, 2),
+                    18_000L,
+                ),
+                arrayOf(
+                    "setting a quantity replaces it",
+                    Cart().add("milk", milk, 5).setQuantity("milk", 1),
+                    6_000L,
+                ),
+                arrayOf(
+                    "removing a line drops its amount",
+                    Cart().add("bread", bread).add("milk", milk).remove("bread"),
+                    6_000L,
+                ),
+            )
     }
 }
 
@@ -57,10 +58,11 @@ class CartTest {
 
     @Test
     fun addKeepsInsertionOrderAndExistingPrice() {
-        val cart = Cart()
-            .add("bread", bread)
-            .add("milk", Money(6_000))
-            .add("bread", Money(99_999))
+        val cart =
+            Cart()
+                .add("bread", bread)
+                .add("milk", Money(6_000))
+                .add("bread", Money(99_999))
 
         assertEquals(listOf("bread", "milk"), cart.lines.map { it.itemKey })
         assertEquals(Money(12_550), cart.lines.first().unitPrice)
@@ -105,10 +107,11 @@ class CashBalanceTest(
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun cases(): List<Array<Any?>> = listOf(
-            arrayOf("exact cash gives no change", 10_000L, 10_000L, CashBalance.Change(Money(0))),
-            arrayOf("more cash gives change", 10_000L, 12_050L, CashBalance.Change(Money(2_050))),
-            arrayOf("less cash is short", 10_000L, 7_500L, CashBalance.Short(Money(2_500))),
-        )
+        fun cases(): List<Array<Any?>> =
+            listOf(
+                arrayOf("exact cash gives no change", 10_000L, 10_000L, CashBalance.Change(Money(0))),
+                arrayOf("more cash gives change", 10_000L, 12_050L, CashBalance.Change(Money(2_050))),
+                arrayOf("less cash is short", 10_000L, 7_500L, CashBalance.Short(Money(2_500))),
+            )
     }
 }

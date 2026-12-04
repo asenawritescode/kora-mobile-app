@@ -23,15 +23,16 @@ class MoneyFormatTest(
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun cases(): List<Array<Any?>> = listOf(
-            arrayOf("zero", 0L, twoPlaces, "KES 0.00"),
-            arrayOf("cents are padded", 5L, twoPlaces, "KES 0.05"),
-            arrayOf("thousands are grouped", 125_050L, twoPlaces, "KES 1,250.50"),
-            arrayOf("millions are grouped", 123_456_789_00L, twoPlaces, "KES 123,456,789.00"),
-            arrayOf("negative keeps its sign", -150L, twoPlaces, "-KES 1.50"),
-            arrayOf("no decimals", 1_250L, Currency("UGX", 0), "UGX 1,250"),
-            arrayOf("three decimals", 1_234L, Currency("KWD", 3), "KWD 1.234"),
-        )
+        fun cases(): List<Array<Any?>> =
+            listOf(
+                arrayOf("zero", 0L, twoPlaces, "KES 0.00"),
+                arrayOf("cents are padded", 5L, twoPlaces, "KES 0.05"),
+                arrayOf("thousands are grouped", 125_050L, twoPlaces, "KES 1,250.50"),
+                arrayOf("millions are grouped", 123_456_789_00L, twoPlaces, "KES 123,456,789.00"),
+                arrayOf("negative keeps its sign", -150L, twoPlaces, "-KES 1.50"),
+                arrayOf("no decimals", 1_250L, Currency("UGX", 0), "UGX 1,250"),
+                arrayOf("three decimals", 1_234L, Currency("KWD", 3), "KWD 1.234"),
+            )
     }
 }
 

@@ -15,56 +15,97 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The person signed in to a workspace, as the Engine reports them. */
-data class SessionUser(val name: String, val email: String, val fullName: String, val roles: List<String> = emptyList())
+data class SessionUser(
+    val name: String,
+    val email: String,
+    val fullName: String,
+    val roles: List<String> = emptyList(),
+)
 
 /** Where sign-in stands. [Preparing] means Cloud is still setting the workspace up; sign in again to retry. */
 sealed interface SessionState {
     data object SignedOut : SessionState
+
     data object Opening : SessionState
+
     data object Preparing : SessionState
-    data class SignedIn(val scope: Scope, val user: SessionUser) : SessionState
-    data class Failed(val reason: SignInFailure) : SessionState
+
+    data class SignedIn(
+        val scope: Scope,
+        val user: SessionUser,
+    ) : SessionState
+
+    data class Failed(
+        val reason: SignInFailure,
+    ) : SessionState
 }
 
 /** The workspace the app talks to. Only the tenant changes after sign-in; the Engine address is fixed by the build. */
 interface WorkspaceInstances {
     fun current(): InstanceConfig?
+
     fun open(tenant: String): InstanceConfig
 }
 
 /** What the app remembers between launches so a person stays signed in. Never holds a password. */
 interface SessionMemory {
     fun load(): SessionUser?
+
     fun save(user: SessionUser)
+
     fun clear()
 }
 
-class StoredWorkspaceInstances(private val store: InstanceStore, private val engineOrigin: String) : WorkspaceInstances {
+class StoredWorkspaceInstances(
+    private val store: InstanceStore,
+    private val engineOrigin: String,
+) : WorkspaceInstances {
     override fun current(): InstanceConfig? = store.current().takeIf { !it.siteRef.isNullOrBlank() }
+
     override fun open(tenant: String): InstanceConfig = store.save(engineOrigin, tenant, WORKSPACE_LABEL)
 
-    private companion object { const val WORKSPACE_LABEL = "Zana" }
+    private companion object {
+        const val WORKSPACE_LABEL = "Zana"
+    }
 }
 
-class PreferencesSessionMemory(context: Context) : SessionMemory {
+class PreferencesSessionMemory(
+    context: Context,
+) : SessionMemory {
     private val prefs = context.getSharedPreferences("kora_session", Context.MODE_PRIVATE)
 
     override fun load(): SessionUser? {
         val name = prefs.getString("last_user", null) ?: return null
-        return SessionUser(name, prefs.getString("last_email", "").orEmpty(), prefs.getString("last_full_name", "").orEmpty())
+        return SessionUser(
+            name,
+            prefs.getString("last_email", "").orEmpty(),
+            prefs.getString("last_full_name", "").orEmpty(),
+        )
     }
 
     override fun save(user: SessionUser) {
-        prefs.edit().putString("last_user", user.name).putString("last_email", user.email).putString("last_full_name", user.fullName).apply()
+        prefs
+            .edit()
+            .putString(
+                "last_user",
+                user.name,
+            ).putString("last_email", user.email)
+            .putString("last_full_name", user.fullName)
+            .apply()
     }
 
-    override fun clear() { prefs.edit().clear().apply() }
+    override fun clear() {
+        prefs.edit().clear().apply()
+    }
 }
 
 /**
  * Signs in with a Zana account: Cloud email and password, then the one-time code on the workspace's Engine.
  * Signing out ends the Engine session only; the offline queue is stored per workspace and is never touched here.
  */
+private const val HTTP_TOO_MANY_REQUESTS = 429
+private const val HTTP_SERVER_ERROR = 500
+
 class SessionRepository(
     private val cloud: CloudAuthClient,
     private val engine: KoraHttpClient,
@@ -74,7 +115,10 @@ class SessionRepository(
     private val mutableState = MutableStateFlow<SessionState>(SessionState.SignedOut)
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
-    /** Brings back the last signed-in person without the network; the Engine decides later if the session still holds. */
+    /**
+     * Brings back the last signed-in person without the network;
+     * the Engine decides later if the session still holds.
+     */
     fun restore() {
         if (mutableState.value != SessionState.SignedOut) return
         val user = memory.load() ?: return
@@ -82,14 +126,18 @@ class SessionRepository(
         mutableState.value = SessionState.SignedIn(userScope(instance, user.name), user)
     }
 
-    suspend fun signIn(email: String, password: String) {
+    suspend fun signIn(
+        email: String,
+        password: String,
+    ) {
         if (mutableState.getAndUpdate { SessionState.Opening } == SessionState.Opening) return
         try {
-            mutableState.value = when (val result = cloud.signIn(email, password)) {
-                is CloudSignInResult.Ready -> openWorkspace(result)
-                CloudSignInResult.Provisioning -> SessionState.Preparing
-                is CloudSignInResult.Refused -> SessionState.Failed(result.reason)
-            }
+            mutableState.value =
+                when (val result = cloud.signIn(email, password)) {
+                    is CloudSignInResult.Ready -> openWorkspace(result)
+                    CloudSignInResult.Provisioning -> SessionState.Preparing
+                    is CloudSignInResult.Refused -> SessionState.Failed(result.reason)
+                }
         } catch (cancelled: CancellationException) {
             mutableState.value = SessionState.SignedOut
             throw cancelled
@@ -104,42 +152,53 @@ class SessionRepository(
         try {
             engine.post(current.scope, "/api/auth/logout")
         } catch (_: KoraError) {
-            // The Engine could not be told (offline). The cookies are dropped below, so this phone is signed out either way.
+            // The Engine could not be told (offline).
+            // The cookies are dropped below, so this phone is signed out either way.
         }
         engine.clearSession(current.scope)
     }
 
     private suspend fun openWorkspace(ready: CloudSignInResult.Ready): SessionState {
-        val instance = try {
-            instances.open(ready.tenant)
-        } catch (_: IllegalArgumentException) {
-            return SessionState.Failed(SignInFailure.Unexpected)
-        }
+        val instance = openInstance(ready.tenant) ?: return SessionState.Failed(SignInFailure.Unexpected)
         val anonymous = Scope(instance.id, instance.origin, instance.siteRef, "")
-        val reply = try {
-            engine.post(anonymous, "/api/auth/cloud/handoff", JSONObject().put("code", ready.handoffCode))
-        } catch (error: KoraError) {
-            engine.clearSession(anonymous)
-            return SessionState.Failed(failureOf(error))
-        }
+        val reply =
+            try {
+                engine.post(anonymous, "/api/auth/cloud/handoff", JSONObject().put("code", ready.handoffCode))
+            } catch (error: KoraError) {
+                engine.clearSession(anonymous)
+                return SessionState.Failed(failureOf(error))
+            }
         val user = (reply as? JSONObject)?.let(::userOf)
-        if (user == null) {
+        return if (user == null) {
             engine.clearSession(anonymous)
-            return SessionState.Failed(SignInFailure.Unexpected)
+            SessionState.Failed(SignInFailure.Unexpected)
+        } else {
+            val scope = userScope(instance, user.name)
+            engine.bindAnonymousSession(anonymous, scope)
+            memory.save(user)
+            SessionState.SignedIn(scope, user)
         }
-        val scope = userScope(instance, user.name)
-        engine.bindAnonymousSession(anonymous, scope)
-        memory.save(user)
-        return SessionState.SignedIn(scope, user)
     }
 
-    private fun userScope(instance: InstanceConfig, userName: String) = Scope(instance.id, instance.origin, instance.siteRef, userName)
+    private fun openInstance(tenant: String): InstanceConfig? =
+        try {
+            instances.open(tenant)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
-    private fun failureOf(error: KoraError): SignInFailure = when {
-        error.code == "network_error" -> SignInFailure.Offline
-        error.status == 429 || (error.status ?: 0) >= 500 -> SignInFailure.Unavailable
-        else -> SignInFailure.Unexpected
-    }
+    private fun userScope(
+        instance: InstanceConfig,
+        userName: String,
+    ) = Scope(instance.id, instance.origin, instance.siteRef, userName)
+
+    private fun failureOf(error: KoraError): SignInFailure =
+        when {
+            error.code == "network_error" -> SignInFailure.Offline
+            error.status == HTTP_TOO_MANY_REQUESTS || (error.status ?: 0) >= HTTP_SERVER_ERROR ->
+                SignInFailure.Unavailable
+            else -> SignInFailure.Unexpected
+        }
 
     private fun userOf(json: JSONObject): SessionUser? {
         val name = json.optString("name").takeIf(String::isNotBlank) ?: return null
