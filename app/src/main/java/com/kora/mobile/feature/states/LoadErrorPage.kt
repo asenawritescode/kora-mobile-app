@@ -27,13 +27,15 @@ import com.kora.mobile.design.theme.ZanaTheme
 
 /**
  * The page shown when a page fails to load: plain words, a short [code] to quote, and a retry. It never shows
- * the underlying error text or engine ids; the caller passes only the code.
+ * the underlying error text or engine ids; the caller passes only the code. [onSignIn], when given, adds a way out
+ * for a person the page cannot help: sign in again.
  */
 @Composable
 fun LoadErrorPage(
     code: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onSignIn: (() -> Unit)? = null,
 ) {
     val colors = ZanaTheme.colors
     val type = ZanaTheme.type
@@ -78,6 +80,13 @@ fun LoadErrorPage(
             onClick = onRetry,
             variant = ZanaButtonVariant.Primary,
         )
+        if (onSignIn != null) {
+            ZanaButton(
+                label = stringResource(R.string.sign_in_again),
+                onClick = onSignIn,
+                variant = ZanaButtonVariant.Secondary,
+            )
+        }
     }
 }
 

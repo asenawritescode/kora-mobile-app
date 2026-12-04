@@ -31,6 +31,15 @@ class SignInViewModel(
         combine(form, session.state) { form, sessionState -> form.toUiState(sessionState) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, SignInUiState())
 
+    init {
+        // Once signed in, the password is forgotten; after a sign-out the person comes back with the email kept.
+        viewModelScope.launch {
+            session.state.collect { sessionState ->
+                if (sessionState is SessionState.SignedIn) form.update { it.copy(password = "", attempted = false) }
+            }
+        }
+    }
+
     fun onEmailChange(email: String) = form.update { it.copy(email = email, fieldError = null) }
 
     fun onPasswordChange(password: String) = form.update { it.copy(password = password, fieldError = null) }
