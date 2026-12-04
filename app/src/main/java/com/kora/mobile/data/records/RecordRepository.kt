@@ -4,8 +4,11 @@ import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.data.EngineFrameSources
 import com.kora.mobile.data.WorkspaceRepository
 import com.kora.mobile.domain.NavigationModel
+import com.kora.mobile.domain.model.FieldFailure
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.model.Scope
+import com.kora.mobile.domain.records.RecordType
+import com.kora.mobile.domain.records.RecordTypeDecoder
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,9 +41,13 @@ sealed interface RecordResult<out T> {
 
     data object NotFound : RecordResult<Nothing>
 
-    /** The Engine rejected the values (400 or 422, or a 409 that names a field). */
+    /**
+     * The Engine rejected the values (400 or 422, or a 409 that names a field). [fields] are the rows it refused;
+     * `SaveFailure.from(error, type)` sorts them for the form.
+     */
     data class Invalid(
         val error: KoraError,
+        val fields: List<FieldFailure> = error.fields,
     ) : RecordResult<Nothing>
 
     /** 409 without a field: the record changed since it was loaded. */
@@ -113,12 +120,21 @@ class KoraHttpTransport(
     ) = RecordReply(http.put(scope, path, body, idempotencyKey))
 }
 
+/** One record update: [version] is the loaded record's `_version`; [idempotencyKey] makes a retry safe. */
+data class UpdateRequest(
+    val type: String,
+    val name: String,
+    val body: JSONObject,
+    val version: String,
+    val idempotencyKey: String,
+)
+
 /** Every Engine call of the Records package except upload. Record types are named by the caller, never here. */
 interface RecordRepository {
     suspend fun schema(
         scope: Scope,
         type: String,
-    ): RecordResult<JSONObject>
+    ): RecordResult<RecordType>
 
     suspend fun pageKind(
         scope: Scope,
@@ -144,15 +160,10 @@ interface RecordRepository {
         idempotencyKey: String,
     ): RecordResult<JSONObject>
 
-    /** Sends [body] without system columns, with [version] (the loaded record's `_version`) as the expected one. */
-    @Suppress("LongParameterList")
+    /** Sends the request's body without system columns, with its version as the expected one. */
     suspend fun update(
         scope: Scope,
-        type: String,
-        name: String,
-        body: JSONObject,
-        version: String,
-        idempotencyKey: String,
+        request: UpdateRequest,
     ): RecordResult<JSONObject>
 
     suspend fun searchLinks(
@@ -172,7 +183,7 @@ class EngineRecordRepository(
     override suspend fun schema(
         scope: Scope,
         type: String,
-    ) = outcome { schemas.schema(scope, type) }
+    ) = outcome { RecordTypeDecoder.decode(schemas.schema(scope, type)) }
 
     override suspend fun pageKind(
         scope: Scope,
@@ -214,19 +225,17 @@ class EngineRecordRepository(
         idempotencyKey: String,
     ) = outcome { record(transport.post(scope, resourcePath(type), body, idempotencyKey)) }
 
-    @Suppress("LongParameterList")
     override suspend fun update(
         scope: Scope,
-        type: String,
-        name: String,
-        body: JSONObject,
-        version: String,
-        idempotencyKey: String,
+        request: UpdateRequest,
     ) = outcome {
         val payload = JSONObject()
-        body.keys().forEach { key -> if (key != VERSION && key !in SYSTEM_COLUMNS) payload.put(key, body.get(key)) }
-        if (version.isNotBlank()) payload.put(VERSION, version)
-        record(transport.put(scope, resourcePath(type, name), payload, idempotencyKey))
+        request.body.keys().forEach { key ->
+            if (key != VERSION && key !in SYSTEM_COLUMNS) payload.put(key, request.body.get(key))
+        }
+        if (request.version.isNotBlank()) payload.put(VERSION, request.version)
+        val path = resourcePath(request.type, request.name)
+        record(transport.put(scope, path, payload, request.idempotencyKey))
     }
 
     override suspend fun searchLinks(
@@ -234,21 +243,18 @@ class EngineRecordRepository(
         target: String,
         term: String,
     ): RecordResult<List<LinkOption>> {
-        val doctype =
+        val type =
             when (val found = schema(scope, target)) {
-                is RecordResult.Ok -> found.value.optJSONObject("doctype") ?: JSONObject()
+                is RecordResult.Ok -> found.value
                 else -> return found.withoutValue()
             }
-        val titleField = doctype.optString("title_field").trim().ifEmpty { NAME }
-        val fields =
-            (listOf(NAME, titleField) + doctype.optString("search_fields").split(',').map(String::trim))
-                .filter(String::isNotEmpty)
-                .distinct()
+        val titleField = type.titleField
+        val fields = (listOf(NAME, titleField) + type.searchFields).distinct()
         val query = RecordQuery(search = term, limit = LINK_LIMIT, fields = fields)
         return outcome {
             (transport.get(scope, resourcePath(target), query.toParams()).data as? JSONArray).objects().map { row ->
                 val name = row.optString(NAME)
-                val title = if (row.isNull(titleField)) "" else row.optString(titleField)
+                val title = row.valueOrNull(titleField)?.toString().orEmpty()
                 LinkOption(name, title.ifBlank { name })
             }
         }

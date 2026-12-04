@@ -2,6 +2,7 @@ package com.kora.mobile.domain.records
 
 import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.Money
+import com.kora.mobile.domain.model.FieldSchema
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.LocalDate
@@ -39,11 +40,12 @@ object FieldDisplay {
     private val layoutTypes = setOf("Section Break", "Column Break", "Heading", "Tab Break", "Table")
 
     fun display(
-        fieldtype: String,
+        field: FieldSchema,
         value: Any?,
         currency: Currency,
         locale: Locale,
     ): Shown {
+        val fieldtype = field.fieldtype
         if (value == null || (value is String && value.isBlank())) return Shown.Empty
         if (fieldtype in layoutTypes) return Shown.Empty
         return when (fieldtype) {

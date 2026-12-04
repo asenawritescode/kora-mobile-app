@@ -146,7 +146,7 @@ class RecordRepositoryTest {
     @Test fun readsTheSchemaAndOneRecordWithItsVersion() {
         transport.answer("GET", "/api/v1/resource/product/PROD-0001", "b/record.json")
         val schema = ok(run { repository.schema(scope, "expense") })
-        assertTrue(schema.getJSONObject("doctype").getJSONArray("fields").length() > 0)
+        assertTrue(schema.fields.isNotEmpty())
         val record = ok(run { repository.get(scope, "product", "PROD-0001") })
         assertTrue(record.getString("_version").isNotBlank())
         assertEquals("<nil>", record.getJSONArray("prices").getJSONObject(0).getString("_version"))
@@ -170,7 +170,7 @@ class RecordRepositoryTest {
         transport.answer("PUT", "/api/v1/resource/expense/EXPE-0001", "a/update-ok.json")
         val loaded = JSONObject(read("a/record.json")).getJSONObject("data")
         val version = loaded.getString("_version")
-        val result = run { repository.update(scope, "expense", "EXPE-0001", loaded, version, "key-2") }
+        val result = run { repository.update(scope, UpdateRequest("expense", "EXPE-0001", loaded, version, "key-2")) }
         assertTrue(result is RecordResult.Ok)
         val sent = transport.calls.last().body!!
         listOf("name", "doc_status", "owner", "modified").forEach { assertFalse(it, sent.has(it)) }
@@ -191,14 +191,15 @@ class RecordRepositoryTest {
         val body = JSONObject()
         assertTrue(run { repository.create(scope, "expense", body, "k") } is RecordResult.Invalid)
         assertTrue(run { repository.create(scope, "product", body, "k") } is RecordResult.Invalid)
-        assertEquals(RecordResult.Conflict, run { repository.update(scope, "expense", "EXPE-0001", body, "v", "k") })
-        assertEquals(RecordResult.Conflict, run { repository.update(scope, "product", "PROD-0001", body, "v", "k") })
+        assertEquals(RecordResult.Conflict, run { repository.update(scope, UpdateRequest("expense", "EXPE-0001", body, "v", "k")) })
+        assertEquals(RecordResult.Conflict, run { repository.update(scope, UpdateRequest("product", "PROD-0001", body, "v", "k")) })
         assertEquals(RecordResult.NotFound, run { repository.get(scope, "expense", "NOPE") })
         assertEquals(RecordResult.Refused(401), run { repository.list(scope, "expense") })
         assertEquals(RecordResult.Refused(403), run { repository.list(scope, "product") })
         assertTrue(run { repository.list(scope, "supplier") } is RecordResult.Failed)
         val invalid = run { repository.create(scope, "expense", body, "k") } as RecordResult.Invalid
         assertEquals("kernel.VALIDATION_FAILED", invalid.error.code)
+        assertEquals(invalid.error.fields, invalid.fields)
     }
 
     @Test fun anUnreachableEngineIsOffline() {
@@ -243,9 +244,16 @@ class RecordRepositoryTest {
         assertNull(transport.calls.last().query["search"])
     }
 
+    @Test fun aJsonNullReadsAsNull() {
+        val row = JSONObject("""{"title":null,"amount":0}""")
+        assertNull(row.valueOrNull("title"))
+        assertNull(row.valueOrNull("missing"))
+        assertEquals(0, row.valueOrNull("amount"))
+    }
+
     @Test fun twoTypesOfDifferentShapeDiffer() {
-        val a = ok(run { repository.schema(scope, "expense") }).getJSONObject("doctype").getString("resource_name")
-        val b = ok(run { repository.schema(scope, "product") }).getJSONObject("doctype").getString("resource_name")
+        val a = ok(run { repository.schema(scope, "expense") }).fields.map { it.fieldtype }.toSet()
+        val b = ok(run { repository.schema(scope, "product") }).fields.map { it.fieldtype }.toSet()
         assertTrue(a != b)
     }
 

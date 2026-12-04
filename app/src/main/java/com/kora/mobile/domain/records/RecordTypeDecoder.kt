@@ -80,6 +80,7 @@ object RecordTypeDecoder {
             bold = field.optBoolean("bold"),
             accept = field.optString("accept").ifBlank { null },
             constraints = decodeConstraints(field.optJSONArray("constraints")),
+            computed = field.optString("computed").ifBlank { null },
         )
     }
 

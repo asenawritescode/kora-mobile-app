@@ -1,6 +1,7 @@
 package com.kora.mobile.domain.records
 
 import com.kora.mobile.domain.Currency
+import com.kora.mobile.domain.model.FieldSchema
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,7 +20,7 @@ class FieldDisplayTableTest(
 ) {
     @Test
     fun showsValueForFieldType() {
-        assertEquals(name, expected, FieldDisplay.display(fieldtype, value, KES, Locale.US))
+        assertEquals(name, expected, FieldDisplay.display(FieldSchema("f", fieldtype = fieldtype), value, KES, Locale.US))
     }
 
     companion object {
@@ -61,12 +62,12 @@ class FieldDisplayTableTest(
 class FieldDisplayDateTimeTest {
     @Test
     fun datetimeWithoutOffsetKeepsItsWallClock() {
-        val shown = FieldDisplay.display("Datetime", "2026-12-04 10:30:00", KES, Locale.US) as Shown.Text
+        val shown = FieldDisplay.display(FieldSchema("f", fieldtype = "Datetime"), "2026-12-04 10:30:00", KES, Locale.US) as Shown.Text
         assertTrue(shown.text, shown.text.startsWith("Dec 4, 2026"))
     }
 
     @Test
     fun unparsableDatetimeIsShownAsStored() {
-        assertEquals(Shown.Text("soon"), FieldDisplay.display("Datetime", "soon", KES, Locale.US))
+        assertEquals(Shown.Text("soon"), FieldDisplay.display(FieldSchema("f", fieldtype = "Datetime"), "soon", KES, Locale.US))
     }
 }
