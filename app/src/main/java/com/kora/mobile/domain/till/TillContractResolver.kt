@@ -8,8 +8,9 @@ import org.json.JSONObject
 
 /**
  * Finds the till's queries and operations from a page manifest (layout `register`) and the application catalogue.
- * Everything is found by what the manifest binds and by the fields each published item takes, never by an
- * operation's name, except where two items have the same shape and only the cash direction tells them apart.
+ * Everything is found by what the manifest binds and by the fields each published item takes, never by a name.
+ * Where two items have the same shape, the meaning the Engine published for each tells them apart; a missing or
+ * repeated meaning hides that feature.
  */
 object TillContractResolver {
     fun resolve(
@@ -33,13 +34,14 @@ private object Field {
     const val AMOUNT = "amount"
     const val REASON = "reason"
     const val NOTE = "note"
-    const val DIRECTION = "direction"
     val OPTIONAL_OPEN = listOf("opening_note", "opening_counts")
     val DIFFERENCE = listOf("difference_reason", "difference_note", "left_in_drawer", "closing_counts")
 }
 
 private const val SUBMIT_BINDING = "submit_operation_ref"
-private val CASH_NON_SESSION = listOf(Field.AMOUNT, Field.REASON, Field.NOTE, Field.DIRECTION)
+private val CASH_NON_SESSION = listOf(Field.AMOUNT, Field.REASON, Field.NOTE)
+private val METHOD_FIELDS = setOf("method", "payment_count", "total")
+private val COUNT_TYPES = setOf("number", "string")
 
 private data class Resource(
     val id: String,
@@ -183,6 +185,7 @@ private class Resolution(
             query.allowedFields,
             schemaProperties(query.inputSchema.id, query.inputSchema.version).keys().asSequence().toList(),
             query.pageLimit,
+            query.presentation.publishedMeaning(),
         )
 
     private fun <T> only(
@@ -248,7 +251,13 @@ private class Resolution(
         val properties = schemaProperties(operation.inputSchema.id, operation.inputSchema.version)
         val inputs =
             properties.keys().asSequence().associateWith { name -> inputSpec(properties.optJSONObject(name)) }
-        return OperationRef(operation.operationRef, operation.ownerModuleId, inputs)
+        return OperationRef(
+            operation.operationRef,
+            operation.ownerModuleId,
+            inputs,
+            operation.presentation.publishedMeaning(),
+            operation.presentation.publishedValueMeanings(),
+        )
     }
 
     private fun inputSpec(property: JSONObject?): InputSpec {
@@ -360,11 +369,12 @@ private class Resolution(
             owned.mapNotNull { operation ->
                 val fields = operation.inputs.keys
                 val held = heldClose(operation)
-                val rest = fields.filter { it !in rowFields && it !in Field.DIFFERENCE && it != held?.field }
+                val heldList = heldListField(operation)
+                val rest = fields.filter { it !in rowFields && it !in Field.DIFFERENCE && it != heldList }
                 val count = rest.singleOrNull() ?: return@mapNotNull null
                 val type = operation.inputs.getValue(count).type
                 val fromRow = fields.filter { it in rowFields }
-                if ((type != "number" && type != "string") || fromRow.isEmpty()) return@mapNotNull null
+                if (type !in COUNT_TYPES || fromRow.isEmpty()) return@mapNotNull null
                 val difference =
                     Field.DIFFERENCE
                         .filter {
@@ -389,29 +399,45 @@ private class Resolution(
     }
 
     /**
-     * The list input whose entries are a held sale and a choice between two words: an entry field of text and
-     * one that lists exactly two options, the one reading "keep" being the one that leaves the sale held.
+     * The list input whose entries are a held sale and a choice the Engine published `keep` and `void` values for
+     * (path `list.field`). Without both published values there is no keep or void step.
      */
     private fun heldClose(operation: OperationRef): HeldClose? =
-        operation.inputs.firstNotNullOfOrNull { (field, spec) -> heldEntry(field, spec) }
+        operation.inputs.firstNotNullOfOrNull { (field, spec) -> heldEntry(operation, field, spec) }
 
     private fun heldEntry(
+        operation: OperationRef,
         field: String,
         spec: InputSpec,
     ): HeldClose? {
-        val choice = spec.entry.entries.singleOrNull { it.value.options.size == 2 }
-        val sale = spec.entry.keys.singleOrNull { it != choice?.key }
+        val choices =
+            spec.entry.keys.filter {
+                operation.valueFor("$field.$it", TillMeaning.KEEP) != null &&
+                    operation.valueFor("$field.$it", TillMeaning.VOID) != null
+            }
+        val choice = choices.singleOrNull()
+        val sale = spec.entry.keys.singleOrNull { it != choice }
         if (spec.type != "array" || choice == null || sale == null) return null
-        val options = choice.value.options
-        val keep = options.firstOrNull { it.equals("keep", ignoreCase = true) } ?: options[0]
-        return HeldClose(field, sale, choice.key, keep, options.first { it != keep })
+        val keep = operation.valueFor("$field.$choice", TillMeaning.KEEP)
+        val void = operation.valueFor("$field.$choice", TillMeaning.VOID)
+        return if (keep != null && void != null) HeldClose(field, sale, choice, keep, void) else null
     }
 
     /**
-     * The shift report queries, each the one that carries its fields. Payments by method are the query with exactly
-     * a method, a count and a total (a query with more, such as one by account, is another report). Payments taken
-     * and given back have the same shape, so the word "refund" in the name tells them apart, as the direction word
-     * does for cash movements.
+     * The list input shaped like the held sales of a close: entries of one field and one choice between two values.
+     * Only its shape is read, so that the count input is still found when the Engine published no keep or void
+     * meaning; what the values mean comes from [heldClose] alone.
+     */
+    private fun heldListField(operation: OperationRef): String? =
+        operation.inputs.entries
+            .singleOrNull { (_, spec) ->
+                spec.type == "array" && spec.entry.size == 2 && spec.entry.values.count { it.options.size == 2 } == 1
+            }?.key
+
+    /**
+     * The shift report queries, each the one that carries its fields. Payments by method are the query the Engine
+     * published as `payments.by_method` and `refunds.by_method` (the two have the same shape, exactly a method, a
+     * count and a total; a query with more, such as one by account, is another report).
      */
     private fun shiftQueries(
         owned: List<EnginePublishedQuery>,
@@ -421,64 +447,52 @@ private class Resolution(
             role: ContractRole,
             vararg fields: String,
         ) = shaped(role, owned, saleContext, *fields)
-        val perMethod = owned.filter { it.allowedFields.toSet() == setOf("method", "payment_count", "total") }
-        val (given, taken) = perMethod.partition { "refund" in it.name.split('_') || "refunds" in it.name.split('_') }
+
+        fun byMethod(
+            role: ContractRole,
+            token: String,
+        ): QueryRef? {
+            val matches = byMeaning(owned, token) { it.presentation.publishedMeaning() }
+            val query = only(role, matches) { it.name } ?: return null
+            return ref(query).takeIf { query.allowedFields.toSet() == METHOD_FIELDS }
+        }
+
         return ShiftQueries(
             header = pick(ContractRole.ShiftHeader, "register", "creation", "status", "shift"),
             closed = pick(ContractRole.ClosedReport, "z_number", "closing_count", "taken_out"),
             sales = pick(ContractRole.ReportSales, "sale_count", "gross"),
             payouts = pick(ContractRole.ReportPayouts, "payout_count", "reason", "total"),
-            methods = only(ContractRole.PaymentTotals, taken) { it.name }?.let(::ref),
-            refunds = only(ContractRole.RefundTotals, given) { it.name }?.let(::ref),
+            methods = byMethod(ContractRole.PaymentTotals, TillMeaning.PAYMENTS_BY_METHOD),
+            refunds = byMethod(ContractRole.RefundTotals, TillMeaning.REFUNDS_BY_METHOD),
         )
     }
 
     /**
-     * Cash in and out: operations with an amount, a reason list and one session input. Two operations that
-     * differ only in the reasons they list are told apart by the direction word in their name; an operation
-     * that takes a direction input serves both directions when neither has its own.
+     * Cash in and out: the operations the Engine published as `cash.in` and `cash.out`, each with an amount, a
+     * reason list and one session input. An operation published as `cash.move` serves a direction that has no
+     * operation of its own, and only when it published the value that means that direction.
      */
     private fun cashMovements(owned: List<OperationRef>): Pair<CashMovement?, CashMovement?> {
-        // A request for approval has a pay-out's shape but moves no cash: CashierApprovals finds it.
-        // TEMPORARY name match (asksForApproval), to be replaced by Engine-published meanings (ticket E1c).
-        val fitting =
-            owned.filterNot { it.asksForApproval() }.mapNotNull { operation ->
-                val inputs = operation.inputs
-                val sessionFields = inputs.keys.filter { it !in CASH_NON_SESSION }
-                val reasons = inputs[Field.REASON]?.options.orEmpty()
-                if (Field.AMOUNT !in inputs || reasons.isEmpty() || sessionFields.size != 1) return@mapNotNull null
-                CashMovement(
-                    operation,
-                    sessionFields[0],
-                    inputs.getValue(Field.AMOUNT).type,
-                    reasons,
-                    Field.DIRECTION in inputs,
-                )
-            }
-        val shared = only(ContractRole.PayIn, fitting.filter { it.takesDirection }) { it.operation.ref }
-        val unplaced = fitting.filter { !it.takesDirection && it.operation.direction() == null }
-        if (unplaced.size >
-            1
-        ) {
-            problems += ContractProblem.Ambiguous(ContractRole.PayIn, unplaced.map { it.operation.ref })
+        fun movement(operation: OperationRef): CashMovement? {
+            val inputs = operation.inputs
+            val direction = operation.directionInput()
+            val sessionFields = inputs.keys.filter { it !in CASH_NON_SESSION && it != direction }
+            val reasons = inputs[Field.REASON]?.options.orEmpty()
+            if (Field.AMOUNT !in inputs || reasons.isEmpty() || sessionFields.size != 1) return null
+            return CashMovement(operation, sessionFields[0], inputs.getValue(Field.AMOUNT).type, reasons, direction)
         }
 
         fun forDirection(
             role: ContractRole,
+            token: String,
             direction: Direction,
         ): CashMovement? {
-            val own = fitting.filter { !it.takesDirection && it.operation.direction() == direction }
-            return only(role, own) { it.operation.ref } ?: shared.takeIf { own.isEmpty() }
+            val own = byMeaning(owned, token, OperationRef::meaning)
+            if (own.isNotEmpty()) return only(role, own) { it.ref }?.let(::movement)
+            val shared = only(role, byMeaning(owned, TillMeaning.CASH_MOVE, OperationRef::meaning)) { it.ref }
+            return shared?.let(::movement)?.takeIf { it.directionValue(direction) != null }
         }
-        return forDirection(ContractRole.PayIn, Direction.In) to forDirection(ContractRole.PayOut, Direction.Out)
-    }
-
-    private fun OperationRef.direction(): Direction? {
-        val words = ref.substringAfterLast('~').split('_')
-        return when {
-            "in" in words -> Direction.In
-            "out" in words -> Direction.Out
-            else -> null
-        }
+        return forDirection(ContractRole.PayIn, TillMeaning.CASH_IN, Direction.In) to
+            forDirection(ContractRole.PayOut, TillMeaning.CASH_OUT, Direction.Out)
     }
 }

@@ -14,6 +14,7 @@ import com.kora.mobile.domain.till.CashMovement
 import com.kora.mobile.domain.till.Direction
 import com.kora.mobile.domain.till.OperationRef
 import com.kora.mobile.domain.till.TillOperations
+import com.kora.mobile.domain.till.directionValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,7 +26,6 @@ import java.math.BigDecimal
 private const val AMOUNT = "amount"
 private const val REASON = "reason"
 private const val NOTE = "note"
-private const val DIRECTION = "direction"
 
 /** One way to move cash that this till can do now: the published operation and the session row value it needs. */
 data class CashOption(
@@ -345,7 +345,9 @@ class CashMovementViewModel(
         body.put(AMOUNT, amountValue(movement.amountType, form.amount))
         body.put(REASON, reason)
         if (NOTE in movement.operation.inputs && form.note.isNotBlank()) body.put(NOTE, form.note.trim())
-        if (movement.takesDirection) body.put(DIRECTION, directionWord(movement, option.direction))
+        val directionField = movement.directionField
+        val directionValue = movement.directionValue(option.direction)
+        if (directionField != null && directionValue != null) body.put(directionField, directionValue)
         return body
     }
 }
@@ -361,14 +363,4 @@ internal fun amountValue(
         amount.stripTrailingZeros().scale() <= 0 -> amount.toLong()
         else -> amount.toDouble()
     }
-}
-
-/** The value of the direction input for [direction]: the schema's own word for it, else "In" or "Out". */
-private fun directionWord(
-    movement: CashMovement,
-    direction: Direction,
-): String {
-    val input = movement.operation.inputs[DIRECTION]
-    val listed = input?.options.orEmpty()
-    return listed.firstOrNull { it.equals(direction.name, ignoreCase = true) } ?: direction.name
 }

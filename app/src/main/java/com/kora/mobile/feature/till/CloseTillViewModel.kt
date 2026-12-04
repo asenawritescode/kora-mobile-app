@@ -174,7 +174,8 @@ class CloseTillViewModel(
         salesCount = preview.salesCount,
         cash = cashCheckOf(preview.expected, counted, currency),
         reason = null,
-        held = preview.held.orEmpty().map { it.toChoice(currency) },
+        // Without published keep and void values the close has no such step: held sales stay as they are.
+        held = if (close.held == null) emptyList() else preview.held.orEmpty().map { it.toChoice(currency) },
         counter = preview.counter,
     )
 

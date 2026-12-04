@@ -417,7 +417,9 @@
     "total"
    ],
    "page_limit": 20,
-   "presentation": {}
+   "presentation": {
+    "meaning": "payments.by_method"
+   }
   },
   {
    "owner_module_id": "pos.core",
@@ -491,7 +493,9 @@
     "total"
    ],
    "page_limit": 20,
-   "presentation": {}
+   "presentation": {
+    "meaning": "refunds.by_method"
+   }
   },
   {
    "owner_module_id": "pos.core",
@@ -956,7 +960,13 @@
     "module.pos.core.operation.close_session:write"
    ],
    "presentation": {
-    "title": "Close till and shift"
+    "title": "Close till and shift",
+    "value_meanings": {
+     "held.action": {
+      "Keep": "keep",
+      "Void": "void"
+     }
+    }
    }
   },
   {
@@ -998,7 +1008,14 @@
     "module.pos.core.operation.record_cash_movement:write"
    ],
    "presentation": {
-    "title": "Cash in or out"
+    "title": "Cash in or out",
+    "meaning": "cash.move",
+    "value_meanings": {
+     "direction": {
+      "In": "in",
+      "Out": "out"
+     }
+    }
    }
   },
   {
@@ -1019,7 +1036,8 @@
     "module.pos.core.operation.record_pay_in:write"
    ],
    "presentation": {
-    "title": "Pay in"
+    "title": "Pay in",
+    "meaning": "cash.in"
    }
   },
   {
@@ -1040,7 +1058,8 @@
     "module.pos.core.operation.record_pay_out:write"
    ],
    "presentation": {
-    "title": "Pay out"
+    "title": "Pay out",
+    "meaning": "cash.out"
    }
   }
  ],

@@ -18,7 +18,8 @@
     "module.pos.core.operation.request_pay_out:write"
    ],
    "presentation": {
-    "title": "Ask for a pay-out"
+    "title": "Ask for a pay-out",
+    "meaning": "cash.out.request"
    }
   },
   {
@@ -39,7 +40,8 @@
     "module.pos.core.operation.cancel_pay_out_request:write"
    ],
    "presentation": {
-    "title": "Cancel pay-out request"
+    "title": "Cancel pay-out request",
+    "meaning": "cash.out.request.cancel"
    }
   },
   {
@@ -60,7 +62,8 @@
     "module.pos.core.operation.approve_pay_out:write"
    ],
    "presentation": {
-    "title": "Approve pay-out"
+    "title": "Approve pay-out",
+    "meaning": "cash.out.request.approve"
    }
   },
   {
@@ -81,7 +84,8 @@
     "module.pos.core.operation.decline_pay_out:write"
    ],
    "presentation": {
-    "title": "Decline pay-out"
+    "title": "Decline pay-out",
+    "meaning": "cash.out.request.decline"
    }
   }
  ],

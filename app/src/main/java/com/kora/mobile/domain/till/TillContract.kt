@@ -7,6 +7,8 @@ data class QueryRef(
     val fields: List<String>,
     val inputs: List<String>,
     val pageLimit: Int,
+    /** The meaning token the Engine published for this query, or null. */
+    val meaning: String? = null,
 )
 
 /** One input of a published operation, from its schema: the JSON type and the allowed values, if listed. */
@@ -22,6 +24,10 @@ data class OperationRef(
     val ref: String,
     val ownerModuleId: String,
     val inputs: Map<String, InputSpec>,
+    /** The meaning token the Engine published for this operation, or null. */
+    val meaning: String? = null,
+    /** Published meanings of input values: input path (`name` or `list.field`) to input value to token. */
+    val valueMeanings: Map<String, Map<String, String>> = emptyMap(),
 )
 
 /**
@@ -80,16 +86,18 @@ data class ShiftQueries(
 enum class Direction { In, Out }
 
 /**
- * Moves cash in or out. [takesDirection] is true for an operation that serves both directions
- * and needs the direction input.
+ * Moves cash in or out. [directionField] is the input that carries the direction, set only for an operation that
+ * serves both directions; its values are the ones the Engine published a meaning for.
  */
 data class CashMovement(
     val operation: OperationRef,
     val sessionField: String,
     val amountType: String?,
     val reasons: List<String>,
-    val takesDirection: Boolean,
-)
+    val directionField: String? = null,
+) {
+    val takesDirection: Boolean get() = directionField != null
+}
 
 /** Every till action. A null means the Engine does not publish it for this user, so the UI hides it. */
 data class TillOperations(

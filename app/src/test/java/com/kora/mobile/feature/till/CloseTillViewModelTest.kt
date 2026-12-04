@@ -2,6 +2,7 @@ package com.kora.mobile.feature.till
 
 import com.kora.mobile.data.ExecuteResult
 import com.kora.mobile.domain.model.KoraError
+import com.kora.mobile.feature.till.MeaningFixtures.withoutMeanings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -126,6 +127,35 @@ class CloseTillViewModelTest {
         assertEquals("""{"sale":"SALE-1","action":"Keep"}""", entries.getJSONObject(0).toString().replace(" ", ""))
         assertEquals("Void", entries.getJSONObject(1).getString("action"))
         assertEquals("SALE-2", entries.getJSONObject(1).getString("sale"))
+    }
+
+    @Test fun theKeepAndVoidValuesSentAreTheOnesTheEnginePublished() {
+        val neutral = MeaningFixtures.neutral()
+        val contract = MeaningFixtures.find(neutral.catalog, neutral.manifest).contract
+        val setup = CloseSetup(contract.operations.close!!, CloseFixtures.session, TillFixtures.currency, null, null)
+        val held = listOf(CloseFixtures.heldRow("SALE-1", "Mama Njeri", 450), CloseFixtures.heldRow("SALE-2", "", 450))
+        val desk = FakeClosing(preview = ClosePreview(CloseFixtures.expected, held, 64, "Counter 1"))
+        val vm = CloseTillViewModel(desk, setup, TillFixtures.clock)
+        vm.countAndCompare("19720")
+        vm.onHeld("SALE-2", true)
+        vm.onClose()
+        val entries = desk.body.getJSONArray("held")
+        assertEquals("B", entries.getJSONObject(0).getString("action"))
+        assertEquals("A", entries.getJSONObject(1).getString("action"))
+    }
+
+    @Test fun withoutPublishedMeaningsTheCloseOffersNoKeepOrVoidStepAndStillCloses() {
+        val json = MeaningFixtures.full().withoutMeanings()
+        val ops = MeaningFixtures.find(json).contract.operations
+        val close = ops.close!!
+        val held = listOf(CloseFixtures.heldRow("SALE-1", "Mama Njeri", 450))
+        val desk = FakeClosing(preview = ClosePreview(CloseFixtures.expected, held, 64, "Counter 1"))
+        val setup = CloseSetup(close, CloseFixtures.session, TillFixtures.currency, null, null)
+        val vm = CloseTillViewModel(desk, setup, TillFixtures.clock)
+        vm.countAndCompare("19720")
+        assertTrue(vm.ui.held.isEmpty())
+        vm.onClose()
+        assertFalse(desk.body.has("held"))
     }
 
     @Test fun aTillWithNoHeldSalesSendsNoHeldList() {

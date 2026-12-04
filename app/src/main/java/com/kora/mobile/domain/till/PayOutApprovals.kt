@@ -10,28 +10,6 @@ import org.json.JSONObject
 private const val AMOUNT = "amount"
 private const val REASON = "reason"
 private const val NOTE = "note"
-private const val DIRECTION = "direction"
-
-/**
- * An operation's reference is `module~capability~name`; the words of the name. A request for approval, its
- * cancellation and its approval have the same input shape as the operations beside them (a pay-out and a
- * pay-out request take the same inputs; cancelling and approving take only the movement), so the Engine's
- * published reference is the only thing that tells them apart. This is the one place the till reads those words.
- * TEMPORARY name match, to be replaced by Engine-published operation meanings (ticket E1c).
- */
-internal fun OperationRef.words(): List<String> = ref.substringAfterLast('~').split('_')
-
-/**
- * True for the operation that asks for approval instead of moving cash.
- * TEMPORARY name match, to be replaced by Engine-published operation meanings (ticket E1c).
- */
-internal fun OperationRef.asksForApproval(): Boolean = "request" in words() && "cancel" !in words()
-
-/** TEMPORARY name match, to be replaced by Engine-published operation meanings (ticket E1c). */
-private fun OperationRef.cancels(): Boolean = "cancel" in words()
-
-/** TEMPORARY name match, to be replaced by Engine-published operation meanings (ticket E1c). */
-private fun OperationRef.approves(): Boolean = "approve" in words()
 
 /** What the cashier can do about a pay-out over the limit: ask, cancel the ask, and read the answer. */
 data class CashierApprovals(
@@ -56,10 +34,10 @@ data class CashierApprovals(
             val module = contract.session.ownerModuleId
             val operations = catalog.operations.filter { it.ownerModuleId == module }.map { catalog.operationRef(it) }
             val ask =
-                operations
-                    .filter { it.asksForApproval() && it.takesCash(payOut.sessionField) }
+                byMeaning(operations, TillMeaning.REQUEST, OperationRef::meaning)
                     .singleOrNull()
-                    ?.let { CashMovement(it, payOut.sessionField, it.inputs[AMOUNT]?.type, reasonsOf(it), false) }
+                    ?.takeIf { it.takesCash(payOut.sessionField) }
+                    ?.let { CashMovement(it, payOut.sessionField, it.inputs[AMOUNT]?.type, reasonsOf(it)) }
             val requests =
                 catalog.queries
                     .filter { it.ownerModuleId == module && DECISION_FIELDS.all(it.allowedFields::contains) }
@@ -67,7 +45,10 @@ data class CashierApprovals(
                     .filter { query -> query.inputs.isNotEmpty() && query.inputs.all { it in contract.saleContext } }
                     .singleOrNull()
             if (ask == null || requests == null) return null
-            val cancel = operations.filter { it.cancels() && it.inputs.size == 1 }.singleOrNull()
+            val cancel =
+                byMeaning(operations, TillMeaning.CANCEL, OperationRef::meaning)
+                    .singleOrNull()
+                    ?.takeIf { it.inputs.size == 1 }
             return CashierApprovals(ask, cancel, requests)
         }
 
@@ -75,7 +56,6 @@ data class CashierApprovals(
 
         private fun OperationRef.takesCash(sessionField: String): Boolean =
             inputs.keys.all { it in setOf(sessionField, AMOUNT, REASON, NOTE) } &&
-                DIRECTION !in inputs &&
                 listOf(sessionField, AMOUNT, REASON).all { it in inputs } &&
                 reasonsOf(this).isNotEmpty()
     }
@@ -105,12 +85,16 @@ data class OwnerApprovals(
                     }.singleOrNull() ?: return null
             val operations =
                 catalog.operations.filter { it.ownerModuleId == waiting.ownerModuleId }.map { catalog.operationRef(it) }
-            val approve = operations.filter { it.approves() && it.inputs.size == 1 }.singleOrNull() ?: return null
+            val approve =
+                byMeaning(operations, TillMeaning.APPROVE, OperationRef::meaning)
+                    .singleOrNull()
+                    ?.takeIf { it.inputs.size == 1 }
+            if (approve == null) return null
             val movement = approve.inputs.keys.single()
             val decline =
-                operations
-                    .filter { it.inputs.keys == setOf(movement, NOTE) && !it.approves() && !it.cancels() }
+                byMeaning(operations, TillMeaning.DECLINE, OperationRef::meaning)
                     .singleOrNull()
+                    ?.takeIf { it.inputs.keys == setOf(movement, NOTE) }
             return OwnerApprovals(catalog.queryRef(waiting), approve, decline)
         }
     }
@@ -129,6 +113,7 @@ private fun EngineApplicationCatalog.queryRef(query: EnginePublishedQuery) =
         query.allowedFields,
         schemaProperties(query.inputSchema).keys().asSequence().toList(),
         query.pageLimit,
+        query.presentation.publishedMeaning(),
     )
 
 private fun EngineApplicationCatalog.operationRef(operation: EnginePublishedOperation): OperationRef {
@@ -141,7 +126,13 @@ private fun EngineApplicationCatalog.operationRef(operation: EnginePublishedOper
                 property?.optJSONArray("enum").strings(),
             )
         }
-    return OperationRef(operation.operationRef, operation.ownerModuleId, inputs)
+    return OperationRef(
+        operation.operationRef,
+        operation.ownerModuleId,
+        inputs,
+        operation.presentation.publishedMeaning(),
+        operation.presentation.publishedValueMeanings(),
+    )
 }
 
 private fun JSONArray?.strings(): List<String> =

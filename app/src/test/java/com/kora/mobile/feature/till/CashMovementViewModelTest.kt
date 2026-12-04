@@ -4,6 +4,8 @@ import com.kora.mobile.data.ExecuteResult
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.till.Direction
 import com.kora.mobile.domain.till.OperationRef
+import com.kora.mobile.feature.till.MeaningFixtures.without
+import com.kora.mobile.feature.till.MeaningFixtures.withoutMeanings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -183,6 +185,26 @@ class CashMovementViewModelTest {
         vm.onRecord()
         val body = drawer.sent.single().second
         assertEquals("In", body.getString("direction"))
+    }
+
+    @Test fun theDirectionValueSentIsTheOneTheEnginePublished() {
+        val neutral = MeaningFixtures.neutral(MeaningFixtures.full().without("record_pay_in", "record_pay_out"))
+        val contract = MeaningFixtures.find(neutral.catalog, neutral.manifest).contract
+        val found = cashOptions(contract.operations, contract.saleContext, session)
+        val drawer = FakeCashDrawer()
+        val vm = CashMovementViewModel(drawer, found, TillFixtures.currency)
+        vm.onAmount("50")
+        vm.onReason("Owner took cash")
+        vm.onRecord()
+        val body = drawer.sent.single().second
+        assertEquals("A", body.getString("direction"))
+    }
+
+    @Test fun withoutPublishedMeaningsThereIsNoCashMenuRowAndNothingBreaks() {
+        val json = MeaningFixtures.full().withoutMeanings()
+        val contract = MeaningFixtures.find(json).contract
+        assertTrue(cashOptions(contract.operations, contract.saleContext, session).isEmpty())
+        assertFalse(TillMenuItem.Cash in tillMenuItems(contract, false, TillMenuItem.entries.toSet()))
     }
 
     @Test fun menuRowsAppearOnlyWithTheirOperationAndAScreen() {
