@@ -42,7 +42,43 @@ data class FinderCategory(
     val alias: String? = null,
 )
 
-enum class FinderTab { Favourites, Recent, Categories }
+/**
+ * Which part of the catalogue the grid shows. [key] is the text kept across process death; [fromKey] reads it back
+ * and answers [All] for anything it does not know.
+ */
+sealed interface FinderFilter {
+    val key: String
+
+    data object All : FinderFilter {
+        override val key = "all"
+    }
+
+    data object Favourites : FinderFilter {
+        override val key = "favourites"
+    }
+
+    data object Recent : FinderFilter {
+        override val key = "recent"
+    }
+
+    data class Category(
+        val id: String,
+    ) : FinderFilter {
+        override val key get() = CATEGORY_PREFIX + id
+    }
+
+    companion object {
+        private const val CATEGORY_PREFIX = "category:"
+
+        fun fromKey(key: String?): FinderFilter =
+            when {
+                key == Favourites.key -> Favourites
+                key == Recent.key -> Recent
+                key != null && key.startsWith(CATEGORY_PREFIX) -> Category(key.removePrefix(CATEGORY_PREFIX))
+                else -> All
+            }
+    }
+}
 
 /**
  * What a search found. [total] counts every match, [items] is the part loaded so far, [highlight] are the words
@@ -67,16 +103,18 @@ data class FinderResults(
     }
 }
 
-/** Everything the finder draws. Lists the screen has not loaded yet are empty. */
+/**
+ * Everything the finder draws. Lists the screen has not loaded yet are empty. [shelf] is the grid: the items
+ * of the chosen [filter]. [favourites] and [recent] only decide whether their chips are offered.
+ */
 data class FinderState(
     val currency: Currency,
     val query: String = "",
-    val tab: FinderTab = FinderTab.Favourites,
+    val filter: FinderFilter = FinderFilter.All,
+    val shelf: List<FinderItem> = emptyList(),
     val favourites: List<FinderItem> = emptyList(),
     val recent: List<FinderItem> = emptyList(),
     val categories: List<FinderCategory> = emptyList(),
-    val openCategory: FinderCategory? = null,
-    val categoryItems: List<FinderItem> = emptyList(),
     val results: FinderResults = FinderResults(emptyList()),
     val inStockOnly: Boolean = false,
     val scanAvailable: Boolean = true,
@@ -93,10 +131,8 @@ data class FinderState(
 /** The things the cashier can do in the finder. Each default does nothing, so previews and tests set only theirs. */
 data class FinderActions(
     val onQueryChange: (String) -> Unit = {},
-    val onTabChange: (FinderTab) -> Unit = {},
+    val onFilterChange: (FinderFilter) -> Unit = {},
     val onAdd: (FinderItem, Int) -> Unit = { _, _ -> },
-    val onOpenCategory: (FinderCategory) -> Unit = {},
-    val onAllCategories: () -> Unit = {},
     val onShowMore: () -> Unit = {},
     val onToggleInStock: () -> Unit = {},
     val onUseSuggestion: (String) -> Unit = {},

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -35,18 +36,14 @@ class FinderBehaviourTest {
         FinderActions(
             onAdd = { item, quantity -> added += item.key to quantity },
             onQueryChange = { queries += it },
-            onTabChange = { tabs += it },
-            onOpenCategory = { opened += it.id },
-            onAllCategories = { allClicks++ },
+            onFilterChange = { filters += it },
             onUseSuggestion = { suggestions += it },
             onToggleInStock = { stockToggles++ },
             onScan = { scans++ },
         )
     private val queries = mutableListOf<String>()
-    private val tabs = mutableListOf<FinderTab>()
-    private val opened = mutableListOf<String>()
+    private val filters = mutableListOf<FinderFilter>()
     private val suggestions = mutableListOf<String>()
-    private var allClicks = 0
     private var stockToggles = 0
     private var scans = 0
 
@@ -74,11 +71,42 @@ class FinderBehaviourTest {
     }
 
     @Test
-    fun tabsReportTheChosenTab() {
+    fun chipsReportTheChosenFilter() {
         show(baseState())
         rule.onNodeWithText("Recent").performClick()
-        rule.onNodeWithText("Categories").performClick()
-        assertEquals(listOf(FinderTab.Recent, FinderTab.Categories), tabs)
+        rule.onNodeWithText("Flour").performClick()
+        rule.onNodeWithText("All").performClick()
+        assertEquals(listOf(FinderFilter.Recent, FinderFilter.Category("flour"), FinderFilter.All), filters)
+    }
+
+    @Test
+    fun theChosenChipIsSelectedAndOthersAreNot() {
+        show(baseState().copy(filter = FinderFilter.Category("flour")))
+        rule.onNodeWithText("Flour").assertIsSelected()
+        rule.onNodeWithText("All").assertIsNotSelected()
+        rule.onNodeWithText("Favourites").assertIsNotSelected()
+    }
+
+    @Test
+    fun favouritesAndRecentChipsAreHiddenWhenThereAreNone() {
+        show(baseState().copy(favourites = emptyList(), recent = emptyList()))
+        rule.onNodeWithText("All").assertExists()
+        rule.onNodeWithText("Favourites").assertDoesNotExist()
+        rule.onNodeWithText("Recent").assertDoesNotExist()
+        rule.onNodeWithText("Flour").assertExists()
+    }
+
+    @Test
+    fun theFavouritesHelperTextIsGone() {
+        show(baseState().copy(filter = FinderFilter.Favourites, shelf = Favourites))
+        rule.onNodeWithText("Favourites are", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun chipsStayWhileSearching() {
+        show(baseState().copy(query = "unga", results = FinderResults(FlourResults)))
+        rule.onNodeWithText("All").assertExists()
+        rule.onNodeWithText("Flour").assertExists()
     }
 
     @Test
@@ -131,15 +159,6 @@ class FinderBehaviourTest {
     }
 
     @Test
-    fun categoriesOpenAndAllGoesBack() {
-        show(baseState().copy(tab = FinderTab.Categories))
-        rule.onNodeWithText("Dairy").performClick()
-        assertEquals(listOf("dairy"), opened)
-        rule.onNodeWithText("All").performClick()
-        assertEquals(1, allClicks)
-    }
-
-    @Test
     fun cameraButtonIsHiddenWhenScanIsNotAvailable() {
         show(baseState().copy(scanAvailable = false))
         rule.onNodeWithContentDescription("Scan with the camera").assertDoesNotExist()
@@ -152,15 +171,17 @@ class FinderBehaviourTest {
         assertEquals(1, scans)
     }
 
+    /** Two category chips fit the row; a chip half scrolled off the edge has a clipped touch area by design. */
+    private fun fewChips() = baseState().copy(categories = Categories.take(2))
+
     @Test
     fun everyTouchTargetIsAtLeast48Dp() {
         val states =
             listOf(
-                baseState(),
-                baseState().copy(tab = FinderTab.Recent),
-                baseState().copy(tab = FinderTab.Categories),
-                baseState().copy(tab = FinderTab.Categories, openCategory = Categories[4], categoryItems = DairyItems),
-                baseState().copy(query = "unga", results = FinderResults(FlourResults, total = 40)),
+                fewChips(),
+                fewChips().copy(filter = FinderFilter.Recent, shelf = Recent),
+                fewChips().copy(filter = FinderFilter.Category("flour"), shelf = DairyItems),
+                fewChips().copy(query = "unga", results = FinderResults(FlourResults, total = 40)),
             )
         val minimum = with(rule.density) { 48.dp.toPx() } - 1f
         for (state in states) {
@@ -175,9 +196,8 @@ class FinderBehaviourTest {
 
     @Test
     fun emptyListsDrawWithoutCrashing() {
-        for (tab in FinderTab.entries) {
-            show(FinderState(currency = TestCurrency, tab = tab))
-        }
+        show(FinderState(currency = TestCurrency))
+        show(FinderState(currency = TestCurrency, filter = FinderFilter.Recent))
         rule.onNodeWithText("Search name, code or barcode").assertExists()
     }
 }

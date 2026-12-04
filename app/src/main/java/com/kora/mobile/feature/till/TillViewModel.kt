@@ -1,5 +1,6 @@
 package com.kora.mobile.feature.till
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kora.mobile.data.NumberSupply
@@ -49,7 +50,7 @@ class TillParts(
 /**
  * The till screen: finder, open sale, cash payment. A sale keeps one intent key from the first "Take cash" until it
  * is saved, so a retry never saves it twice. Sales are saved on the device first (`queue`) and then sent (`sync`),
- * so they also work offline.
+ * so they also work offline. The chip chosen in the finder is kept in [saved], so it survives the process dying.
  */
 @Suppress("TooManyFunctions")
 class TillViewModel(
@@ -58,6 +59,7 @@ class TillViewModel(
     private val parts: TillParts,
     private val clock: Clock = Clock.systemUTC(),
     private val zone: ZoneId = ZoneId.systemDefault(),
+    private val saved: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel(),
     SaleRecall {
     private val currency = parts.currency
@@ -71,6 +73,8 @@ class TillViewModel(
     private var supply: NumberSupply? = null
     private var saleKey: String? = null
     private var shown = SHOWN_STEP
+    private var selected = FinderFilter.fromKey(saved.get<String>(FILTER_KEY))
+    private var loaded = false
 
     private val mutable =
         MutableStateFlow(refresh(TillUiState(currency, finder = FinderState(currency), sale = sheet())))
@@ -95,6 +99,7 @@ class TillViewModel(
             val location = parts.locationField?.let { parts.session.textOrNull(it) }
             stock = rows.stock(catalogue.stock, location)
             categories = rows.categories(catalogue.categories, items)
+            loaded = true
             mutable.update {
                 refresh(it.copy(loading = false, loadFailed = false, connection = connection(!catalogue.fromCache)))
             }
@@ -115,12 +120,12 @@ class TillViewModel(
         mutable.update { refresh(it.copy(finder = it.finder.copy(query = text))) }
     }
 
-    fun onTabChange(tab: FinderTab) = mutable.update { refresh(it.copy(finder = it.finder.copy(tab = tab))) }
-
-    fun onOpenCategory(category: FinderCategory) =
-        mutable.update { refresh(it.copy(finder = it.finder.copy(openCategory = category))) }
-
-    fun onAllCategories() = mutable.update { refresh(it.copy(finder = it.finder.copy(openCategory = null))) }
+    fun onFilterChange(filter: FinderFilter) {
+        selected = filter
+        saved[FILTER_KEY] = filter.key
+        shown = SHOWN_STEP
+        mutable.update { refresh(it) }
+    }
 
     fun onShowMore() {
         shown += SHOWN_STEP
@@ -368,26 +373,53 @@ class TillViewModel(
 
     private fun inSale(key: String) = cart.lines.firstOrNull { it.itemKey == key }?.quantity ?: 0
 
+    /**
+     * The chip the grid obeys: the chosen one, or All when the catalogue no longer offers it (the shop has no
+     * favourites, nothing is recent, the category is gone). Until the catalogue is read the choice is kept as is.
+     */
+    private fun effective(
+        favourites: List<CatalogItem>,
+        recent: List<CatalogItem>,
+    ): FinderFilter {
+        val choice = selected
+        val offered =
+            when (choice) {
+                FinderFilter.All -> true
+                FinderFilter.Favourites -> favourites.isNotEmpty()
+                FinderFilter.Recent -> recent.isNotEmpty()
+                is FinderFilter.Category -> categories.any { it.id == choice.id }
+            }
+        return if (!loaded || offered) choice else FinderFilter.All
+    }
+
     /** Recomputes everything derived from the catalogue, the sale and the numbers. */
     private fun refresh(state: TillUiState): TillUiState {
         val finder = state.finder
 
         fun card(item: CatalogItem) = item.toFinder(stock, inSale(item.key))
 
-        val visible = if (finder.inStockOnly) items.filter { (stock[it.key] ?: 1) > 0 } else items
+        val favourites = items.filter { it.favourite != null }.sortedBy { it.favourite }
+        val recents = recent.mapNotNull { key -> items.firstOrNull { it.key == key } }
+        val filter = effective(favourites, recents)
+        val shelf =
+            when (filter) {
+                FinderFilter.All -> items
+                FinderFilter.Favourites -> favourites
+                FinderFilter.Recent -> recents
+                is FinderFilter.Category -> items.filter { it.category == filter.id }
+            }
+        val visible = if (finder.inStockOnly) shelf.filter { (stock[it.key] ?: 1) > 0 } else shelf
         val typed = QuantityQuery.parse(finder.query)
         val matched = visible.filter { it.matches(typed.query) }
         val byCode = matched.size == 1 && matched.first().hasCode(typed.query)
-        val flagged = visible.filter { it.favourite != null }.sortedBy { it.favourite }
-        val favourites = flagged.ifEmpty { visible.take(FAVOURITE_FALLBACK) }
-        val open = finder.openCategory
         return state.copy(
             finder =
                 finder.copy(
+                    filter = filter,
+                    shelf = shelf.map(::card),
                     favourites = favourites.map(::card),
-                    recent = recent.mapNotNull { key -> items.firstOrNull { it.key == key } }.map(::card),
+                    recent = recents.map(::card),
                     categories = categories,
-                    categoryItems = open?.let { c -> visible.filter { it.category == c.id }.map(::card) }.orEmpty(),
                     results =
                         FinderResults(
                             items = matched.take(shown).map(::card),
@@ -405,7 +437,7 @@ class TillViewModel(
     private companion object {
         const val SHOWN_STEP = 20
         const val RECENT_LIMIT = 12
-        const val FAVOURITE_FALLBACK = 30
+        const val FILTER_KEY = "finder-filter"
         val SWAP_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 }

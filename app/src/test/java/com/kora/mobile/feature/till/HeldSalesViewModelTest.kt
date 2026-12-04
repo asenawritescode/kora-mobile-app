@@ -117,8 +117,8 @@ class HeldSalesViewModelTest {
         key: String,
         quantity: Int = 1,
     ) {
-        val favourites = till.state.value.finder.favourites
-        till.onAdd(favourites.first { it.key == key }, quantity)
+        val shelf = till.state.value.finder.shelf
+        till.onAdd(shelf.first { it.key == key }, quantity)
     }
 
     private val Shop.heldSales get() = held.state.value.sales
