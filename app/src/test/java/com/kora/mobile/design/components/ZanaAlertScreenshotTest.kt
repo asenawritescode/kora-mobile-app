@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WifiOff
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import com.kora.mobile.design.PHONE_QUALIFIERS
 import com.kora.mobile.design.captureLightAndDark
@@ -49,7 +47,7 @@ class ZanaAlertScreenshotTest {
                     tone = ZanaAlertTone.Warning,
                     icon = Icons.Outlined.WifiOff,
                     announce = true,
-                    action = { OutlinedButton(onClick = {}) { Text("Try now") } },
+                    action = { ZanaButton("Try now", onClick = {}, variant = ZanaButtonVariant.Secondary) },
                 )
             }
         }
