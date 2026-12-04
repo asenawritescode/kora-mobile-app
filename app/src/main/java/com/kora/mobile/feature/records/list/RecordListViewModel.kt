@@ -10,6 +10,8 @@ import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.domain.records.RecordType
 import com.kora.mobile.feature.records.CurrencySupplier
+import com.kora.mobile.feature.records.LinkLabels
+import com.kora.mobile.feature.records.detail.linkValuesOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +39,9 @@ class RecordListViewModel(
     val state: StateFlow<RecordListUiState> = mutable.asStateFlow()
 
     private var recordType: RecordType? = null
+
+    /** The title of each linked record read so far (null when it has none), so a page never reads one twice. */
+    private val linkTitles = mutableMapOf<Pair<String, String>, String?>()
     private var shownCurrency: Currency? = null
     private var lastQuery = RecordQuery()
     private var loadJob: Job? = null
@@ -148,7 +153,14 @@ class RecordListViewModel(
 
     private suspend fun rows(page: RecordPage): List<RecordRow> {
         val shownIn = shownCurrency ?: currency.currency().also { shownCurrency = it }
-        return RecordRows(checkNotNull(recordType), shownIn, locale).of(page)
+        val schema = checkNotNull(recordType)
+        val fields = RecordRows(schema, shownIn, locale).shownFields()
+        val wanted = page.rows.flatMap { linkValuesOf(it, fields) }.toSet() - linkTitles.keys
+        if (wanted.isNotEmpty()) {
+            LinkLabels(scope, repository).readAll(wanted).forEach { (key, read) -> linkTitles[key] = read.label }
+        }
+        val labels = linkTitles.mapNotNull { (key, label) -> label?.let { key to it } }.toMap()
+        return RecordRows(schema, shownIn, locale, labels).of(page)
     }
 
     private fun show(

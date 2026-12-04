@@ -11,6 +11,7 @@ import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.domain.records.FormRules
 import com.kora.mobile.domain.records.RecordType
 import com.kora.mobile.feature.records.CurrencySupplier
+import com.kora.mobile.feature.records.LinkLabels
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -106,10 +107,7 @@ class RecordViewModel(
             val child = children[table.options] ?: continue
             childRowsOf(row, table.fieldname).forEach { wanted += linkValuesOf(it, child.fields) }
         }
-        val reads =
-            coroutineScope {
-                wanted.map { key -> async { key to read(key.first, key.second) } }.awaitAll()
-            }
+        val reads = LinkLabels(scope, repository).readAll(wanted).toList()
         return LinkLookup(
             labels = reads.mapNotNull { (key, read) -> read.label?.let { key to it } }.toMap(),
             refused = reads.filter { it.second.refused }.map { it.first }.toSet(),
@@ -118,23 +116,4 @@ class RecordViewModel(
 
     private suspend fun typeOf(target: String): RecordType? =
         (repository.schema(scope, target) as? RecordResult.Ok)?.value
-
-    /** The label of a linked record, and whether the person is refused the type or the record. */
-    private suspend fun read(
-        target: String,
-        value: String,
-    ): LinkRead {
-        val found = repository.schema(scope, target)
-        val schema = (found as? RecordResult.Ok)?.value ?: return LinkRead(null, found is RecordResult.Refused)
-        val resource = schema.resourceName.ifBlank { target }
-        val linked = repository.get(scope, resource, value)
-        val record = (linked as? RecordResult.Ok)?.value
-        val label = record?.valueOrNull(schema.titleField)?.toString()?.takeIf(String::isNotBlank)
-        return LinkRead(label, linked is RecordResult.Refused)
-    }
-
-    private data class LinkRead(
-        val label: String?,
-        val refused: Boolean,
-    )
 }

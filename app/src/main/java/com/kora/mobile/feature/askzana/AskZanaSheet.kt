@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -77,9 +80,10 @@ internal fun AskZanaPanel(
     actions: AskZanaActions,
     modifier: Modifier = Modifier,
     animated: Boolean = zanaAnimationsEnabled(),
+    topInsets: WindowInsets = WindowInsets.statusBars,
 ) {
     Column(modifier.imePadding()) {
-        Header(actions.onClose)
+        Header(actions.onClose, Modifier.windowInsetsPadding(topInsets))
         HorizontalDivider(thickness = ZanaBorder.hairline, color = ZanaTheme.colors.line)
         Transcript(state, actions, animated, Modifier.weight(1f))
         Composer(state, actions)
@@ -87,9 +91,12 @@ internal fun AskZanaPanel(
 }
 
 @Composable
-private fun Header(onClose: () -> Unit) {
+private fun Header(
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        Modifier.fillMaxWidth().padding(start = ZanaSpace.l, end = ZanaSpace.xs, top = ZanaSpace.xs),
+        modifier.fillMaxWidth().padding(start = ZanaSpace.l, end = ZanaSpace.xs, top = ZanaSpace.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = ZanaSpace.s)) {

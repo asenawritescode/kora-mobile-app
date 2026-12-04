@@ -1,5 +1,6 @@
 package com.kora.mobile.data.records
 
+import com.kora.mobile.data.createTarget
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.model.Scope
 import kotlinx.coroutines.runBlocking
@@ -217,6 +218,12 @@ class RecordRepositoryTest {
         assertEquals(RecordResult.Ok(PageKind.List("expense")), kind)
         assertEquals(RecordResult.NotFound, run { repository.pageKind(scope, "/workspace/a/b") })
         assertEquals("/expense", transport.calls.first().query["route"])
+    }
+
+    @Test fun aMissingManifestOnAPageThatIsNoListLeavesNoNewButtonAndNoError() {
+        transport.answer("GET", "/api/v1/page-manifests", "page-manifest-not-found.json", 404)
+        assertEquals(RecordResult.NotFound, run { repository.pageKind(scope, "/workspace/a/b") })
+        assertNull(runBlocking { repository.createTarget(scope, "/workspace/a/b") })
     }
 
     @Test fun askingWhatAPageIsTwiceAsksTheEngineOnce() {

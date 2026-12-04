@@ -178,7 +178,7 @@ class RecordFormViewModel(
         val problems = FieldCheck.check(type.fields, now.values)
         if (problems.isNotEmpty()) {
             val issues = problems.mapValues { (_, problem) -> FieldIssue.Checked(problem) }
-            mutable.update { it.withoutProblems().copy(issues = issues) }
+            mutable.update { it.withoutProblems().copy(issues = issues, refusedSaves = it.refusedSaves + 1) }
             return
         }
         mutable.update { it.withoutProblems().copy(saving = true, notice = null) }

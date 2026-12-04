@@ -103,6 +103,22 @@ class RecordFormViewModelTest {
         assertEquals(3, vm.state.value.problemCount)
     }
 
+    @Test fun theCountIsWorkedOutAgainOnEveryBlockedSave() {
+        val vm = open(FakeFormRepository())
+        vm.save()
+        assertEquals(3, vm.state.value.problemCount)
+        assertEquals(1, vm.state.value.refusedSaves)
+        vm.onChange("payee", "Fixture Supplier")
+        vm.onChange("amount", "1300")
+        assertEquals(1, vm.state.value.problemCount)
+        vm.save()
+        assertEquals(1, vm.state.value.problemCount)
+        assertEquals("reason", vm.state.value.firstProblem)
+        assertEquals(2, vm.state.value.refusedSaves)
+        vm.save()
+        assertEquals("the same problems still count as a new refusal", 3, vm.state.value.refusedSaves)
+    }
+
     @Test fun aSavedNewRecordSendsTheBodyOnceAndSaysItsName() =
         runTest {
             val repository = FakeFormRepository()

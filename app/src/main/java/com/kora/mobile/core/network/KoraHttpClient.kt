@@ -301,12 +301,23 @@ private fun failureRows(body: JSONObject?): List<FieldFailure> {
     }
 }
 
+/**
+ * A page asked for a manifest the Engine has none of: that 404 means "no manifest" and the caller treats it as
+ * an answer, so it is not a warning.
+ */
+internal fun isExpectedMiss(failure: Exception): Boolean =
+    failure is KoraError && failure.status == HTTP_NOT_FOUND && failure.code == NO_MANIFEST_CODE
+
+private const val HTTP_NOT_FOUND = 404
+private const val NO_MANIFEST_CODE = "page_manifest.not_found"
+
 /** One line per failed call: method, path (no query, body, cookies or tokens), then status and Engine error code. */
 private fun logFailure(
     method: String,
     path: String,
     failure: Exception,
 ) {
+    if (isExpectedMiss(failure)) return
     val outcome =
         if (failure is KoraError) {
             "${failure.status} ${failure.code}"

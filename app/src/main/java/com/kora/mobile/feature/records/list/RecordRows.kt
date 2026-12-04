@@ -3,11 +3,13 @@ package com.kora.mobile.feature.records.list
 import com.kora.mobile.data.records.RecordPage
 import com.kora.mobile.data.records.valueOrNull
 import com.kora.mobile.domain.Currency
+import com.kora.mobile.domain.model.FieldSchema
 import com.kora.mobile.domain.records.FieldDisplay
 import com.kora.mobile.domain.records.ListColumns
 import com.kora.mobile.domain.records.RecordAccess
 import com.kora.mobile.domain.records.RecordType
 import com.kora.mobile.domain.records.Shown
+import com.kora.mobile.feature.records.detail.LINK
 import org.json.JSONObject
 import java.util.Locale
 
@@ -19,22 +21,39 @@ internal class RecordRows(
     private val schema: RecordType,
     private val currency: Currency,
     private val locale: Locale,
+    private val labels: Map<Pair<String, String>, String> = emptyMap(),
 ) {
+    /** The fields a row shows: its title field and its list columns. */
+    fun shownFields(): List<FieldSchema> {
+        val columns = ListColumns.pick(schema.titleField, schema.fields)
+        return listOfNotNull(schema.fields.firstOrNull { it.fieldname == columns.title }) + columns.columns
+    }
+
     fun of(page: RecordPage): List<RecordRow> {
         val columns = ListColumns.pick(schema.titleField, schema.fields)
         val titleField = schema.fields.firstOrNull { it.fieldname == columns.title }
         return page.rows.map { row ->
-            val title = titleField?.let { FieldDisplay.display(it, row.valueOrNull(columns.title), currency, locale) }
+            val title = titleField?.let { show(it, row.valueOrNull(columns.title)) }
             RecordRow(
                 name = row.optString(NAME),
                 title = (title as? Shown.Text)?.text ?: titleOf(row, columns.title),
                 facts =
                     columns.columns.map { field ->
                         val value = row.valueOrNull(field.fieldname)
-                        RecordFact(field.label, FieldDisplay.display(field, value, currency, locale))
+                        RecordFact(field.label, show(field, value))
                     },
             )
         }
+    }
+
+    /** A Link reads as its record's title when one was found, else as its stored name. */
+    private fun show(
+        field: FieldSchema,
+        value: Any?,
+    ): Shown {
+        val shown = FieldDisplay.display(field, value, currency, locale)
+        if (field.fieldtype != LINK || shown !is Shown.Text) return shown
+        return labels[field.options.orEmpty() to shown.text]?.let { Shown.Text(it) } ?: shown
     }
 
     private fun titleOf(

@@ -36,7 +36,9 @@ enum class FormNotice {
 
 /**
  * Everything the record form shows. [values] holds what is typed (see [FieldValues]); [issues], [tableIssues] and
- * [general] are what the checks and the Engine said about it. Immutable; the view model replaces it.
+ * [general] are what the checks and the Engine said about it. [refusedSaves] counts the saves that were blocked
+ * or refused, so the page scrolls to the first problem each time, even when the problems are the same as before.
+ * Immutable; the view model replaces it.
  */
 data class RecordFormUiState(
     val load: FormLoad = FormLoad.Loading,
@@ -52,6 +54,7 @@ data class RecordFormUiState(
     val saving: Boolean = false,
     val offline: Boolean = false,
     val dirty: Boolean = false,
+    val refusedSaves: Int = 0,
 ) {
     val isNew: Boolean get() = recordName == null
 
@@ -99,6 +102,7 @@ internal fun RecordFormUiState.afterSave(
         is RecordResult.Ok -> settled.withoutProblems().copy(dirty = false)
         is RecordResult.Invalid ->
             settled.copy(
+                refusedSaves = refusedSaves + 1,
                 issues = failure?.byField.orEmpty().mapValues { (_, text) -> FieldIssue.Said(text) },
                 tableIssues = failure?.byTable.orEmpty(),
                 general = failure?.general.orEmpty(),
