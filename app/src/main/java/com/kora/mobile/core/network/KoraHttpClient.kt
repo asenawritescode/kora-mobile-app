@@ -83,6 +83,59 @@ class KoraHttpClient(vault: SessionSecretStore) {
     }
 
     /**
+     * Sends [file] and the text [parts] as one multipart POST with the session cookie and CSRF header, like other
+     * writes, and returns the answer's `data`. [onProgress] gets the fraction of the file sent (0 to 1). Failures
+     * throw [KoraError] the same way as [post]: the Engine's own message and status, or `network_error`.
+     */
+    suspend fun upload(
+        scope: Scope,
+        path: String,
+        parts: Map<String, String>,
+        file: UploadFile,
+        onProgress: (Float) -> Unit,
+    ): Any =
+        withContext(Dispatchers.IO) {
+            val address = engineAddress(scope, path, emptyMap())
+            val body = MultipartBody(parts, file)
+            val connection =
+                (address.url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = UPLOAD_CONNECT_TIMEOUT_MS
+                    readTimeout = UPLOAD_READ_TIMEOUT_MS
+                    doOutput = true
+                    setFixedLengthStreamingMode(body.length)
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Content-Type", body.contentType)
+                    requestScopeHeaders(scope).forEach { (name, value) -> setRequestProperty(name, value) }
+                    cookies.header(scope, address.path)?.let { setRequestProperty("Cookie", it) }
+                    cookies.csrf(scope)?.let { setRequestProperty("X-Kora-CSRF-Token", it) }
+                }
+            try {
+                connection.outputStream.use { body.writeTo(it, onProgress) }
+                val status = connection.responseCode
+                val setCookies =
+                    connection.headerFields
+                        .filterKeys { it.equals("Set-Cookie", true) }
+                        .values
+                        .flatten()
+                cookies.save(scope, setCookies)
+                val stream = if (status in UPLOAD_SUCCESS) connection.inputStream else connection.errorStream
+                val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val parsed = runCatching { JSONTokener(raw).nextValue() }.getOrNull()
+                if (status !in UPLOAD_SUCCESS) {
+                    throw decodeError(status, parsed).also { logFailure("POST", address.path, it) }
+                }
+                (parsed as? JSONObject)?.let { it.opt("data") ?: it } ?: JSONObject()
+            } catch (error: IOException) {
+                logFailure("POST", address.path, error)
+                val host = address.url.host
+                throw KoraError("network_error", "Could not reach $host. Check your connection.", retryable = true)
+            } finally {
+                connection.disconnect()
+            }
+        }
+
+    /**
      * Opens a long-lived server-sent event stream with this scope's session. The caller reads lines and closes the
      * reader; a refused request throws [KoraError] with the status.
      */
@@ -152,3 +205,7 @@ private fun logFailure(
         }
     android.util.Log.w("ZanaHttp", "$method $path -> $outcome")
 }
+
+private const val UPLOAD_CONNECT_TIMEOUT_MS = 15_000
+private const val UPLOAD_READ_TIMEOUT_MS = 60_000
+private val UPLOAD_SUCCESS = 200..299

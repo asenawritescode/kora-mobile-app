@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="image_choose">Choose a photo</string>
+    <string name="image_take">Take one</string>
+    <string name="image_replace">Replace</string>
+    <string name="image_remove">Remove</string>
+    <string name="image_retry">Try again</string>
+    <string name="image_uploading">Uploading photo</string>
+    <string name="image_failed_title">Photo not added</string>
+    <string name="image_offline_title">You\'re offline</string>
+    <string name="image_offline_message">Add the photo when you\'re back online.</string>
+    <string name="image_description">Photo</string>
+    <string name="image_too_large">That photo is too big. Choose a smaller one.</string>
+    <string name="image_wrong_type">That kind of file is not allowed here.</string>
+    <string name="image_unreadable">The photo could not be read. Try another one.</string>
+    <string name="image_not_sent">The photo could not be sent. Try again.</string>
+</resources>
