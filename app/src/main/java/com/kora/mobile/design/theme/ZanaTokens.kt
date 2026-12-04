@@ -172,6 +172,12 @@ object ZanaSize {
     val navigationBar: Dp = 64.dp
 }
 
+/** Border widths. The selected choice card uses a 1.5 dp ink border (board value, no snapping). */
+object ZanaBorder {
+    val hairline: Dp = 1.dp
+    val selected: Dp = 1.5.dp
+}
+
 /** Motion durations in milliseconds and the shared easing curve. */
 object ZanaMotion {
     const val PRESS_MILLIS = 100
