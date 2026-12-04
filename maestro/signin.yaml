@@ -1,0 +1,29 @@
+appId: com.kora.mobile
+env:
+  EMAIL: ${EMAIL}
+  PASSWORD: ${PASSWORD}
+---
+# Sign in with a Zana account, land on the first page, sign out, sign in again.
+# Run: maestro --device <serial> test -e EMAIL=<email> -e PASSWORD=<password> maestro/signin.yaml
+# Never clears app data: the offline queue stays. Start signed out, or sign out first.
+- launchApp
+- assertVisible: "Sign in to Zana"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Continue"
+- assertVisible: "Enter your password."
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- tapOn: "Sign in"
+# The first page opens with no screen in between (the till for a cashier, Today for everyone else).
+- assertVisible: "Menu"
+- assertNotVisible: "Sign in to Zana"
+- tapOn: "Menu"
+- tapOn: "Profile"
+- tapOn: "Sign out"
+- assertVisible: "You’re signed out"
+- assertVisible: "Sales waiting to sync on this device stay here until you sign in again."
+- tapOn: "Sign in again"
+# The email is kept; only the password is asked for.
+- assertVisible: ${EMAIL}
+- assertVisible: "Enter your password."

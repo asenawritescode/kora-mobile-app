@@ -29,6 +29,7 @@ class NavigationRepositoryTest {
     private lateinit var db: KoraDatabase
     private var offline = false
     private var manifestStatus: Int? = null
+    private var navigationStatus: Int? = null
 
     private val plain =
         object : PayloadCipher {
@@ -55,6 +56,7 @@ class NavigationRepositoryTest {
     private fun repository(case: String) =
         NavigationRepository(db.localDao, plain, { _, path, _ ->
             if (offline) throw KoraError("network_error", "offline", retryable = true)
+            navigationStatus?.let { if (path == "/api/v1/system/navigation") throw KoraError("http_$it", "no", it) }
             val file =
                 when (path) {
                     "/api/v1/system/navigation" -> "navigation"
@@ -155,6 +157,21 @@ class NavigationRepositoryTest {
         val saved = runBlocking { repo.load(scope) } as NavigationLoad.Loaded
         assertTrue(saved.fromCache)
         assertEquals(online.frame, saved.frame)
+    }
+
+    @Test fun aRefusedSessionEndsEvenWhenACopyIsSaved() {
+        for (status in listOf(401, 403)) {
+            val repo = repository("owner")
+            navigationStatus = null
+            runBlocking { repo.load(scope) }
+            navigationStatus = status
+            assertEquals("saved copy, $status", NavigationLoad.SessionEnded, runBlocking { repo.load(scope) })
+            val stranger = scope.copy(userId = "x")
+            val noCopy = runBlocking { repository("owner").load(stranger) }
+            assertEquals("no copy, $status", NavigationLoad.SessionEnded, noCopy)
+        }
+        navigationStatus = 503
+        assertEquals(NavigationLoad.Unavailable, runBlocking { repository("owner").load(scope.copy(userId = "y")) })
     }
 
     @Test fun nothingSavedAndOfflineIsUnavailable() {

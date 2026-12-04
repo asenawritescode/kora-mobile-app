@@ -87,9 +87,16 @@ fun AppFrame(modifier: Modifier = Modifier) {
     val current = session
     LaunchedEffect(current is SessionState.SignedIn) { if (current is SessionState.SignedIn) wasSignedIn = true }
     Surface(modifier = modifier.fillMaxSize(), color = ZanaTheme.colors.paper) {
-        when {
-            current is SessionState.SignedIn -> SignedInFrame(current.scope, current.user, container)
-            wasSignedIn && current == SessionState.SignedOut ->
+        when (landingOf(current, wasSignedIn)) {
+            Landing.Workspace ->
+                SignedInFrame(
+                    scope = (current as SessionState.SignedIn).scope,
+                    user = current.user,
+                    container = container,
+                    // Leaving for sign-in must not show the signed-out page, which is for a chosen sign-out.
+                    onLeave = { wasSignedIn = false },
+                )
+            Landing.SignedOut ->
                 SignedOutPage(
                     title = stringResource(R.string.signed_out_title),
                     text = stringResource(R.string.signed_out_text),
@@ -97,7 +104,7 @@ fun AppFrame(modifier: Modifier = Modifier) {
                     onSignIn = { wasSignedIn = false },
                     modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
                 )
-            else -> SignInRoute()
+            Landing.SignIn -> SignInRoute()
         }
     }
 }
@@ -107,6 +114,7 @@ private fun SignedInFrame(
     scope: Scope,
     user: SessionUser,
     container: AppContainer,
+    onLeave: () -> Unit,
 ) {
     val viewModel: FrameViewModel =
         viewModel(
@@ -122,13 +130,20 @@ private fun SignedInFrame(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel) { viewModel.open() }
     LaunchedEffect(viewModel) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.follow() } }
+    val signInAgain = {
+        onLeave()
+        viewModel.signOut()
+    }
+    // The Engine no longer accepts this session (for example one restored after an upgrade): sign out cleanly.
+    LaunchedEffect(state.load) { if (state.load == FrameLoad.SessionEnded) signInAgain() }
     when (val load = state.load) {
-        FrameLoad.Loading -> LoadingPage()
+        FrameLoad.Loading, FrameLoad.SessionEnded -> LoadingPage()
         FrameLoad.Unavailable ->
             LoadErrorPage(
                 code = CODE_NAVIGATION,
                 onRetry = viewModel::reload,
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                onSignIn = { signInAgain() },
             )
         is FrameLoad.Ready -> ReadyFrame(scope, user, load.model, state.creatable, viewModel, container)
     }

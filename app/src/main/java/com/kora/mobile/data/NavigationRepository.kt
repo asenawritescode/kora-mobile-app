@@ -28,6 +28,9 @@ sealed interface NavigationLoad {
     ) : NavigationLoad
 
     data object Unavailable : NavigationLoad
+
+    /** The Engine refused the session (401 or 403): the person is no longer signed in there. */
+    data object SessionEnded : NavigationLoad
 }
 
 /** One read of an Engine path; the HTTP client's `get` fits. */
@@ -54,8 +57,12 @@ class NavigationRepository(
 
     suspend fun load(scope: Scope): NavigationLoad {
         val navigation =
-            fetchOrSaved(scope, NAVIGATION_KEY, NAVIGATION_PATH, emptyMap()) ?: return NavigationLoad.Unavailable
-        val root = navigation.value as? JSONObject ?: return NavigationLoad.Unavailable
+            try {
+                fetchOrSaved(scope, NAVIGATION_KEY, NAVIGATION_PATH, emptyMap(), endsOnRefusal = true)
+            } catch (_: SessionRefused) {
+                return NavigationLoad.SessionEnded
+            }
+        val root = navigation?.value as? JSONObject ?: return NavigationLoad.Unavailable
         val isAdmin = (root.optJSONArray("admin_capabilities")?.length() ?: 0) > 0
         val supportsApprovals = root.optJSONArray("supported_capabilities").strings().contains(APPROVALS_CAPABILITY)
         val manifests =
@@ -99,6 +106,9 @@ class NavigationRepository(
         return NavigationLoad.Loaded(NavigationModel.build(input), navigation.fromCache)
     }
 
+    /** The Engine answered 401 or 403 to the navigation: the saved copy must not hide that. */
+    private class SessionRefused : Exception()
+
     private class Read(
         val value: Any,
         val fromCache: Boolean,
@@ -116,6 +126,7 @@ class NavigationRepository(
         path: String,
         query: Map<String, String>,
         emptyOn: Int? = null,
+        endsOnRefusal: Boolean = false,
     ): Read? =
         try {
             val value = reader.get(scope, path, query)
@@ -124,6 +135,7 @@ class NavigationRepository(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
+            if (endsOnRefusal && (error as? KoraError)?.status in REFUSED) throw SessionRefused()
             if (emptyOn != null && (error as? KoraError)?.status == emptyOn) null else savedCopy(scope, key)
         }
 
@@ -216,5 +228,6 @@ class NavigationRepository(
             )
         const val APPROVALS_CAPABILITY = "requests.inbox.v2"
         const val FORBIDDEN = 403
+        val REFUSED = setOf(401, FORBIDDEN)
     }
 }

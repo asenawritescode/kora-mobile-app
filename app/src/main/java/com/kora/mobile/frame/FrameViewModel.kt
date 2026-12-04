@@ -28,6 +28,9 @@ sealed interface FrameLoad {
     ) : FrameLoad
 
     data object Unavailable : FrameLoad
+
+    /** The Engine no longer accepts this session; the frame signs the person out. */
+    data object SessionEnded : FrameLoad
 }
 
 /** [creatable] holds the page routes the Engine said the person may create records on. */
@@ -67,6 +70,7 @@ class FrameViewModel(
                     when (val answer = sources.navigation(scope)) {
                         is NavigationLoad.Loaded -> FrameLoad.Ready(answer.frame, answer.fromCache)
                         NavigationLoad.Unavailable -> FrameLoad.Unavailable
+                        NavigationLoad.SessionEnded -> FrameLoad.SessionEnded
                     }
                 mutable.update { it.copy(load = load) }
             }

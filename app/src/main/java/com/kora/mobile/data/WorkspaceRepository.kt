@@ -156,21 +156,6 @@ class WorkspaceRepository(private val http: KoraHttpClient, private val db: Kora
         if (violations.isNotEmpty()) throw IllegalArgumentException("Published value failed ${ref.id} v${ref.version}: ${violations.joinToString { "${it.path}: ${it.message}" }}")
     }
 
-    suspend fun requestMagicLink(scope: Scope, email: String) {
-        require(email.isNotBlank()) { "Enter your email address" }
-        // This endpoint is anonymous and rate limited. A bearer header selects
-        // the Engine API client's documented CSRF path; it does not authenticate
-        // or grant access to the account.
-        val requestMarker = java.util.UUID.randomUUID().toString()
-        http.post(scope, "/api/auth/magic-link/request", JSONObject().put("email", email.trim()), authorization = "Bearer $requestMarker")
-    }
-
-    suspend fun verifyMagicLink(scope: Scope, token: String): JSONObject {
-        require(token.isNotBlank())
-        http.post(scope, "/api/auth/magic-link/verify", JSONObject().put("token", token), authorization = "Bearer $token")
-        return currentUser(scope)
-    }
-
     suspend fun currentUser(scope: Scope): JSONObject = network { http.get(scope, "/api/auth/me") as? JSONObject ?: JSONObject() }
     suspend fun logout(scope: Scope) { runCatching { http.post(scope, "/api/auth/logout") }; http.clearSession(scope) }
     suspend fun navigation(scope: Scope): JSONObject = cached(scope, "navigation", "navigation") { http.get(scope, "/api/v1/system/navigation") as? JSONObject ?: JSONObject() } as? JSONObject ?: JSONObject()

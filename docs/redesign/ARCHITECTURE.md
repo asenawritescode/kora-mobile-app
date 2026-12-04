@@ -37,7 +37,7 @@ builds and the contract-sync script). Users only ever see **Zana**.
 | `core/contracts/*`, `generated/*`, `assets/contracts/engine-v2.json`, `scripts/check-engine-contracts.py` | Engine contract client and its CI check |
 | `data/offline/*`, `OutboxSyncWorker.kt`, `core/database/KoraDatabase.kt` | Durable queue: idempotency keys, receipt lookup, no lost or double sale |
 | `core/network/*`, `core/security/SecretVault.kt` | Session cookies in the keystore-backed vault |
-| Session calls in `data/WorkspaceRepository.kt` (`/api/auth/me`, `/api/auth/logout`) | Reused by the Zana-account sign-in; the Engine magic-link calls stay until D3 removes the old sign-in |
+| Session calls in `data/WorkspaceRepository.kt` (`/api/auth/me`, `/api/auth/logout`) | Reused by the Zana-account sign-in; the Engine magic-link calls are gone (D3): sign-in is by Zana account only |
 
 | Deleted (in the ticket that replaces it, never before) | Replaced by |
 |---|---|

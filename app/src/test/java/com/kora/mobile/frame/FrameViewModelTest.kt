@@ -106,6 +106,13 @@ class FrameViewModelTest {
     }
 
     @Test
+    fun aRefusedSessionIsReportedSoTheFrameCanSignOut() {
+        val vm = viewModel(Sources({ NavigationLoad.SessionEnded }))
+        vm.open()
+        assertEquals(FrameLoad.SessionEnded, vm.state.value.load)
+    }
+
+    @Test
     fun theNewButtonRoutesAreOnlyThoseTheEngineAllowsAndEachIsAskedOnce() {
         val sources = Sources({ NavigationLoad.Unavailable }, creatable = setOf("/workspace/item"))
         val vm = viewModel(sources)

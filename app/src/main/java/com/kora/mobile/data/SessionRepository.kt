@@ -40,19 +40,33 @@ sealed interface SessionState {
     ) : SessionState
 }
 
-/** The workspace the app talks to. Only the tenant changes after sign-in; the Engine address is fixed by the build. */
+/**
+ * The workspace the app talks to. Only the tenant changes after sign-in; the Engine address is fixed by the build.
+ * Like Studio, which calls `/s/<tenant>` on the Engine's own origin, the tenant is Cloud's `tenant_id` (its
+ * `hostname` only when there is no id) and the Engine is reached by path on that one origin.
+ */
 interface WorkspaceInstances {
     fun current(): InstanceConfig?
 
     fun open(tenant: String): InstanceConfig
 }
 
+/**
+ * The person Zana-account sign-in last opened, and the workspace instance it opened them in.
+ * Memory written by anything else (the old app) has no [instanceId] and is never restored.
+ */
+data class RememberedSession(
+    val user: SessionUser,
+    val instanceId: String,
+)
+
 /** What the app remembers between launches so a person stays signed in. Never holds a password. */
 interface SessionMemory {
-    fun load(): SessionUser?
+    fun load(): RememberedSession?
 
-    fun save(user: SessionUser)
+    fun save(session: RememberedSession)
 
+    /** Forgets the remembered person. Touches only this memory's own keys. */
     fun clear()
 }
 
@@ -74,28 +88,49 @@ class PreferencesSessionMemory(
 ) : SessionMemory {
     private val prefs = context.getSharedPreferences("kora_session", Context.MODE_PRIVATE)
 
-    override fun load(): SessionUser? {
-        val name = prefs.getString("last_user", null) ?: return null
-        return SessionUser(
-            name,
-            prefs.getString("last_email", "").orEmpty(),
-            prefs.getString("last_full_name", "").orEmpty(),
-        )
+    override fun load(): RememberedSession? {
+        val name = prefs.getString(KEY_USER, null) ?: return null
+        val instanceId = prefs.getString(KEY_INSTANCE, null)
+        if (instanceId == null) {
+            // A person the old app remembered: not a Zana sign-in, so forget them.
+            clear()
+            return null
+        }
+        val user =
+            SessionUser(
+                name,
+                prefs.getString(KEY_EMAIL, "").orEmpty(),
+                prefs.getString(KEY_FULL_NAME, "").orEmpty(),
+            )
+        return RememberedSession(user, instanceId)
     }
 
-    override fun save(user: SessionUser) {
+    override fun save(session: RememberedSession) {
         prefs
             .edit()
-            .putString(
-                "last_user",
-                user.name,
-            ).putString("last_email", user.email)
-            .putString("last_full_name", user.fullName)
+            .putString(KEY_USER, session.user.name)
+            .putString(KEY_EMAIL, session.user.email)
+            .putString(KEY_FULL_NAME, session.user.fullName)
+            .putString(KEY_INSTANCE, session.instanceId)
             .apply()
     }
 
     override fun clear() {
-        prefs.edit().clear().apply()
+        // The same file holds the active workspace for background sync (active_scope...): leave it alone.
+        prefs
+            .edit()
+            .remove(KEY_USER)
+            .remove(KEY_EMAIL)
+            .remove(KEY_FULL_NAME)
+            .remove(KEY_INSTANCE)
+            .apply()
+    }
+
+    private companion object {
+        const val KEY_USER = "last_user"
+        const val KEY_EMAIL = "last_email"
+        const val KEY_FULL_NAME = "last_full_name"
+        const val KEY_INSTANCE = "last_instance"
     }
 }
 
@@ -116,14 +151,19 @@ class SessionRepository(
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
     /**
-     * Brings back the last signed-in person without the network;
-     * the Engine decides later if the session still holds.
+     * Brings back the last signed-in person without the network; the Engine decides later if the session still
+     * holds. Only a person opened by Zana-account sign-in in the current workspace instance comes back: anything
+     * else (the old app's data) is forgotten and the person signs in again. The offline queue is never touched.
      */
     fun restore() {
         if (mutableState.value != SessionState.SignedOut) return
-        val user = memory.load() ?: return
-        val instance = instances.current() ?: return
-        mutableState.value = SessionState.SignedIn(userScope(instance, user.name), user)
+        val remembered = memory.load() ?: return
+        val instance = instances.current()
+        if (instance == null || instance.id != remembered.instanceId) {
+            memory.clear()
+            return
+        }
+        mutableState.value = SessionState.SignedIn(userScope(instance, remembered.user.name), remembered.user)
     }
 
     suspend fun signIn(
@@ -175,7 +215,7 @@ class SessionRepository(
         } else {
             val scope = userScope(instance, user.name)
             engine.bindAnonymousSession(anonymous, scope)
-            memory.save(user)
+            memory.save(RememberedSession(user, instance.id))
             SessionState.SignedIn(scope, user)
         }
     }

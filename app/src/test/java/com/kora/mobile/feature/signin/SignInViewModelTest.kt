@@ -1,7 +1,9 @@
 package com.kora.mobile.feature.signin
 
 import com.kora.mobile.data.SessionState
+import com.kora.mobile.data.SessionUser
 import com.kora.mobile.data.SignInFailure
+import com.kora.mobile.domain.model.Scope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -174,4 +176,21 @@ class SignInViewModelTest {
         viewModel.onTogglePassword()
         assertFalse(viewModel.state.value.passwordShown)
     }
+
+    @Test fun afterSigningInAndOutTheEmailIsKeptAndThePasswordIsNot() {
+        val session = FakeSession { it.value = SessionState.SignedIn(scope, user) }
+        val viewModel = viewModelAtPassword(session)
+        viewModel.onPasswordChange("pw")
+        viewModel.onContinue()
+        session.set(SessionState.SignedOut)
+        val state = viewModel.state.value
+        assertEquals("owner@shop.co.ke", state.email)
+        assertEquals(SignInStep.Password, state.step)
+        assertEquals("", state.password)
+        assertFalse(state.busy)
+        assertNull(state.failure)
+    }
+
+    private val scope = Scope("i", "https://engine.example", "shop", "owner")
+    private val user = SessionUser("owner", "owner@shop.co.ke", "Owner")
 }

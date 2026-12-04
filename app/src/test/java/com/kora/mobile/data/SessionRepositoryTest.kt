@@ -44,12 +44,12 @@ class SessionRepositoryTest {
     }
 
     private class MemorySession : SessionMemory {
-        var saved: SessionUser? = null
+        var saved: RememberedSession? = null
 
         override fun load() = saved
 
-        override fun save(user: SessionUser) {
-            saved = user
+        override fun save(session: RememberedSession) {
+            saved = session
         }
 
         override fun clear() {
@@ -170,7 +170,8 @@ class SessionRepositoryTest {
             assertEquals("shop-1", state.scope.siteRef)
             assertEquals("mary@shop.test", state.scope.userId)
             assertEquals(listOf("Cashier"), state.user.roles)
-            assertEquals("Mary W", memory.saved?.fullName)
+            assertEquals("Mary W", memory.saved?.user?.fullName)
+            assertEquals("instance", memory.saved?.instanceId)
             assertTrue(secrets.values.keys.any { it.endsWith("_mary@shop.test") })
         }
 
@@ -252,12 +253,23 @@ class SessionRepositoryTest {
 
     @Test fun restoreBringsBackTheLastPersonWithoutTheNetwork() =
         runBlocking {
-            memory.saved = SessionUser("mary@shop.test", "mary@shop.test", "Mary W")
+            memory.saved = RememberedSession(SessionUser("mary@shop.test", "mary@shop.test", "Mary W"), "instance")
             repository.restore()
             assertEquals(SessionState.SignedOut, repository.state.value)
             instances.open("shop-1")
+            memory.saved = RememberedSession(SessionUser("mary@shop.test", "mary@shop.test", "Mary W"), "instance")
             repository.restore()
             assertEquals("shop-1", (repository.state.value as SessionState.SignedIn).scope.siteRef)
+            assertTrue(requests.isEmpty())
+        }
+
+    @Test fun restoreForgetsAPersonWhoseInstanceIsNotTheCurrentOne() =
+        runBlocking {
+            instances.open("shop-1")
+            memory.saved = RememberedSession(SessionUser("mary@shop.test", "", ""), "another-instance")
+            repository.restore()
+            assertEquals(SessionState.SignedOut, repository.state.value)
+            assertNull(memory.saved)
             assertTrue(requests.isEmpty())
         }
 
