@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="records_list_search_label">Search</string>
+    <string name="records_list_search_hint">Search %1$s</string>
+    <string name="records_list_clear_search">Clear search</string>
+    <plurals name="records_list_count">
+        <item quantity="one">%d record</item>
+        <item quantity="other">%d records</item>
+    </plurals>
+    <string name="records_list_loading">Loading records</string>
+    <string name="records_list_empty_value">—</string>
+    <string name="records_list_yes">Yes</string>
+    <string name="records_list_no">No</string>
+    <string name="records_list_empty_title">Nothing here yet</string>
+    <string name="records_list_empty_text">Nothing has been added to this list.</string>
+    <string name="records_list_empty_new">New</string>
+    <string name="records_list_empty_check_again">Check again</string>
+    <string name="records_list_none_title">No results for “%1$s”</string>
+    <string name="records_list_none_text">Try a different word, or clear the search.</string>
+    <string name="records_list_offline_title">You’re offline</string>
+    <string name="records_list_offline_text">This list needs a connection. Connect and try again.</string>
+    <string name="records_list_try_again">Try again</string>
+    <string name="records_list_go_back">Go back</string>
+    <string name="records_list_load_error_code">records.list</string>
+    <string name="records_list_refresh_failed_title">Could not refresh</string>
+    <string name="records_list_refresh_failed_text">Showing what was loaded earlier.</string>
+    <string name="records_list_more_failed">Could not load more.</string>
+    <string name="records_list_more_failed_text">The rows so far are still here.</string>
+</resources>
