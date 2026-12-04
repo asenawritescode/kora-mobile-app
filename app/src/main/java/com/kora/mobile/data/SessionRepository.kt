@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
-import org.json.JSONArray
 import org.json.JSONObject
 
 /** The person signed in to a workspace, as the Engine reports them. */
@@ -169,11 +168,21 @@ class SessionRepository(
     suspend fun signIn(
         email: String,
         password: String,
-    ) {
+    ) = open { cloud.signIn(email, password) }
+
+    /** Signs in with the code Cloud emailed; from Cloud's answer on it is the same as [signIn]. */
+    suspend fun signInWithCode(
+        email: String,
+        code: String,
+    ) = open { cloud.signInWithCode(email, code) }
+
+    suspend fun requestCode(email: String): CodeRequestResult = cloud.requestCode(email)
+
+    private suspend fun open(ask: suspend () -> CloudSignInResult) {
         if (mutableState.getAndUpdate { SessionState.Opening } == SessionState.Opening) return
         try {
             mutableState.value =
-                when (val result = cloud.signIn(email, password)) {
+                when (val result = ask()) {
                     is CloudSignInResult.Ready -> openWorkspace(result)
                     CloudSignInResult.Provisioning -> SessionState.Preparing
                     is CloudSignInResult.Refused -> SessionState.Failed(result.reason)
@@ -208,7 +217,7 @@ class SessionRepository(
                 engine.clearSession(anonymous)
                 return SessionState.Failed(failureOf(error))
             }
-        val user = (reply as? JSONObject)?.let(::userOf)
+        val user = (reply as? JSONObject)?.let(::sessionUserOf)
         return if (user == null) {
             engine.clearSession(anonymous)
             SessionState.Failed(SignInFailure.Unexpected)
@@ -239,12 +248,4 @@ class SessionRepository(
                 SignInFailure.Unavailable
             else -> SignInFailure.Unexpected
         }
-
-    private fun userOf(json: JSONObject): SessionUser? {
-        val name = json.optString("name").takeIf(String::isNotBlank) ?: return null
-        val roles = json.optJSONArray("roles")?.let(::strings).orEmpty()
-        return SessionUser(name, json.optString("email"), json.optString("full_name"), roles)
-    }
-
-    private fun strings(array: JSONArray): List<String> = (0 until array.length()).map { array.optString(it) }
 }

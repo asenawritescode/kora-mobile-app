@@ -74,6 +74,7 @@ class SessionRepositoryTest {
     private val bodies = Collections.synchronizedList(mutableListOf<String>())
     private val cookieHeaders = Collections.synchronizedList(mutableListOf<String?>())
     private var signInReply = Reply(200, SIGN_IN_OK)
+    private var codeRequestReply = Reply(202, """{"code_length":6,"expires_in":600}""")
     private var handoffReply =
         Reply(
             200,
@@ -114,7 +115,8 @@ class SessionRepositoryTest {
         cookieHeaders += headers["cookie"]
         val reply =
             when {
-                path == "/api/cloud/auth/signin" -> signInReply
+                path == "/api/cloud/auth/signin" || path == "/api/cloud/auth/code/verify" -> signInReply
+                path == "/api/cloud/auth/code/request" -> codeRequestReply
                 path.endsWith("/api/auth/cloud/handoff") -> handoffReply
                 else -> Reply(200, "{}")
             }
@@ -217,6 +219,65 @@ class SessionRepositoryTest {
                 assertEquals("status ${reply.status}", expected, repository.state.value)
                 assertEquals(listOf("POST /api/cloud/auth/signin"), requests)
             }
+        }
+
+    @Test fun emailedCodeSignsInThroughTheSameHandoff() =
+        runBlocking {
+            repository.signInWithCode(" mary@shop.test ", "482913")
+            val state = repository.state.value as SessionState.SignedIn
+            assertEquals(
+                listOf("POST /api/cloud/auth/code/verify", "POST /s/shop-1/api/auth/cloud/handoff"),
+                requests,
+            )
+            assertEquals("""{"email":"mary@shop.test","code":"482913"}""", bodies[0])
+            assertEquals("""{"code":"code-1"}""", bodies[1])
+            assertEquals("mary@shop.test", state.scope.userId)
+        }
+
+    @Test fun emailedCodeAnswersMapToOneStateEach() =
+        runBlocking {
+            val cases =
+                listOf(
+                    // Cloud answers wrong, expired and locked codes the same way: 401.
+                    Reply(401, """{"error":"sign-in code is invalid or expired"}""") to
+                        SessionState.Failed(SignInFailure.WrongDetails),
+                    Reply(202, """{"status":"workspace_provisioning"}""") to SessionState.Preparing,
+                    Reply(403, """{"code":"workspace.none"}""") to SessionState.Failed(SignInFailure.NoWorkspace),
+                    Reply(429, """{"error":"too many attempts, try again later"}""") to
+                        SessionState.Failed(SignInFailure.Unavailable),
+                    Reply(503, "{}") to SessionState.Failed(SignInFailure.Unavailable),
+                )
+            for ((reply, expected) in cases) {
+                requests.clear()
+                signInReply = reply
+                repository.signInWithCode("mary@shop.test", "482913")
+                assertEquals("status ${reply.status}", expected, repository.state.value)
+                assertEquals(listOf("POST /api/cloud/auth/code/verify"), requests)
+            }
+        }
+
+    @Test fun codeRequestAnswersMapToOneResultEach() =
+        runBlocking {
+            val cases =
+                listOf(
+                    Reply(202, """{"code_length":8,"expires_in":600}""") to CodeRequestResult.Sent(8),
+                    Reply(202, "{}") to CodeRequestResult.Sent(6),
+                    Reply(400, """{"error":"enter a valid email address"}""") to
+                        CodeRequestResult.Refused(SignInFailure.Unexpected),
+                    Reply(503, "{}") to CodeRequestResult.Refused(SignInFailure.Unavailable),
+                )
+            for ((reply, expected) in cases) {
+                codeRequestReply = reply
+                assertEquals("status ${reply.status}", expected, repository.requestCode(" mary@shop.test "))
+            }
+            assertEquals("""{"email":"mary@shop.test"}""", bodies.first())
+            assertEquals(SessionState.SignedOut, repository.state.value)
+        }
+
+    @Test fun offlineCodeRequestIsReportedAsOffline() =
+        runBlocking {
+            server.close()
+            assertEquals(CodeRequestResult.Refused(SignInFailure.Offline), repository.requestCode("mary@shop.test"))
         }
 
     @Test fun cloudHostnameIsUsedWhenThereIsNoTenantId() =

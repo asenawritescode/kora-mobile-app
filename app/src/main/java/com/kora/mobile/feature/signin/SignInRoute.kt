@@ -29,6 +29,13 @@ fun SignInRoute(modifier: Modifier = Modifier) {
                                 email: String,
                                 password: String,
                             ) = session.signIn(email, password)
+
+                            override suspend fun requestCode(email: String) = session.requestCode(email)
+
+                            override suspend fun signInWithCode(
+                                email: String,
+                                code: String,
+                            ) = session.signInWithCode(email, code)
                         },
                     )
                 },
@@ -44,6 +51,9 @@ fun SignInRoute(modifier: Modifier = Modifier) {
                 onTogglePassword = viewModel::onTogglePassword,
                 onContinue = viewModel::onContinue,
                 onChangeEmail = viewModel::onChangeEmail,
+                onCodeChange = viewModel::onCodeChange,
+                onSendCode = viewModel::onSendCode,
+                onUsePassword = viewModel::onUsePassword,
                 onForgotPassword = { uri.openUri(links.reset) },
                 onCreateWorkspace = links.create?.let { url -> { uri.openUri(url) } },
                 onPrivacy = links.privacy?.let { url -> { uri.openUri(url) } },

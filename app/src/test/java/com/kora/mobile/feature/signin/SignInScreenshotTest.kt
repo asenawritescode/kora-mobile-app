@@ -18,7 +18,7 @@ import java.io.File
 @Config(qualifiers = PHONE_QUALIFIERS)
 class SignInScreenshotTest {
     private val actions =
-        SignInActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+        SignInActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
 
     private val atPassword =
         SignInUiState(step = SignInStep.Password, email = "mama@dukaletu.co.ke", password = "mamanjeri")
@@ -44,6 +44,15 @@ class SignInScreenshotTest {
     @Test fun offline() = record("offline", atPassword.copy(failure = SignInFailure.Offline))
 
     @Test fun busy() = record("busy", atPassword.copy(busy = true))
+
+    private val atCode =
+        SignInUiState(step = SignInStep.Code, email = "mama@dukaletu.co.ke", resendIn = 0)
+
+    @Test fun code() = record("code", atCode)
+
+    @Test fun codeError() = record("code-error", atCode.copy(code = "482915", failure = SignInFailure.WrongDetails))
+
+    @Test fun codeResent() = record("code-resent", atCode.copy(resent = true, resendIn = 30))
 
     @Test fun preparing() = record("preparing", atPassword.copy(preparing = true))
 }

@@ -24,6 +24,8 @@ data class ZanaType(
     val body: TextStyle,
     val bodyStrong: TextStyle,
     val input: TextStyle,
+    /** One-time code field (board: 24 px, weight 600, letter spacing 0.3 em). */
+    val codeInput: TextStyle,
     val button: TextStyle,
     /** Board text of banners and toasts: 14 sp regular. */
     val compact: TextStyle,
@@ -63,6 +65,7 @@ val DefaultZanaType =
         body = sansStyle(size = 15, weight = FontWeight.Normal, lineHeight = 22.5.sp),
         bodyStrong = sansStyle(size = 15, weight = FontWeight.SemiBold),
         input = sansStyle(size = 16, weight = FontWeight.Normal),
+        codeInput = sansStyle(size = 24, weight = FontWeight.SemiBold, letterSpacing = 0.3.em),
         button = sansStyle(size = 14, weight = FontWeight.SemiBold),
         compact = sansStyle(size = 14, weight = FontWeight.Normal),
         compactStrong = sansStyle(size = 14, weight = FontWeight.Bold),
