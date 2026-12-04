@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="till_header_title">Till</string>
+    <string name="till_header_back">Back</string>
+    <string name="till_header_menu">Till menu</string>
+    <string name="till_header_online">Online</string>
+    <string name="till_header_offline">Offline</string>
+
+    <plurals name="till_sale_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="till_sale_bar_review">Review</string>
+    <string name="till_sale_bar_description">Review the sale: %1$s, %2$s</string>
+
+    <string name="till_sale_new">New sale</string>
+    <string name="till_sale_close">Back to items</string>
+    <string name="till_sale_hold">Hold</string>
+    <string name="till_sale_empty">Scan or tap a product to start.</string>
+    <string name="till_sale_each">%1$s each</string>
+    <string name="till_sale_quantity">Quantity of %1$s</string>
+    <string name="till_sale_one_less">One less</string>
+    <string name="till_sale_one_more">One more</string>
+    <string name="till_sale_remove">Remove %1$s</string>
+    <string name="till_sale_stock_error">Only %1$d in stock. Lower the quantity, or count stock first.</string>
+    <string name="till_sale_total">Total</string>
+    <string name="till_sale_take_payment">Take payment</string>
+
+    <string name="till_numbers_out_title">No sale numbers left.</string>
+    <string name="till_numbers_out_text">Connect to the internet to get more, then start the sale again.</string>
+    <string name="till_numbers_low_title">Only %1$d sale numbers left.</string>
+    <string name="till_numbers_low_text">Connect to the internet soon to get more.</string>
+    <string name="till_numbers_last_title">This is the last sale number.</string>
+    <string name="till_numbers_last_text">Connect to the internet to get more before the next sale.</string>
+</resources>
