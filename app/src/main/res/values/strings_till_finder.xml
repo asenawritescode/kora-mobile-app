@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="finder_search_hint">Search name, code or barcode</string>
+    <string name="finder_search_label">Search</string>
+    <string name="finder_clear">Clear search</string>
+    <string name="finder_scan">Scan with the camera</string>
+    <string name="finder_tab_favourites">Favourites</string>
+    <string name="finder_tab_recent">Recent</string>
+    <string name="finder_tab_categories">Categories</string>
+    <string name="finder_favourites_note">Favourites are the owner’s %1$d fastest sellers, in a fixed order so cashiers learn where things are.</string>
+    <string name="finder_all">All</string>
+    <string name="finder_all_separator">›</string>
+    <plurals name="finder_matches">
+        <item quantity="one">%1$d match · best sellers first</item>
+        <item quantity="other">%1$d matches · best sellers first</item>
+    </plurals>
+    <plurals name="finder_matches_code">
+        <item quantity="one">%1$d match for barcode · best sellers first</item>
+        <item quantity="other">%1$d matches for barcode · best sellers first</item>
+    </plurals>
+    <string name="finder_category_summary">· %1$d products, best sellers first</string>
+    <string name="finder_category_count">%1$d products</string>
+    <string name="finder_adds">Adds %1$d</string>
+    <string name="finder_in_stock_only">In stock only</string>
+    <string name="finder_show_more">Show %1$d more of %2$d</string>
+    <string name="finder_out">Out</string>
+    <string name="finder_out_of_stock">Out of stock</string>
+    <string name="finder_left">%1$d left</string>
+    <string name="finder_add_description">Add %1$s, %2$s</string>
+    <string name="finder_in_sale">%1$d in the sale</string>
+    <string name="finder_none_title">Nothing called “%1$s”</string>
+    <string name="finder_none_suggestion">Did you mean “%1$s”?</string>
+    <string name="finder_none_search_suggestion">Search “%1$s”</string>
+    <string name="finder_none_check">Check the spelling, or try the code on the shelf label.</string>
+    <string name="finder_join">%1$s · %2$s</string>
+</resources>

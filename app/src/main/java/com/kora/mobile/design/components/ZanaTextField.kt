@@ -125,6 +125,7 @@ internal class FieldDecoration(
     val prefix: String? = null,
     val suffix: String? = null,
     val trailingIcon: (@Composable () -> Unit)? = null,
+    val leadingIcon: (@Composable () -> Unit)? = null,
 )
 
 /** How the inner field behaves: lines, and whether it can be edited. */
@@ -284,6 +285,7 @@ internal fun ZanaFieldInput(
             placeholder = decoration.placeholder?.let { { Text(it, style = textStyle) } },
             prefix = decoration.prefix?.let { { Text(it, style = textStyle) } },
             suffix = decoration.suffix?.let { { Text(it, style = textStyle) } },
+            leadingIcon = decoration.leadingIcon,
             trailingIcon = decoration.trailingIcon,
             colors = fieldColors,
             contentPadding = FieldPadding,
