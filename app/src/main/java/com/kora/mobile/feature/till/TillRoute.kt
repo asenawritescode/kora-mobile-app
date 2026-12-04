@@ -31,6 +31,7 @@ import com.kora.mobile.di.AppContainer
 import com.kora.mobile.di.LocalAppContainer
 import com.kora.mobile.di.factoryOf
 import com.kora.mobile.domain.Currency
+import com.kora.mobile.domain.NavigationModel
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.domain.till.SaleInputs
@@ -75,7 +76,9 @@ private suspend fun loadSetup(
     return try {
         val catalog = container.workspace.publishedCatalog(scope)
         step = STEP_MANIFEST
-        val manifest = container.workspace.pageManifest(scope, route)
+        val manifestRoute = NavigationModel.manifestRoute(route)
+        Log.w(LOG_TAG, "manifest route=$manifestRoute (navigation route=$route)")
+        val manifest = container.workspace.pageManifest(scope, manifestRoute)
         when (val resolved = TillContractResolver.resolve(manifest, catalog)) {
             is TillContractResult.Resolved -> {
                 resolved.skipped.forEach { Log.w(LOG_TAG, "hidden: $it") }

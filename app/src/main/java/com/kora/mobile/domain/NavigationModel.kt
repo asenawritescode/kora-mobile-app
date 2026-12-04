@@ -262,6 +262,17 @@ object NavigationModel {
         return path.trimEnd('/').ifEmpty { "/workspace" }
     }
 
+    /**
+     * The route a page manifest is stored under: the navigation route without its `/s/<site>` and `/workspace`
+     * prefixes, with a leading slash (`/workspace/sell` becomes `/sell`), as Studio asks for it.
+     */
+    fun manifestRoute(route: String): String {
+        val path = route.trim().substringBefore('?').substringBefore('#')
+        val withoutSite = path.replace(SITE_PREFIX, "")
+        val withoutWorkspace = withoutSite.replace(WORKSPACE_PREFIX, "")
+        return "/" + withoutWorkspace.trim('/')
+    }
+
     /** Engine icon names arrive in any case; the UI maps the kebab-case form to a symbol. */
     private fun normalizeIcon(icon: String?): String? =
         icon
@@ -321,4 +332,6 @@ object NavigationModel {
     private const val RETIRED = "retired"
     private val SETTINGS_SUFFIX = Regex("\\bsettings$", RegexOption.IGNORE_CASE)
     private val IDENTIFIER = Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    private val SITE_PREFIX = Regex("^/s/[^/]+(?=/|$)")
+    private val WORKSPACE_PREFIX = Regex("^/workspace(?=/|$)")
 }

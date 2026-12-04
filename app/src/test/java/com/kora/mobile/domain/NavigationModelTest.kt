@@ -116,4 +116,20 @@ class NavigationModelTest {
             "/" to "/workspace",
         ).forEach { (raw, expected) -> assertEquals(raw, expected, NavigationModel.workspaceRoute(raw)) }
     }
+
+    @Test fun navigationRoutesMapToTheManifestRouteStudioAsksFor() {
+        listOf(
+            "/workspace/sell" to "/sell",
+            "/sell" to "/sell",
+            "sell" to "/sell",
+            "/workspace/sell/" to "/sell",
+            "/s/shop-a/workspace/sell" to "/sell",
+            "/s/shop-a/sell" to "/sell",
+            "/workspace/sell?x=1" to "/sell",
+            "/workspace/self-serve" to "/self-serve",
+            "/workspace" to "/",
+        ).forEach { (raw, expected) -> assertEquals(raw, expected, NavigationModel.manifestRoute(raw)) }
+        // What the frame opens is the prefixed form of what the Engine publishes.
+        assertEquals("/sell", NavigationModel.manifestRoute(NavigationModel.workspaceRoute("/sell")))
+    }
 }
