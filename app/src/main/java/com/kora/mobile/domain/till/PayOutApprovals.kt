@@ -17,14 +17,20 @@ private const val DIRECTION = "direction"
  * cancellation and its approval have the same input shape as the operations beside them (a pay-out and a
  * pay-out request take the same inputs; cancelling and approving take only the movement), so the Engine's
  * published reference is the only thing that tells them apart. This is the one place the till reads those words.
+ * TEMPORARY name match, to be replaced by Engine-published operation meanings (ticket E1c).
  */
 internal fun OperationRef.words(): List<String> = ref.substringAfterLast('~').split('_')
 
-/** True for the operation that asks for approval instead of moving cash. */
+/**
+ * True for the operation that asks for approval instead of moving cash.
+ * TEMPORARY name match, to be replaced by Engine-published operation meanings (ticket E1c).
+ */
 internal fun OperationRef.asksForApproval(): Boolean = "request" in words() && "cancel" !in words()
 
+/** TEMPORARY name match, to be replaced by Engine-published operation meanings (ticket E1c). */
 private fun OperationRef.cancels(): Boolean = "cancel" in words()
 
+/** TEMPORARY name match, to be replaced by Engine-published operation meanings (ticket E1c). */
 private fun OperationRef.approves(): Boolean = "approve" in words()
 
 /** What the cashier can do about a pay-out over the limit: ask, cancel the ask, and read the answer. */

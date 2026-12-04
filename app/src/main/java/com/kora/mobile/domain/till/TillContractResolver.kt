@@ -389,6 +389,7 @@ private class Resolution(
      */
     private fun cashMovements(owned: List<OperationRef>): Pair<CashMovement?, CashMovement?> {
         // A request for approval has a pay-out's shape but moves no cash: CashierApprovals finds it.
+        // TEMPORARY name match (asksForApproval), to be replaced by Engine-published meanings (ticket E1c).
         val fitting =
             owned.filterNot { it.asksForApproval() }.mapNotNull { operation ->
                 val inputs = operation.inputs
