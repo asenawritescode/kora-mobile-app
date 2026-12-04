@@ -21,6 +21,13 @@ data class SaleDraft(
     val currency: Currency?,
 )
 
+/** When a sale was held, what it is called and who held it. A null name or cashier is left to the Engine. */
+data class HeldStamp(
+    val at: String,
+    val name: String? = null,
+    val by: String? = null,
+)
+
 /**
  * Puts the sale and hold inputs together from what the Engine publishes: the line mapping of the sale operation's
  * `line_entry` presentation, the operations' input schemas and the session fields the page maps into them. Only
@@ -77,17 +84,52 @@ class SaleInputs(
         return input
     }
 
-    /** The hold operation's input: the same lines and context, no payment, and when it was held. */
+    /** The hold operation's input: the same lines and context, no payment, and who held it, when and as what. */
     fun hold(
         operation: OperationRef,
         draft: SaleDraft,
         session: JSONObject,
-        heldAt: String,
+        held: HeldStamp,
     ): JSONObject {
         val props = properties(operation)
         val input = base(props, draft, session)
-        if (props.has(HELD_AT)) input.put(HELD_AT, heldAt)
+        if (props.has(HELD_AT)) input.put(HELD_AT, held.at)
+        if (props.has(HELD_NAME) && held.name != null) input.put(HELD_NAME, held.name)
+        if (props.has(HELD_BY) && held.by != null) input.put(HELD_BY, held.by)
         return input
+    }
+
+    /** The input that deletes the held [sale]: its number and the session fields the page maps into the operation. */
+    fun deleteHeld(
+        operation: OperationRef,
+        sale: String,
+        session: JSONObject,
+    ): JSONObject {
+        val props = properties(operation)
+        val input = JSONObject()
+        if (props.has(SALE)) input.put(SALE, sale)
+        fromSession(props, session, input)
+        return input
+    }
+
+    /** The held list query's input: only the inputs it takes, filled from the session like the sale's. */
+    fun heldQuery(
+        query: QueryRef,
+        session: JSONObject,
+    ): JSONObject {
+        val input = JSONObject()
+        context.forEach { (name, field) ->
+            if (name in query.inputs && !session.isNull(field)) input.put(name, session.get(field))
+        }
+        return input
+    }
+
+    private fun fromSession(
+        props: JSONObject,
+        session: JSONObject,
+        input: JSONObject,
+    ) = context.forEach { (name, field) ->
+        if (props.has(name) && !session.isNull(field)) input.put(name, session.get(field))
     }
 
     private fun base(
@@ -98,9 +140,7 @@ class SaleInputs(
         val input = JSONObject()
         val lines = lineProperties(props)
         input.put(linesField(), JSONArray(draft.lines.map { line(it, lines) }))
-        context.forEach { (name, field) ->
-            if (props.has(name) && !session.isNull(field)) input.put(name, session.get(field))
-        }
+        fromSession(props, session, input)
         if (props.has(SALE_NUMBER) && draft.number != null) input.put(SALE_NUMBER, draft.number)
         if (props.has(CURRENCY) && draft.currency != null) input.put(CURRENCY, draft.currency.code)
         return input
@@ -172,6 +212,9 @@ class SaleInputs(
         const val AMOUNT = "amount"
         const val CURRENCY = "currency"
         const val HELD_AT = "held_at"
+        const val HELD_NAME = "held_name"
+        const val HELD_BY = "held_by"
+        const val SALE = "sale"
         const val SALE_NUMBER = "sale_number"
     }
 }

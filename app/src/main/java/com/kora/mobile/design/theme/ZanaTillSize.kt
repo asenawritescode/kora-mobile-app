@@ -36,6 +36,15 @@ object ZanaTillSize {
     /** Shadow under the sale bar (board: 0 10px 24px). */
     val saleBarShadow: Dp = 12.dp
 
+    /** Widest column of the held-sales list (board: 600 px). */
+    val heldColumn: Dp = 600.dp
+
+    /** Vertical padding inside the empty held-sales box (board: 40 px). */
+    val heldEmptyVertical: Dp = 40.dp
+
+    /** Horizontal padding inside the empty held-sales box (board: 20 px). */
+    val heldEmptyHorizontal: Dp = 20.dp
+
     /** Take payment button height (board: 52 px). */
     val takePayment: Dp = 52.dp
 }

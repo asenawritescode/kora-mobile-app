@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /** A desk that saves under keys like the queue does: one write per key. */
-private class FakeDesk(
+internal class FakeDesk(
     val rows: Catalogue? = TillSaleRows.catalogue(),
 ) : TillDesk {
     val saved = LinkedHashMap<String, Pair<SaleWrite, JSONObject>>()
@@ -52,7 +52,7 @@ private class FakeDesk(
     }
 }
 
-private class FakeNumbers(
+internal class FakeNumbers(
     supply: NumberSupply = NumberSupply.Ready(40),
 ) : SaleNumbers {
     val supply = MutableStateFlow(supply)

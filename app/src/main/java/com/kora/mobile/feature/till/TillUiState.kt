@@ -7,11 +7,17 @@ import com.kora.mobile.domain.Money
 enum class SaleStep { Items, Review, Pay, Done }
 
 /** Why the sale could not be saved. The cashier keeps the sale and may try again. */
-enum class SaleProblem { CannotSave, NotAccepted }
+enum class SaleProblem { CannotSave, NotAccepted, NeedsConnection }
 
 /** One-line notices the screen shows as a toast, once. */
-enum class TillMessage {
-    Held,
+sealed interface TillMessage {
+    /** The open sale was held. */
+    data object Held : TillMessage
+
+    /** The Engine refused a write; [text] is its own words. */
+    data class Refused(
+        val text: String,
+    ) : TillMessage
 }
 
 /** The paid sale: its number, the total and the change to give. */
@@ -53,4 +59,5 @@ data class TillActions(
     val onRetry: () -> Unit,
     val onMessageShown: () -> Unit,
     val onBack: () -> Unit,
+    val onOpenHeld: () -> Unit = {},
 )

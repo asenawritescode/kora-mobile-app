@@ -1,6 +1,7 @@
 package com.kora.mobile.feature.till
 
 import com.kora.mobile.core.contracts.EngineApplicationCatalog
+import com.kora.mobile.data.ExecuteResult
 import com.kora.mobile.data.NumberReserver
 import com.kora.mobile.data.NumberSupply
 import com.kora.mobile.data.QueueResult
@@ -13,6 +14,7 @@ import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.model.KoraError
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.domain.till.OperationRef
+import com.kora.mobile.domain.till.SaleInputs
 import com.kora.mobile.domain.till.TillContract
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -34,7 +36,7 @@ data class Catalogue(
     val fromCache: Boolean,
 )
 
-enum class SaleWrite { Sale, Hold }
+enum class SaleWrite { Sale, Hold, DeleteHeld }
 
 sealed interface SaveResult {
     /** The write is saved on the device; [sent] is true when the Engine has it too. */
@@ -45,8 +47,37 @@ sealed interface SaveResult {
     /** The operation is not published to this user, or the input does not fit its form. */
     data object Rejected : SaveResult
 
+    /** The Engine refused the write; [message] is its own text (empty when it gave none). Nothing was changed. */
+    data class Refused(
+        val message: String,
+    ) : SaveResult
+
+    /** The operation cannot be saved for later and the Engine could not be reached. */
+    data object NeedsConnection : SaveResult
+
     /** The device could not save it; the same key is safe to try again. */
     data object Failed : SaveResult
+}
+
+/** The held sales of this till as the Engine lists them; [fromCache] is true when the saved copy answered. */
+data class HeldLoad(
+    val rows: List<JSONObject>,
+    val fromCache: Boolean,
+)
+
+/** What the held list reads and writes. */
+interface HeldDesk {
+    /** The held sales of the open till session, or null when they cannot be read at all. */
+    suspend fun held(): HeldLoad?
+
+    /** The line rows of the held [sale], or null when they cannot be read. */
+    suspend fun lines(sale: String): List<JSONObject>?
+
+    /** Voids the held [sale] under [key]. */
+    suspend fun delete(
+        sale: String,
+        key: String,
+    ): SaveResult
 }
 
 /** What the till screen reads and writes. */
@@ -73,13 +104,19 @@ interface SaleNumbers {
     suspend fun refill(): RefillResult?
 }
 
-/** [TillDesk] over the repository: reads the published queries, saves writes with `queue` then `sync`. */
+/**
+ * [TillDesk] and [HeldDesk] over the repository: reads the published queries; saves a write with `queue` then `sync`
+ * when the Engine marks its operation offline-eligible, and runs it online with `execute` when it does not.
+ */
 class RepositoryTillDesk(
     private val repository: TillRepository,
     private val scope: Scope,
     private val catalog: EngineApplicationCatalog,
     private val contract: TillContract,
-) : TillDesk {
+    private val session: JSONObject = JSONObject(),
+    private val inputs: SaleInputs? = null,
+) : TillDesk,
+    HeldDesk {
     override suspend fun catalogue(): Catalogue? {
         val items = repository.load(scope, catalog, contract.items) as? RowsLoad.Loaded ?: return null
         val categories = contract.categories?.let { repository.load(scope, catalog, it) } as? RowsLoad.Loaded
@@ -93,15 +130,59 @@ class RepositoryTillDesk(
         input: JSONObject,
         key: String,
     ): SaveResult {
-        val operation =
-            (if (kind == SaleWrite.Sale) contract.operations.recordSale else contract.operations.holdSale)
-                ?: return SaveResult.Rejected
+        val operation = operationOf(kind) ?: return SaveResult.Rejected
+        val offline = catalog.operations.firstOrNull { it.operationRef == operation.ref }?.offlineEligible == true
+        if (!offline) return run(operation, input, key)
         return when (queue(operation, input, key)) {
             QueueResult.Rejected -> SaveResult.Rejected
             null -> SaveResult.Failed
-            else -> sendWaiting()
+            else -> sendWaiting(key)
         }
     }
+
+    private fun operationOf(kind: SaleWrite): OperationRef? =
+        when (kind) {
+            SaleWrite.Sale -> contract.operations.recordSale
+            SaleWrite.Hold -> contract.operations.holdSale
+            SaleWrite.DeleteHeld -> contract.operations.deleteHeldSale
+        }
+
+    override suspend fun held(): HeldLoad? {
+        val query = contract.heldSales ?: return null
+        val input = inputs?.heldQuery(query, session) ?: JSONObject()
+        val load = repository.load(scope, catalog, query, input) as? RowsLoad.Loaded ?: return null
+        return HeldLoad(load.rows, load.fromCache)
+    }
+
+    override suspend fun lines(sale: String): List<JSONObject>? {
+        val query = contract.saleItems ?: return null
+        val name = query.inputs.singleOrNull() ?: return null
+        val input = JSONObject().put(name, sale)
+        return (repository.load(scope, catalog, query, input) as? RowsLoad.Loaded)?.rows
+    }
+
+    override suspend fun delete(
+        sale: String,
+        key: String,
+    ): SaveResult {
+        val operation = contract.operations.deleteHeldSale ?: return SaveResult.Rejected
+        val input = inputs?.deleteHeld(operation, sale, session) ?: return SaveResult.Rejected
+        return save(SaleWrite.DeleteHeld, input, key)
+    }
+
+    /** Runs the write online, for an operation the Engine does not allow offline. */
+    private suspend fun run(
+        operation: OperationRef,
+        input: JSONObject,
+        key: String,
+    ): SaveResult =
+        when (val result = repository.execute(scope, catalog, operation, input, key)) {
+            is ExecuteResult.Completed -> SaveResult.Saved(sent = true)
+            ExecuteResult.NotFinished -> SaveResult.Failed
+            ExecuteResult.NeedsConnection -> SaveResult.NeedsConnection
+            is ExecuteResult.Refused -> SaveResult.Refused(result.error.message)
+            ExecuteResult.NotPublished -> SaveResult.Rejected
+        }
 
     /** The queue's answer, or null when the device could not save the write. */
     private suspend fun queue(
@@ -117,9 +198,10 @@ class RepositoryTillDesk(
             null
         }
 
-    private suspend fun sendWaiting(): SaveResult {
+    private suspend fun sendWaiting(key: String): SaveResult {
         val sent = runCatching { repository.sync(scope, catalog).error == null }.getOrDefault(false)
-        return SaveResult.Saved(sent)
+        val refusal = runCatching { repository.refusal(scope, key) }.getOrNull()
+        return if (refusal != null) SaveResult.Refused(refusal) else SaveResult.Saved(sent)
     }
 }
 

@@ -138,7 +138,7 @@ private fun ReadyTill(
         )
     Box(modifier.fillMaxSize()) {
         SessionGate(gate, onLeave = onBack, onNotice = { text -> coroutines.launch { toasts.show(text) } }) { session ->
-            TillWithSession(container, scope, ready, session, toasts, onBack)
+            TillWithSession(container, scope, ready, session, user.fullName.ifBlank { user.name }, toasts, onBack)
         }
     }
 }
@@ -149,10 +149,12 @@ private fun TillWithSession(
     scope: Scope,
     ready: TillSetup.Ready,
     session: JSONObject,
+    cashier: String,
     toasts: ZanaSnackbarState,
     onBack: () -> Unit,
 ) {
     val contract = ready.contract
+    val swapName = stringResource(R.string.held_swap_name, "%s")
     val reserve = contract.operations.reserveNumbers
     val reserveInputs = reserve?.inputs?.keys.orEmpty()
     val tillField = reserveInputs.singleOrNull()?.let(contract.saleContext::get)
@@ -162,13 +164,13 @@ private fun TillWithSession(
             key = "till|${scope.key}|$till",
             factory =
                 factoryOf {
-                    val desk = RepositoryTillDesk(container.till, scope, ready.catalog, contract)
+                    val inputs = SaleInputs(ready.catalog, contract.operations.recordSale, contract.saleContext)
+                    val desk = RepositoryTillDesk(container.till, scope, ready.catalog, contract, session, inputs)
                     val reserver =
                         contract.operations.reserveNumbers?.let {
                             OperationNumberReserver.of(container.till, scope, ready.catalog, it)
                         }
                     val numbers = StoreSaleNumbers(container.saleNumbers, scope, till, reserver)
-                    val inputs = SaleInputs(ready.catalog, contract.operations.recordSale, contract.saleContext)
                     val location = contract.saleContext[LOCATION_INPUT]
                     val parts =
                         TillParts(
@@ -179,13 +181,16 @@ private fun TillWithSession(
                             holdSale = contract.operations.holdSale,
                             bindings = contract.finderBindings,
                             locationField = location,
+                            cashier = cashier,
+                            swapName = swapName,
                         )
                     TillViewModel(desk, numbers, parts)
                 },
         )
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val heldModel = heldSalesModel(container, scope, ready, session, viewModel, till)
     val actions =
-        remember(viewModel, onBack) {
+        remember(viewModel, heldModel, onBack) {
             TillActions(
                 finder =
                     FinderActions(
@@ -210,7 +215,46 @@ private fun TillWithSession(
                 onRetry = viewModel::load,
                 onMessageShown = viewModel::onMessageShown,
                 onBack = onBack,
+                onOpenHeld = {
+                    viewModel.onCloseSheet()
+                    heldModel?.onOpen()
+                },
             )
         }
-    TillScreen(state, actions, toasts)
+    TillScreen(state, actions, toasts, held = heldUi(heldModel))
+}
+
+/** The held list's view model, or null when the Engine publishes no held list (or its lines) for this user. */
+@Composable
+private fun heldSalesModel(
+    container: AppContainer,
+    scope: Scope,
+    ready: TillSetup.Ready,
+    session: JSONObject,
+    till: TillViewModel,
+    tillNumber: String,
+): HeldSalesViewModel? {
+    val contract = ready.contract
+    val query = contract.heldSales
+    if (query == null || contract.saleItems == null) return null
+    val model: HeldSalesViewModel =
+        viewModel(
+            key = "held|${scope.key}|$tillNumber",
+            factory =
+                factoryOf {
+                    val inputs = SaleInputs(ready.catalog, contract.operations.recordSale, contract.saleContext)
+                    val desk = RepositoryTillDesk(container.till, scope, ready.catalog, contract, session, inputs)
+                    val deletable = contract.operations.deleteHeldSale != null
+                    HeldSalesViewModel(desk, till, ready.currency, query.pageLimit, deleteOffered = deletable)
+                },
+        )
+    return model
+}
+
+@Composable
+private fun heldUi(model: HeldSalesViewModel?): HeldSalesUi? {
+    if (model == null) return null
+    val state by model.state.collectAsStateWithLifecycle()
+    val actions = HeldSalesActions(model::onClose, model::onRecall, model::onDelete, model::onMessageShown)
+    return HeldSalesUi(state, actions, model::onOpen)
 }
