@@ -10,7 +10,7 @@ import org.robolectric.RobolectricTestRunner
 
 /** A changed till never replaces the one in hand while the cart has lines; a refusal always does. */
 @RunWith(RobolectricTestRunner::class)
-class TillSetupHoldTest {
+class HeldSetupTest {
     private val current = TillSetup.Ready(TillFixtures.catalog(), TillFixtures.contract(), Currency("KES", 0))
     private val changed = current.copy(catalog = current.catalog.copy(revision = current.catalog.revision + 1))
     private val newest = current.copy(catalog = current.catalog.copy(revision = current.catalog.revision + 2))
