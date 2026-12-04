@@ -39,8 +39,8 @@ private class Call(
     val encodedPath: String,
     val queryString: String,
     val body: JSONObject?,
-    val idempotencyKey: String?,
-    val authorization: String?,
+    /** Extra request headers: the idempotency key and any authorization. */
+    val headers: Map<String, String>,
 )
 
 class KoraHttpClient(vault: SessionSecretStore) {
@@ -74,7 +74,12 @@ class KoraHttpClient(vault: SessionSecretStore) {
             query.entries.joinToString("&") { (name, value) ->
                 "${URLEncoder.encode(name, "UTF-8")}=${URLEncoder.encode(value, "UTF-8")}"
             }
-        val call = Call(scope, method, encodedPath, queryString, body, idempotencyKey, authorization)
+        val headers =
+            buildMap {
+                authorization?.let { put("Authorization", it) }
+                idempotencyKey?.takeIf(String::isNotBlank)?.let { put("Idempotency-Key", it) }
+            }
+        val call = Call(scope, method, encodedPath, queryString, body, headers)
         val raw =
             try {
                 // Two identical reads in flight at once (a page asking twice) share one request; writes never do.
@@ -154,8 +159,7 @@ class KoraHttpClient(vault: SessionSecretStore) {
                 readTimeout = 25000
                 setRequestProperty("Accept", "application/json")
                 requestScopeHeaders(call.scope).forEach { (name, value) -> setRequestProperty(name, value) }
-                call.authorization?.let { setRequestProperty("Authorization", it) }
-                call.idempotencyKey?.takeIf(String::isNotBlank)?.let { setRequestProperty("Idempotency-Key", it) }
+                call.headers.forEach { (name, value) -> setRequestProperty(name, value) }
                 cookies.header(call.scope, call.encodedPath)?.let { setRequestProperty("Cookie", it) }
                 if (writes) {
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
