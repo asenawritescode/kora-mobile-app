@@ -12,6 +12,7 @@ import com.kora.mobile.core.network.KoraHttpClient
 import com.kora.mobile.core.security.SecretVault
 import com.kora.mobile.data.AttentionRepository
 import com.kora.mobile.data.CloudAuthClient
+import com.kora.mobile.data.CurrencyRepository
 import com.kora.mobile.data.EngineFrameSources
 import com.kora.mobile.data.NavigationRepository
 import com.kora.mobile.data.NotificationsRepository
@@ -40,6 +41,7 @@ class AppContainer(
     val workspace =
         WorkspaceRepository(http, database, vault, EngineContractDecoder.fromAssets(appContext), canSync)
     val navigation = NavigationRepository(http, database, vault)
+    val currency = CurrencyRepository(http, database, vault)
     val attention = AttentionRepository(http, database, vault)
     val frameSources = EngineFrameSources(navigation, http)
     val preferences = PreferencesStore.of(appContext)
