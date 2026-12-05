@@ -104,6 +104,9 @@ data class SaleSheetState(
     /** Hold keeps a sale that has something in it. */
     val canHold: Boolean get() = lines.isNotEmpty()
 
+    /** The first line asking for more than the stock, or null when none does: the reason payment may be blocked. */
+    val shortLine: SaleLineView? get() = lines.firstOrNull { it.shortStock != null }
+
     /** Payment needs a line, every line within stock, and a sale number. */
     val canTakePayment: Boolean
         get() = lines.isNotEmpty() && lines.none { it.shortStock != null } && number is SaleNumber.Assigned
@@ -453,6 +456,15 @@ private fun SheetFooter(
                 val big = ZanaTheme.type.title.tabular()
                 Text(stringResource(R.string.till_sale_total), style = big, color = colors.ink)
                 Text(amount, style = big, color = colors.ink)
+            }
+            state.shortLine?.shortStock?.let { left ->
+                // Why Take payment is off, right above the button, where the footer is always in view.
+                Text(
+                    text = stringResource(R.string.till_sale_stock_error, left),
+                    style = ZanaTheme.type.smallStrong,
+                    color = colors.red,
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Assertive },
+                )
             }
             CompositionLocalProvider(LocalZanaType provides ZanaTheme.type.withTakePaymentText()) {
                 ZanaButton(

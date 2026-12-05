@@ -113,7 +113,7 @@ internal class TillSetupLoader(
     ): Flow<TillSetup> =
         flow {
             val remembered = remembered(scope, route)
-            if (remembered != null) emit(remembered)
+            if (remembered != null) emit(remembered.setup)
             val fetched = fetch(scope, route)
             val change =
                 when {
@@ -127,13 +127,23 @@ internal class TillSetupLoader(
     private suspend fun remembered(
         scope: Scope,
         route: String,
-    ): TillSetup.Ready? {
+    ): Remembered? {
         val catalog = saved.catalog(scope)
         val manifest = saved.manifest(scope, manifestRoute(route))
         if (catalog == null || manifest == null) return null
         val resolved = TillContractResolver.resolve(manifest, catalog) as? TillContractResult.Resolved
-        return resolved?.let { TillSetup.Ready(catalog, it.contract, saved.currency(scope) ?: Currency.PLAIN) }
+        val currency = saved.currency(scope)
+        return resolved?.let {
+            val setup = TillSetup.Ready(catalog, it.contract, currency ?: Currency.PLAIN)
+            Remembered(setup, currencyKnown = currency != null)
+        }
     }
+
+    /** The saved till; [currencyKnown] is false when no currency was saved and plain numbers stand in for it. */
+    internal class Remembered(
+        val setup: TillSetup.Ready,
+        val currencyKnown: Boolean,
+    )
 
     private class Fetched(
         val setup: TillSetup,
@@ -187,5 +197,12 @@ internal class TillSetupLoader(
     private fun manifestRoute(route: String) = NavigationModel.manifestRoute(route)
 }
 
-private fun TillSetup.Ready.sameAs(other: TillSetup.Ready) =
-    catalog.revision == other.catalog.revision && contract == other.contract && currency == other.currency
+/**
+ * True when the Engine's till matches the saved one. A currency that was never saved (plain numbers stand in) is not
+ * compared: the Engine's currency is saved as it is read, so the next open starts with it, and the till is never
+ * rebuilt only for that.
+ */
+private fun TillSetup.Ready.sameAs(saved: TillSetupLoader.Remembered) =
+    catalog.revision == saved.setup.catalog.revision &&
+        contract == saved.setup.contract &&
+        (!saved.currencyKnown || currency == saved.setup.currency)

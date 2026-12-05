@@ -1,5 +1,6 @@
 package com.kora.mobile.feature.till
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,11 +20,13 @@ import com.kora.mobile.domain.till.QuantityQuery
 import com.kora.mobile.domain.till.SaleDraft
 import com.kora.mobile.domain.till.SaleInputs
 import com.kora.mobile.domain.till.cashBalance
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.time.Clock
 import java.time.Instant
@@ -186,7 +189,30 @@ class TillViewModel(
         }
     }
 
-    fun onReview() = mutable.update { if (it.step == SaleStep.Items) it.copy(step = SaleStep.Review) else it }
+    fun onReview() {
+        mutable.update { if (it.step == SaleStep.Items) it.copy(step = SaleStep.Review) else it }
+        refreshStock()
+    }
+
+    /**
+     * Reads the Engine's stock again for the items in the sale, so a saved figure that went out of date cannot block
+     * a sale. Does nothing when the Engine cannot be reached. A sale on the Pay step that turns out to be short goes
+     * back to the review, where the reason is shown beside the button.
+     */
+    private fun refreshStock() {
+        if (cart.lines.isEmpty()) return
+        viewModelScope.launch {
+            val fetched = desk.stock() ?: return@launch
+            val location = parts.locationField?.let { parts.session.textOrNull(it) }
+            val fresh = rows.stock(fetched, location)
+            val inSale = cart.lines.map { it.itemKey }.toSet()
+            stock = stock + fresh.filterKeys { it in inSale }
+            mutable.update {
+                val next = refresh(it)
+                if (next.step == SaleStep.Pay && !next.sale.canTakePayment) next.copy(step = SaleStep.Review) else next
+            }
+        }
+    }
 
     fun onCloseSheet() =
         mutable.update {
@@ -200,26 +226,73 @@ class TillViewModel(
     fun onTakePayment() {
         if (!state.value.sale.canTakePayment) return
         mutable.update { it.copy(step = SaleStep.Pay, cashGiven = "", problem = null) }
+        refreshStock()
     }
 
     fun onCashGiven(text: String) = mutable.update { it.copy(cashGiven = text, problem = null) }
 
     /** Saves the sale as a cash sale when the cash covers the total. Ignored while a save is running. */
     fun onTakeCash() {
+        Log.i(LOG_TAG, "take cash tapped")
         val current = state.value
-        if (current.step != SaleStep.Pay || current.busy || !current.sale.canTakePayment) return
+        when (val plan = cashPlan(current)) {
+            is CashPlan.Stop -> {
+                Log.i(LOG_TAG, "take cash stopped: ${plan.guard}")
+                if (plan.guard == GUARD_STOCK) mutable.update { it.copy(step = SaleStep.Review) }
+            }
+            is CashPlan.Go -> saveCashSale(current, plan)
+        }
+    }
+
+    /** Why a tap on Take cash cannot save now, or what to save. */
+    private fun cashPlan(current: TillUiState): CashPlan {
         val sale = (number as? SaleNumber.Assigned)?.sale
         val operation = parts.recordSale
         val balance = currency.cashAmount(current.cashGiven)?.let { cashBalance(current.sale.total, it) }
-        if (sale == null || operation == null || balance !is CashBalance.Change) return
+        val guard = saleGuard(current) ?: cashGuard(sale, operation, balance)
+        val change = balance as? CashBalance.Change
+        val go = if (sale != null && operation != null && change != null) CashPlan.Go(sale, operation, change) else null
+        return if (guard == null && go != null) go else CashPlan.Stop(guard ?: "unknown")
+    }
+
+    /** The guard that stops a cash sale for the state of the screen, or null. */
+    private fun saleGuard(current: TillUiState): String? =
+        when {
+            current.step != SaleStep.Pay -> "not on the pay step"
+            current.busy -> "a save is already running"
+            current.sale.lines.any { it.shortStock != null } -> GUARD_STOCK
+            !current.sale.canTakePayment -> "payment not allowed (no lines or no sale number)"
+            else -> null
+        }
+
+    /** The guard that stops a cash sale for what is missing to record it, or null. */
+    private fun cashGuard(
+        sale: String?,
+        operation: OperationRef?,
+        balance: CashBalance?,
+    ): String? =
+        when {
+            sale == null -> "no sale number"
+            operation == null -> "record-sale operation not published"
+            balance !is CashBalance.Change -> "cash does not cover the total"
+            else -> null
+        }
+
+    private fun saveCashSale(
+        current: TillUiState,
+        plan: CashPlan.Go,
+    ) {
         val key = saleKey ?: newIntentKey().also { saleKey = it }
-        val input = parts.inputs.sale(operation, draft(sale), parts.session)
+        val input = parts.inputs.sale(plan.operation, draft(plan.sale), parts.session)
         mutable.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            val display = IntentDisplay(sale, current.sale.total.minor, currency.code)
-            when (val result = desk.save(SaleWrite.Sale, input, key, display)) {
-                is SaveResult.Saved -> paid(sale, current.sale.total, balance.amount, result.sent)
-                else -> unsaved(result)
+            // The save and its bookkeeping finish even if the till is torn down meanwhile: money was taken.
+            withContext(NonCancellable) {
+                val display = IntentDisplay(plan.sale, current.sale.total.minor, currency.code)
+                when (val result = desk.save(SaleWrite.Sale, input, key, display)) {
+                    is SaveResult.Saved -> paid(plan.sale, current.sale.total, plan.balance.amount, result.sent)
+                    else -> unsaved(result)
+                }
             }
         }
     }
@@ -447,7 +520,22 @@ class TillViewModel(
         )
     }
 
+    /** What a tap on Take cash does: save [sale], or stop at the named [guard]. */
+    private sealed interface CashPlan {
+        class Go(
+            val sale: String,
+            val operation: OperationRef,
+            val balance: CashBalance.Change,
+        ) : CashPlan
+
+        class Stop(
+            val guard: String,
+        ) : CashPlan
+    }
+
     private companion object {
+        const val LOG_TAG = "ZanaTill"
+        const val GUARD_STOCK = "stock short on a line"
         const val SHOWN_STEP = 20
         const val RECENT_LIMIT = 12
         const val FILTER_KEY = "finder-filter"

@@ -42,7 +42,13 @@ data class TillUiState(
     val paid: PaidSale? = null,
     val holdOffered: Boolean = true,
     val message: TillMessage? = null,
-)
+) {
+    /**
+     * True when nothing is in hand: no lines, no save running, and neither the Pay nor the Done screen up. Only then
+     * may a changed till setup replace this screen.
+     */
+    val idle: Boolean get() = sale.lines.isEmpty() && !busy && step != SaleStep.Pay && step != SaleStep.Done
+}
 
 /** What the cashier can do on the till. */
 data class TillActions(
