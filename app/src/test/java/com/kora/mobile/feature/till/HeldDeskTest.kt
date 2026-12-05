@@ -199,7 +199,7 @@ class HeldDeskTest {
             delete = true,
             replies = listOf(200 to """{"data":{"status":"rejected","error":{"message":"$limitText"}}}"""),
         ) { desk, engine, _ ->
-            assertEquals(SaveResult.Refused(limitText), desk.save(SaleWrite.Hold, holdInput(), "key-3"))
+            assertEquals(SaveResult.Refused(limitText, "rejected"), desk.save(SaleWrite.Hold, holdInput(), "key-3"))
             assertTrue(engine.paths.single().endsWith("/operations/pos.core~pos.checkout~hold_sale/execute"))
         }
 

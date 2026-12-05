@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.kora.mobile.data.SaleNumber
 import com.kora.mobile.design.PHONE_QUALIFIERS
 import com.kora.mobile.design.captureLightAndDark
@@ -22,6 +24,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** A phone keyboard's height: what the Pay panel must stay readable above. */
+private const val KEYBOARD_DP = 300
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE_QUALIFIERS)
@@ -33,6 +38,7 @@ class TillScreenScreenshotTest {
         lines: SaleSheetState = sale,
         cash: String = "",
         paid: PaidSale? = null,
+        problem: SaleProblem? = null,
     ) = TillUiState(
         currency = TestCurrency,
         loading = false,
@@ -41,6 +47,7 @@ class TillScreenScreenshotTest {
         step = step,
         cashGiven = cash,
         paid = paid,
+        problem = problem,
     )
 
     private val actions =
@@ -76,6 +83,13 @@ class TillScreenScreenshotTest {
     fun cashShort() = captureLightAndDark("till-screen__pay-cash-short") { Screen(state(SaleStep.Pay, cash = "500")) }
 
     @Test
+    fun cashRefusedWithKeyboard() =
+        captureLightAndDark("till-screen__pay-cash-refused-keyboard") {
+            val refused = SaleProblem.Refused("This till is not open for sales. Open the till first.")
+            Screen(state(SaleStep.Pay, cash = "1000", problem = refused), keyboard = KEYBOARD_DP.dp)
+        }
+
+    @Test
     fun done() =
         captureLightAndDark("till-screen__done") {
             Screen(state(SaleStep.Done, paid = PaidSale("S-0430", Money(985), Money(15))))
@@ -83,7 +97,10 @@ class TillScreenScreenshotTest {
 
     /** The till over its sheet, drawn in place: a sheet window is not part of the captured composition. */
     @Composable
-    private fun Screen(state: TillUiState) {
+    private fun Screen(
+        state: TillUiState,
+        keyboard: Dp = 0.dp,
+    ) {
         val toasts = remember { ZanaSnackbarState() }
         Box(Modifier.fillMaxSize()) {
             TillScreen(state.copy(step = SaleStep.Items), actions, toasts)
@@ -92,7 +109,7 @@ class TillScreenScreenshotTest {
                 TillSheetPanel(
                     state,
                     actions,
-                    Modifier.align(Alignment.BottomCenter).padding(top = ZanaTillSize.sheetInset),
+                    Modifier.align(Alignment.BottomCenter).padding(top = ZanaTillSize.sheetInset, bottom = keyboard),
                 )
             }
         }

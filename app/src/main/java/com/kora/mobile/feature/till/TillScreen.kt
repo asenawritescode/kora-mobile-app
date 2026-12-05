@@ -99,7 +99,6 @@ private fun TillToast(
     val text =
         when (val message = state.message) {
             TillMessage.Held -> held
-            is TillMessage.Refused -> message.text
             null -> null
         }
     LaunchedEffect(state.message) {
@@ -132,13 +131,13 @@ internal fun TillSheetPanel(
     when (state.step) {
         SaleStep.Pay ->
             PanelFrame(state.sale, onBack = actions.onCloseSheet, modifier = modifier) {
-                state.problem?.let { ProblemAlert(it) }
                 PayCash(
                     total = state.sale.total,
                     currency = state.currency,
                     cashGiven = state.cashGiven,
                     onCashGivenChange = actions.onCashGiven,
                     onTakeCash = actions.onTakeCash,
+                    problem = state.problem,
                 )
             }
         SaleStep.Done ->
@@ -148,24 +147,38 @@ internal fun TillSheetPanel(
                 }
             }
         else ->
-            SaleSheetPanel(state.sale, sheetActions(actions, state.step), modifier)
+            SaleSheetPanel(
+                state.sale,
+                sheetActions(actions, state.step),
+                modifier,
+                notice = {
+                    state.problem?.let {
+                        ProblemAlert(it, Modifier.padding(horizontal = ZanaSpace.l, vertical = ZanaSpace.m))
+                    }
+                },
+            )
     }
 }
 
+/** Why the sale was not saved, in the Engine's words when it gave any. Drawn on the sheet, never as a toast. */
 @Composable
-private fun ProblemAlert(problem: SaleProblem) {
-    val text =
+internal fun ProblemAlert(
+    problem: SaleProblem,
+    modifier: Modifier = Modifier,
+) {
+    val message =
         when (problem) {
-            SaleProblem.NotAccepted -> R.string.till_problem_not_accepted
-            SaleProblem.CannotSave -> R.string.till_problem_cannot_save
-            SaleProblem.NeedsConnection -> R.string.till_problem_needs_connection
+            is SaleProblem.Refused -> problem.text
+            SaleProblem.NotAccepted -> stringResource(R.string.till_problem_not_accepted)
+            SaleProblem.CannotSave -> stringResource(R.string.till_problem_cannot_save)
+            SaleProblem.NeedsConnection -> stringResource(R.string.till_problem_needs_connection)
         }
     ZanaAlert(
         title = stringResource(R.string.till_problem_title),
-        message = stringResource(text),
+        message = message,
         tone = ZanaAlertTone.Danger,
         announce = true,
-        modifier = Modifier.padding(horizontal = ZanaSpace.l, vertical = ZanaSpace.m),
+        modifier = modifier,
     )
 }
 

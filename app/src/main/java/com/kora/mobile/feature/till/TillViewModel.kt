@@ -162,6 +162,7 @@ class TillViewModel(
         if (state.value.step != SaleStep.Items || quantity < 1) return
         viewModelScope.launch {
             val first = cart.lines.isEmpty()
+            cartEdited()
             cart = cart.add(found.key, found.price, quantity)
             recent = (listOf(found.key) + recent.filter { it != found.key }).take(RECENT_LIMIT)
             if (first || number !is SaleNumber.Assigned) number = numbers.ensureCurrent()
@@ -174,18 +175,20 @@ class TillViewModel(
         quantity: Int,
     ) {
         if (quantity < 1) return onRemove(itemKey)
+        cartEdited()
         cart = cart.setQuantity(itemKey, quantity)
         mutable.update { refresh(it.copy(problem = null)) }
     }
 
     fun onRemove(itemKey: String) {
+        cartEdited()
         cart = cart.remove(itemKey)
         if (cart.lines.isEmpty()) {
             number = null
             viewModelScope.launch { numbers.clear() }
-            mutable.update { refresh(it.copy(step = SaleStep.Items, cashGiven = "")) }
+            mutable.update { refresh(it.copy(step = SaleStep.Items, cashGiven = "", problem = null)) }
         } else {
-            mutable.update { refresh(it) }
+            mutable.update { refresh(it.copy(problem = null)) }
         }
     }
 
@@ -289,7 +292,7 @@ class TillViewModel(
             // The save and its bookkeeping finish even if the till is torn down meanwhile: money was taken.
             withContext(NonCancellable) {
                 val display = IntentDisplay(plan.sale, current.sale.total.minor, currency.code)
-                when (val result = desk.save(SaleWrite.Sale, input, key, display)) {
+                when (val result = desk.save(SaleWrite.Sale, input, key, display).also { logSaved(it) }) {
                     is SaveResult.Saved -> paid(plan.sale, current.sale.total, plan.balance.amount, result.sent)
                     else -> unsaved(result)
                 }
@@ -297,16 +300,25 @@ class TillViewModel(
         }
     }
 
+    private fun refusalProblem(text: String) =
+        if (text.isBlank()) SaleProblem.NotAccepted else SaleProblem.Refused(text)
+
+    private fun logSaved(result: SaveResult) = Log.i(LOG_TAG, "save result: ${result.outcome()}")
+
+    /**
+     * A sale the Engine refused is kept under its key, and the same key would bring the same refusal back for any
+     * change. So an edit of the cart after a refusal starts a new key; the refused write changed nothing.
+     */
+    private fun cartEdited() {
+        if (state.value.problem is SaleProblem.Refused) saleKey = null
+    }
+
     /** Keeps the sale and says why it was not saved: the Engine's own refusal, or a problem the cashier can retry. */
     private fun unsaved(result: SaveResult) =
         mutable.update {
             when (result) {
                 is SaveResult.Refused ->
-                    if (result.message.isBlank()) {
-                        it.copy(busy = false, problem = SaleProblem.NotAccepted)
-                    } else {
-                        it.copy(busy = false, message = TillMessage.Refused(result.message))
-                    }
+                    it.copy(busy = false, problem = refusalProblem(result.message))
                 SaveResult.NeedsConnection -> it.copy(busy = false, problem = SaleProblem.NeedsConnection)
                 SaveResult.Rejected -> it.copy(busy = false, problem = SaleProblem.NotAccepted)
                 else -> it.copy(busy = false, problem = SaleProblem.CannotSave)
@@ -342,7 +354,7 @@ class TillViewModel(
         if (current.busy || !current.sale.canHold) return
         mutable.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
-            when (val result = holdOpenSale(name = null)) {
+            when (val result = holdOpenSale(name = null).also { logSaved(it) }) {
                 is SaveResult.Saved -> {
                     cart = Cart()
                     endSale()

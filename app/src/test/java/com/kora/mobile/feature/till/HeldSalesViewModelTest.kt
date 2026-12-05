@@ -276,7 +276,7 @@ class HeldSalesViewModelTest {
         shop.add("unga", 2)
         shop.till.onHold()
         val state = shop.till.state.value
-        assertEquals(TillMessage.Refused(limitText), state.message)
+        assertEquals(SaleProblem.Refused(limitText), state.problem)
         assertEquals(1, shop.sale.lines.size)
         assertFalse(state.busy)
         assertEquals(SaleNumber.Assigned("S-0430"), shop.sale.number)
