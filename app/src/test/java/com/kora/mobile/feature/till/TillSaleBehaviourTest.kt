@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -168,10 +169,19 @@ class TillSaleBehaviourTest {
     fun moreThanInStockShowsTheErrorAndBlocksPayment() {
         val state = TillSaleFixtures.sheet(lines = TillSaleFixtures.stockErrorLines)
         show { SaleSheetPanel(state, TillSaleFixtures.noActions()) }
-        rule.onNodeWithText("Only 6 in stock. Lower the quantity, or count stock first.").assertExists()
+        // once on the line, once beside the button so a disabled button is never silent
+        rule.onAllNodesWithText("Only 6 in stock. Lower the quantity, or count stock first.").assertCountEquals(2)
+        rule.onAllNodesWithText("Only 6 in stock. Lower the quantity, or count stock first.")[1].assertIsDisplayed()
         rule.onNodeWithText("Take payment").assertIsNotEnabled()
         rule.onNodeWithText("8 items").assertExists()
         rule.onAllNodesWithText("KES 1,420").assertCountEquals(2)
+    }
+
+    @Test
+    fun aSaleWithinStockShowsNoReasonBesideTheButton() {
+        show { SaleSheetPanel(TillSaleFixtures.sheet(), TillSaleFixtures.noActions()) }
+        rule.onAllNodesWithText("in stock.", substring = true).assertCountEquals(0)
+        rule.onNodeWithText("Take payment").assertIsEnabled()
     }
 
     @Test

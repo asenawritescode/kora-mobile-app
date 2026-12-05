@@ -91,6 +91,9 @@ interface TillDesk {
     /** The catalogue saved by the last [catalogue], read without the Engine; null when none was saved. */
     suspend fun savedCatalogue(): Catalogue? = null
 
+    /** The stock rows as the Engine answers now; null when it cannot be reached (a saved copy does not count). */
+    suspend fun stock(): List<JSONObject>? = null
+
     /**
      * Saves [input] under [key] (once per key) and sends what is waiting. [display] is what the waiting list shows
      * for a sale: its number and total.
@@ -118,6 +121,7 @@ interface SaleNumbers {
  * [TillDesk] and [HeldDesk] over the repository: reads the published queries; saves a write with `queue` then `sync`
  * when the Engine marks its operation offline-eligible, and runs it online with `execute` when it does not.
  */
+@Suppress("TooManyFunctions")
 class RepositoryTillDesk(
     private val repository: TillRepository,
     private val scope: Scope,
@@ -145,6 +149,11 @@ class RepositoryTillDesk(
         val categories = contract.categories?.let { repository.savedRows(scope, it) }.orEmpty()
         val stock = contract.stock?.let { repository.savedRows(scope, it) }.orEmpty()
         return Catalogue(items, categories, stock, fromCache = true)
+    }
+
+    override suspend fun stock(): List<JSONObject>? {
+        val query = contract.stock ?: return null
+        return (repository.load(scope, catalog, query) as? RowsLoad.Loaded)?.takeUnless { it.fromCache }?.rows
     }
 
     override suspend fun save(

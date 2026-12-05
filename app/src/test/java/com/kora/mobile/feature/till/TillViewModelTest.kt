@@ -1,5 +1,9 @@
 package com.kora.mobile.feature.till
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kora.mobile.data.NumberSupply
 import com.kora.mobile.data.RefillResult
 import com.kora.mobile.data.SaleNumber
@@ -8,6 +12,7 @@ import com.kora.mobile.domain.Currency
 import com.kora.mobile.domain.Money
 import com.kora.mobile.domain.model.Scope
 import com.kora.mobile.domain.till.SaleInputs
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -20,12 +25,19 @@ import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+internal fun stockRow(
+    item: String,
+    quantity: String,
+) = JSONObject().put("item", item).put("location", "Main").put("quantity", quantity)
 
 /** A desk that saves under keys like the queue does: one write per key. */
 internal class FakeDesk(
@@ -40,7 +52,15 @@ internal class FakeDesk(
     var next: SaveResult? = null
     var online = true
 
+    /** What the Engine answers to a stock read; null when it cannot be reached. */
+    var freshStock: List<JSONObject>? = null
+
+    /** When set, a save waits for it, so a test can tear the till down mid-save. */
+    var hold: CompletableDeferred<Unit>? = null
+
     override suspend fun catalogue() = rows
+
+    override suspend fun stock() = freshStock
 
     override suspend fun save(
         kind: SaleWrite,
@@ -50,6 +70,7 @@ internal class FakeDesk(
     ): SaveResult {
         attempts += key
         displays += display
+        hold?.await()
         next?.let { return it.also { next = null } }
         saved.putIfAbsent(key, kind to input)
         return SaveResult.Saved(sent = online)
@@ -170,6 +191,100 @@ class TillViewModelTest {
         assertEquals(SaleStep.Items, vm.ui.step)
         vm.onSetQuantity("sugar", 6)
         assertTrue(vm.sale.canTakePayment)
+    }
+
+    @Test fun anOutOfDateStockFigureIsRefreshedWhenTheReviewOpensSoPaymentIsNotBlocked() {
+        val desk = FakeDesk().apply { freshStock = listOf(stockRow("sugar", "20")) }
+        val vm = till(desk)
+        vm.add("sugar", 7)
+        assertFalse(vm.sale.canTakePayment)
+        assertNotNull(vm.sale.shortLine)
+        vm.onReview()
+        val line = vm.sale.lines.single()
+        assertEquals(20, line.stock)
+        assertNull(vm.sale.shortLine)
+        assertTrue(vm.sale.canTakePayment)
+        vm.onTakePayment()
+        assertEquals(SaleStep.Pay, vm.ui.step)
+    }
+
+    @Test fun stockThatIsReallyShortStaysBlockedAndNamesTheReason() {
+        val desk = FakeDesk().apply { freshStock = listOf(stockRow("sugar", "3")) }
+        val vm = till(desk)
+        vm.add("sugar", 7)
+        vm.onReview()
+        assertEquals(3, vm.sale.shortLine?.shortStock)
+        assertFalse(vm.sale.canTakePayment)
+    }
+
+    @Test fun anUnreachableEngineLeavesTheSavedStockAsItWas() {
+        val vm = till(FakeDesk())
+        vm.add("sugar", 7)
+        vm.onReview()
+        assertEquals(6, vm.sale.shortLine?.shortStock)
+    }
+
+    @Test fun stockFoundShortOnThePayStepSendsTheSaleBackToTheReview() {
+        val desk = FakeDesk()
+        val vm = till(desk)
+        vm.add("sugar", 5)
+        vm.reachPay("1000")
+        assertEquals(SaleStep.Pay, vm.ui.step)
+        desk.freshStock = listOf(stockRow("sugar", "2"))
+        vm.onReview()
+        vm.onTakePayment()
+        assertEquals(SaleStep.Review, vm.ui.step)
+        assertTrue(desk.attempts.isEmpty())
+    }
+
+    @Test fun theTillIsIdleOnlyWithNothingInHandNotEvenTheDoneScreen() {
+        val vm = till()
+        assertTrue(vm.ui.idle)
+        vm.add("oil")
+        assertFalse(vm.ui.idle)
+        vm.reachPay("400")
+        assertFalse(vm.ui.idle)
+        vm.onTakeCash()
+        assertEquals(SaleStep.Done, vm.ui.step)
+        assertFalse("the receipt is still on screen", vm.ui.idle)
+        vm.onNewSale()
+        assertTrue(vm.ui.idle)
+    }
+
+    @Test fun aSetupArrivingAfterPaymentWaitsForTheDoneScreenToBeDismissed() {
+        val ready = TillSetup.Ready(TillFixtures.catalog(), TillFixtures.contract(), kes)
+        val changed = ready.copy(catalog = ready.catalog.copy(revision = ready.catalog.revision + 1))
+        val desk = FakeDesk()
+        val vm = till(desk)
+        var held = HeldSetup(ready)
+        vm.add("oil")
+        held = held.settle(!vm.ui.idle)
+        vm.reachPay("400")
+        vm.onTakeCash()
+        held = held.offer(changed, busy = !vm.ui.idle)
+        held = held.settle(!vm.ui.idle)
+        assertSame("the receipt stays", ready, held.shown)
+        assertEquals(SaleStep.Done, vm.ui.step)
+        assertEquals(1, desk.saved.size)
+        vm.onNewSale()
+        held = held.settle(!vm.ui.idle)
+        assertSame(changed, held.shown)
+    }
+
+    @Test fun aSaleBeingSavedIsNotCancelledWhenTheTillIsTornDown() {
+        val desk = FakeDesk().apply { hold = CompletableDeferred() }
+        val vm = till(desk)
+        val store = ViewModelStore()
+        val owned = ViewModelProvider(store, viewModelFactory { initializer { vm } })[TillViewModel::class.java]
+        vm.add("oil")
+        vm.reachPay("400")
+        owned.onTakeCash()
+        assertTrue(vm.ui.busy)
+        assertFalse(vm.ui.idle)
+        store.clear()
+        desk.hold!!.complete(Unit)
+        assertEquals(1, desk.saved.size)
+        assertEquals(SaleStep.Done, vm.ui.step)
     }
 
     @Test fun holdSavesTheSaleUnderItsNumberAndFreesTheTill() {

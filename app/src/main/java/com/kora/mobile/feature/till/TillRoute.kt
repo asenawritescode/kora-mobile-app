@@ -54,7 +54,7 @@ private data class TillLinks(
     val connection: TillConnection?,
     /** Asks the session gate again, which shows the open-till step once the till is closed. */
     val onOpenTill: () -> Unit = {},
-    /** Told whether the open sale has lines, so a changed till waits for it to end. */
+    /** Told whether the till is busy (not idle), so a changed till waits for it to end. */
     val onSale: (Boolean) -> Unit = {},
 )
 
@@ -247,8 +247,8 @@ private fun TillWithSession(
                 },
             )
         }
-    val saleHasLines = state.sale.lines.isNotEmpty()
-    LaunchedEffect(saleHasLines) { links.onSale(saleHasLines) }
+    val saleInHand = !state.idle
+    LaunchedEffect(saleInHand) { links.onSale(saleInHand) }
     DisposableEffect(Unit) { onDispose { links.onSale(false) } }
     val shift = shiftScreen
     if (shift != null) {
