@@ -155,6 +155,7 @@ internal fun SaleSheetPanel(
     state: SaleSheetState,
     actions: SaleSheetActions,
     modifier: Modifier = Modifier,
+    notice: @Composable () -> Unit = {},
 ) {
     val colors = ZanaTheme.colors
     val title = (state.number as? SaleNumber.Assigned)?.sale ?: stringResource(R.string.till_sale_new)
@@ -170,6 +171,7 @@ internal fun SaleSheetPanel(
         SheetHeader(title = title, state = state, actions = actions)
         HorizontalDivider(thickness = ZanaBorder.hairline, color = colors.line)
         NumbersAlert(state)
+        notice()
         if (state.lines.isEmpty()) {
             EmptySale(Modifier.weight(1f))
         } else {

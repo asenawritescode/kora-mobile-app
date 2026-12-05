@@ -1,5 +1,6 @@
 package com.kora.mobile.feature.till
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -80,5 +81,32 @@ class PayCashTest {
         rule.onNodeWithText("Change").assertExists()
         rule.onNodeWithText("Confirm cash payment").assertIsEnabled().performClick()
         assertEquals(1, taken)
+    }
+
+    @Test
+    fun aRefusalShowsTheEnginesTextAboveTakeCash() {
+        rule.setContent {
+            ZanaTheme(dark = false) {
+                PayCash(
+                    total = Money(98500),
+                    currency = Currency("KES", 0),
+                    cashGiven = "100000",
+                    onCashGivenChange = {},
+                    onTakeCash = {},
+                    problem = SaleProblem.Refused("This till is not open for sales."),
+                )
+            }
+        }
+        rule.onNodeWithText("This till is not open for sales.", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutAProblemNoAlertShows() {
+        rule.setContent {
+            ZanaTheme(dark = false) {
+                PayCash(Money(98500), Currency("KES", 0), "100000", {}, {})
+            }
+        }
+        rule.onNodeWithText("Sale not saved", substring = true).assertDoesNotExist()
     }
 }

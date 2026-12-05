@@ -50,9 +50,13 @@ sealed interface SaveResult {
     /** The operation is not published to this user, or the input does not fit its form. */
     data object Rejected : SaveResult
 
-    /** The Engine refused the write; [message] is its own text (empty when it gave none). Nothing was changed. */
+    /**
+     * The Engine refused the write; [message] is its own text (empty when it gave none) and [code] its error code
+     * when it gave one. Nothing was changed.
+     */
     data class Refused(
         val message: String,
+        val code: String? = null,
     ) : SaveResult
 
     /** The operation cannot be saved for later and the Engine could not be reached. */
@@ -61,6 +65,16 @@ sealed interface SaveResult {
     /** The device could not save it; the same key is safe to try again. */
     data object Failed : SaveResult
 }
+
+/** One log line for how a save ended: its kind, the Engine's error code when it gave one, and no amounts or text. */
+internal fun SaveResult.outcome(): String =
+    when (this) {
+        is SaveResult.Saved -> "saved sent=$sent"
+        is SaveResult.Refused -> if (code.isNullOrBlank()) "refused" else "refused code=$code"
+        SaveResult.Rejected -> "rejected"
+        SaveResult.NeedsConnection -> "needs connection"
+        SaveResult.Failed -> "failed"
+    }
 
 /** The held sales of this till as the Engine lists them; [fromCache] is true when the saved copy answered. */
 data class HeldLoad(
@@ -212,7 +226,7 @@ class RepositoryTillDesk(
             is ExecuteResult.Completed -> SaveResult.Saved(sent = true)
             ExecuteResult.NotFinished -> SaveResult.Failed
             ExecuteResult.NeedsConnection -> SaveResult.NeedsConnection
-            is ExecuteResult.Refused -> SaveResult.Refused(result.error.message)
+            is ExecuteResult.Refused -> SaveResult.Refused(result.error.message, result.error.code)
             ExecuteResult.NotPublished -> SaveResult.Rejected
         }
 

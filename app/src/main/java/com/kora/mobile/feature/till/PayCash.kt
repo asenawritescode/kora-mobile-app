@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,10 +39,11 @@ fun PayCash(
     onCashGivenChange: (String) -> Unit,
     onTakeCash: () -> Unit,
     modifier: Modifier = Modifier,
+    problem: SaleProblem? = null,
 ) {
     val balance = currency.minorUnits(cashGiven)?.let { cashBalance(total, it) }
     Column(
-        modifier = modifier.fillMaxWidth().padding(ZanaSpace.l),
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(ZanaSpace.l),
         verticalArrangement = Arrangement.spacedBy(ZanaSpace.m),
     ) {
         Row(
@@ -79,6 +82,8 @@ fun PayCash(
                     tone = ZanaAlertTone.Warning,
                 )
         }
+        // Right above the button, so the cashier sees why the sale was not saved without scrolling.
+        problem?.let { ProblemAlert(it) }
         ZanaButton(
             label = stringResource(R.string.till_pay_take_cash),
             onClick = onTakeCash,

@@ -408,6 +408,41 @@ class TillViewModelTest {
         assertEquals(1, vm.sale.lines.size)
     }
 
+    @Test fun anEngineRefusalWithTextStaysOnThePayPanelUntilTheCashChanges() {
+        val desk = FakeDesk().apply { next = SaveResult.Refused("Till is closed", "till.closed") }
+        val vm = till(desk)
+        vm.add("oil")
+        vm.reachPay("400")
+        vm.onTakeCash()
+        assertEquals(SaleProblem.Refused("Till is closed"), vm.ui.problem)
+        assertNull(vm.ui.message)
+        assertEquals(SaleStep.Pay, vm.ui.step)
+        vm.onCashGiven("450")
+        assertNull(vm.ui.problem)
+    }
+
+    @Test fun aBlankEngineRefusalShowsTheNotAcceptedCopy() {
+        val desk = FakeDesk().apply { next = SaveResult.Refused("") }
+        val vm = till(desk)
+        vm.add("oil")
+        vm.reachPay("400")
+        vm.onTakeCash()
+        assertEquals(SaleProblem.NotAccepted, vm.ui.problem)
+    }
+
+    @Test fun editingTheCartAfterARefusalClearsItAndStartsANewKey() {
+        val desk = FakeDesk().apply { next = SaveResult.Refused("Not allowed") }
+        val vm = till(desk)
+        vm.add("oil")
+        vm.reachPay("1000")
+        vm.onTakeCash()
+        assertEquals(SaleProblem.Refused("Not allowed"), vm.ui.problem)
+        vm.onSetQuantity("oil", 2)
+        assertNull(vm.ui.problem)
+        vm.onTakeCash()
+        assertEquals(2, desk.attempts.toSet().size)
+    }
+
     @Test fun runningOutOfNumbersBlocksPaymentUntilMoreArrive() {
         val numbers = FakeNumbers(NumberSupply.Exhausted).apply { exhausted = true }
         val vm = till(numbers = numbers)

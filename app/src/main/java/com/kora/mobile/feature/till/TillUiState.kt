@@ -6,18 +6,30 @@ import com.kora.mobile.domain.Money
 /** Where the sale is: picking items, reviewing the lines, taking cash, or paid. */
 enum class SaleStep { Items, Review, Pay, Done }
 
-/** Why the sale could not be saved. The cashier keeps the sale and may try again. */
-enum class SaleProblem { CannotSave, NotAccepted, NeedsConnection }
+/**
+ * Why the sale could not be saved. The cashier keeps the sale and may try again. A problem stays on the sheet until
+ * the cart or the cash amount changes; it is never a one-time toast, which the open sheet would hide.
+ */
+sealed interface SaleProblem {
+    /** The device could not save the sale. */
+    data object CannotSave : SaleProblem
 
-/** One-line notices the screen shows as a toast, once. */
+    /** The sale does not fit what this till publishes, or the Engine refused it without saying why. */
+    data object NotAccepted : SaleProblem
+
+    /** The sale cannot be saved for later and the Engine cannot be reached. */
+    data object NeedsConnection : SaleProblem
+
+    /** The Engine refused the sale; [text] is its own words. */
+    data class Refused(
+        val text: String,
+    ) : SaleProblem
+}
+
+/** One-line notices the screen shows as a toast, once. Only notices that stay readable once the sheet is closed. */
 sealed interface TillMessage {
     /** The open sale was held. */
     data object Held : TillMessage
-
-    /** The Engine refused a write; [text] is its own words. */
-    data class Refused(
-        val text: String,
-    ) : TillMessage
 }
 
 /** The paid sale: its number, the total and the change to give. */

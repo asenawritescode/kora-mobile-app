@@ -182,7 +182,7 @@ class OfflineRecordRepository(
     /** Stores the Engine's receipt as the intent outcome; returns true when the operation completed. */
     private suspend fun recordReceipt(base: OfflineIntentEntity, receipt: JSONObject): Boolean {
         val errorMessage = receipt.optJSONObject("error")?.optString("message")
-        val next = when (receipt.requiredString("status")) {
+        val next = when (receipt.requiredString("status").also { logRefusal(it, receipt) }) {
             "completed" -> base.copy(status = "applied", lastError = null)
             "rejected", "failed" -> base.copy(status = "rejected", lastError = errorMessage)
             "conflict" -> base.copy(status = "conflict", lastError = errorMessage)
@@ -447,4 +447,19 @@ class OfflineRecordRepository(
         is List<*> -> JSONArray(this)
         else -> this
     }
+}
+
+private val REFUSAL_STATUSES = setOf("rejected", "failed", "conflict")
+private const val LOG_LIMIT = 200
+
+/** Logs why the Engine did not complete a write: status, error code and message (no personal data), trimmed. */
+private fun logRefusal(
+    status: String,
+    receipt: JSONObject,
+) {
+    if (status !in REFUSAL_STATUSES) return
+    val error = receipt.optJSONObject("error")
+    val code = error?.optString("code").orEmpty().take(LOG_LIMIT)
+    val message = error?.optString("message").orEmpty().take(LOG_LIMIT)
+    android.util.Log.w("ZanaTill", "receipt $status code=$code message=$message")
 }
