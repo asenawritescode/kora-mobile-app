@@ -16,6 +16,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"${project.findProperty("koraDefaultServerUrl") ?: "https://api.kora.mradiafrica.com"}\"")
+        buildConfigField("Boolean", "OFFLINE_FEATURE_ENABLED", "${project.findProperty("koraOfflineEnabled")?.toString()?.toBoolean() ?: false}")
     }
 
     buildFeatures {

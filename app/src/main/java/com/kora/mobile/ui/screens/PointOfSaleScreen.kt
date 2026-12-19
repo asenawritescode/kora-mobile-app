@@ -176,7 +176,8 @@ internal fun PointOfSaleScreen(state: AppState, vm: AppViewModel) {
     val priceField = productBindings.optString("price").ifBlank { "selling_price" }
     val categoryField = categoryBindings.optString("group_field").ifBlank { productBindings.optString("subtitle", "category") }
     val stockField = productBindings.optString("badge").ifBlank { "stock_qty" }
-    val methods = paymentBindings.optString("methods").removePrefix("literal:").split(',').map { it.trim().lowercase() }.filter(String::isNotBlank)
+    val configuredMethods = paymentBindings.optString("methods").removePrefix("literal:").split(',').map { it.trim().lowercase() }.filter(String::isNotBlank)
+    val methods = configuredMethods
     val configuredPayment = paymentComponent?.optJSONObject("props")?.optJSONArray("actions")?.let { actions ->
         (0 until actions.length()).mapNotNull { actions.optJSONObject(it) }.any { it.optString("type") == "initiate_external_operation" }
     } == true
@@ -213,6 +214,7 @@ internal fun PointOfSaleScreen(state: AppState, vm: AppViewModel) {
             categories.forEach { item -> FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) }) }
         }
         state.message?.takeUnless(::isPassiveConnectionMessage)?.let { MessageBanner(it, false) }
+        if (state.offline) MessageBanner("Offline: cash only. M-Pesa, card and bank payments need internet.", false)
         if (state.posLoading && state.posProducts.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Column(horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Text("Loading products…", Modifier.padding(top = 12.dp), color = colors.onSurfaceVariant) } }
         } else if (state.posProducts.isEmpty()) {
@@ -320,13 +322,13 @@ internal fun PointOfSaleScreen(state: AppState, vm: AppViewModel) {
                     Text("Payment method", style = androidx.compose.material3.MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         methods.forEach { method ->
-                            val isMobileMoney = method in setOf("mpesa", "mobile_money", "mobile")
-                            FilterChip(selected = state.posPaymentMethod == method, enabled = !isMobileMoney, onClick = { vm.setPosPaymentMethod(method) }, label = {
-                                Text(if (isMobileMoney && configuredPayment) "${method.replace('_', ' ')} · soon" else method.replace('_', ' ').replaceFirstChar { it.uppercase() }, maxLines = 1)
+                            val onlineOnly = method in setOf("mpesa", "mobile_money", "mobile", "card", "bank", "bank_code")
+                            FilterChip(selected = state.posPaymentMethod == method, enabled = !onlineOnly || !state.offline, onClick = { vm.setPosPaymentMethod(method) }, label = {
+                                Text(if (onlineOnly && state.offline) "${method.replace('_', ' ')} · needs internet" else method.replace('_', ' ').replaceFirstChar { it.uppercase() }, maxLines = 1)
                             })
                         }
                     }
-                    if (methods.any { it in setOf("mpesa", "mobile_money", "mobile") } && configuredPayment) {
+                    if (!state.offline && methods.any { it in setOf("mpesa", "mobile_money", "mobile") } && configuredPayment) {
                         Text("Mobile money prompts aren’t available in the native register yet.", Modifier.padding(top = 4.dp), style = androidx.compose.material3.MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     }
                 }
@@ -344,7 +346,7 @@ internal fun PointOfSaleScreen(state: AppState, vm: AppViewModel) {
                         vm.completePosSale()
                     },
                     modifier = Modifier.fillMaxWidth().height(54.dp),
-                    enabled = !state.posSaving && state.posPaymentMethod !in setOf("mpesa", "mobile_money", "mobile"),
+                    enabled = !state.posSaving && (!state.offline || state.posPaymentMethod == "cash") && state.posPaymentMethod !in setOf("mpesa", "mobile_money", "mobile", "card", "bank", "bank_code"),
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     if (state.posSaving) CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = colors.onPrimary)

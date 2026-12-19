@@ -46,6 +46,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import android.net.Uri
+import com.kora.mobile.BuildConfig
 
 private fun parseJsonValue(raw: String): Any {
     val parser = org.json.JSONTokener(raw)
@@ -53,6 +54,8 @@ private fun parseJsonValue(raw: String): Any {
     require(parser.nextClean() == '\u0000') { "Input must contain exactly one JSON value" }
     return value
 }
+
+private fun offlineState(value: Boolean): Boolean = BuildConfig.OFFLINE_FEATURE_ENABLED && value
 
 data class AppState(
     val stage: AppStage = AppStage.SERVER,
@@ -138,15 +141,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         override fun onAvailable(network: Network) {
             app.workspace.networkAvailable = true
         }
-        override fun onLost(network: Network) { app.workspace.markNetworkUnavailable() }
+        override fun onLost(network: Network) { if (BuildConfig.OFFLINE_FEATURE_ENABLED) app.workspace.markNetworkUnavailable() }
     }
 
     init {
         val connected = connectivityManager.activeNetwork?.let { connectivityManager.getNetworkCapabilities(it)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) } == true
-        if (!connected) app.workspace.markNetworkUnavailable()
-        viewModelScope.launch { app.workspace.offline.collect { offline -> _state.update { it.copy(offline = offline) } } }
+        if (!connected && BuildConfig.OFFLINE_FEATURE_ENABLED) app.workspace.markNetworkUnavailable()
+        viewModelScope.launch { app.workspace.offline.collect { offline -> _state.update { it.copy(offline = offlineState(offline)) } } }
         restoreCachedSession()
-        runCatching { connectivityManager.registerDefaultNetworkCallback(networkCallback) }
+        if (BuildConfig.OFFLINE_FEATURE_ENABLED) runCatching { connectivityManager.registerDefaultNetworkCallback(networkCallback) }
     }
 
     override fun onCleared() {
@@ -293,7 +296,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val input = parseJsonValue(_state.value.operationInput)
             val idempotencyKey = _state.value.operationIdempotencyKey.ifBlank { java.util.UUID.randomUUID().toString() }
             _state.update { it.copy(operationIdempotencyKey = idempotencyKey, operationMayHaveRun = true) }
-            if (!app.workspace.networkAvailable && operation.offlineEligible && operation.availability == "available") {
+            if (BuildConfig.OFFLINE_FEATURE_ENABLED && !app.workspace.networkAvailable && operation.offlineEligible && operation.availability == "available") {
                 app.workspace.queuePublishedIntent(active, catalog, operation, input, idempotencyKey)
                 enqueueIntentSync(active)
                 _state.update { it.copy(surfaceLoading = false, operationMayHaveRun = false, surfaceError = null, message = "Action saved on this device. It will sync when connected.") }
@@ -303,7 +306,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { it.copy(operationReceipt = receipt, surfaceLoading = false, operationMayHaveRun = receipt.status in setOf("accepted", "running", "outcome_unknown"), surfaceError = if (receipt.status in setOf("rejected", "conflict", "failed", "outcome_unknown")) receipt.errorMessage ?: "Operation status: ${receipt.status}" else null) }
         } catch (error: Exception) {
             val uncertain = (error as? com.kora.mobile.domain.model.KoraError)?.retryable == true
-            if (uncertain && operation.offlineEligible && operation.availability == "available") {
+            if (BuildConfig.OFFLINE_FEATURE_ENABLED && uncertain && operation.offlineEligible && operation.availability == "available") {
                 try {
                     app.workspace.queuePublishedIntent(active, catalog, operation, parseJsonValue(_state.value.operationInput), _state.value.operationIdempotencyKey)
                     enqueueIntentSync(active)
@@ -326,7 +329,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         offlineIntentsJob?.cancel()
         offlineIntentsJob = viewModelScope.launch {
             app.workspace.observePublishedIntents(active).collect { rows ->
-                if (scope?.key == active.key) _state.update { it.copy(offlineIntents = rows) }
+                if (scope?.key == active.key) _state.update { it.copy(offlineIntents = if (BuildConfig.OFFLINE_FEATURE_ENABLED) rows else emptyList()) }
             }
         }
     }
@@ -389,7 +392,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 selectedReportName = it.selectedReportName.ifBlank { defaultReport },
                 selectedAnalyticsModel = it.selectedAnalyticsModel.ifBlank { firstModel.optString("name") },
                 selectedAnalyticsMeasure = it.selectedAnalyticsMeasure.ifBlank { firstMeasure.optString("name") },
-                offline = it.offline || catalogCached || reportsCached,
+                offline = offlineState(it.offline || catalogCached || reportsCached),
             ) }
             runAnalyticsQuery(active)
         } catch (error: Exception) {
@@ -419,7 +422,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 app.workspace.queryAnalytics(active, JSONObject().put("queries", JSONArray().put(query)).put("time", time).put("limit", 100))
             }
             val cached = app.workspace.lastResponseWasCached
-            _state.update { it.copy(reportResult = result, reportLoading = false, reportError = null, offline = it.offline || cached) }
+            _state.update { it.copy(reportResult = result, reportLoading = false, reportError = null, offline = offlineState(it.offline || cached)) }
         } catch (error: Exception) {
             _state.update { it.copy(reportLoading = false, reportError = error.message ?: "Could not run this report") }
         }
@@ -464,9 +467,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 categoryNames = productRows.mapNotNull { row -> row.optString(groupField).takeIf(String::isNotBlank) }.distinct().associateWith { it }
             }
-            _state.update { it.copy(posManifest = manifest, posProducts = productRows, posCategories = categoryNames, posLoading = false, offline = productsCached || productSchemaCached || categoriesCached || categorySchemaCached, message = null) }
+            _state.update { it.copy(posManifest = manifest, posProducts = productRows, posCategories = categoryNames, posLoading = false, offline = offlineState(productsCached || productSchemaCached || categoriesCached || categorySchemaCached), message = null) }
         } catch (error: Exception) {
-            _state.update { it.copy(posLoading = false, offline = true, message = error.message ?: "Could not load the product catalogue") }
+            _state.update { it.copy(posLoading = false, offline = offlineState(true), message = error.message ?: "Could not load the product catalogue") }
         }
     }
 
@@ -646,11 +649,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 titleField = doctype?.optString("title_field").orEmpty().ifBlank { "name" },
                 doctypeManifest = manifest?.takeIf { it.has("spec") },
                 busy = false,
-                offline = recordsCached || schemaCached || manifestCached,
+                offline = offlineState(recordsCached || schemaCached || manifestCached),
             ) }
             observeRecordRows(active, item)
             resolveUserLabels(fields, recordList)
-        } catch (error: Exception) { _state.update { it.copy(busy = false, offline = true, message = error.message) } }
+        } catch (error: Exception) { _state.update { it.copy(busy = false, offline = offlineState(true), message = error.message) } }
     }
 
     private fun observeRecordRows(active: Scope, item: DocTypeNavItem) {
@@ -677,7 +680,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val fullRecord = app.workspace.record(active, doctype.resourceName, name)
                 _state.update { current ->
                     if (current.selectedRecord?.optString("name") != name) current
-                    else current.copy(selectedRecord = fullRecord, detailLoading = false, offline = current.offline || app.workspace.lastResponseWasCached)
+                    else current.copy(selectedRecord = fullRecord, detailLoading = false, offline = offlineState(current.offline || app.workspace.lastResponseWasCached))
                 }
                 val detailLabels = resolveDetailLinkLabels(active, fullRecord)
                 _state.update { current -> if (current.selectedRecord?.optString("name") == name) current.copy(detailLinkLabels = detailLabels) else current }
@@ -685,7 +688,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } catch (error: Exception) {
                 _state.update { current ->
                     if (current.selectedRecord?.optString("name") != name) current
-                    else current.copy(detailLoading = false, offline = true, message = error.message ?: "Showing the saved list details")
+                    else current.copy(detailLoading = false, offline = offlineState(true), message = error.message ?: "Showing the saved list details")
                 }
             }
         }
@@ -811,7 +814,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val id = user.optString("name")
                 id to user.optString("full_name").ifBlank { user.optString("email").ifBlank { id } }
             }
-            _state.update { it.copy(userLabels = it.userLabels + labels, offline = it.offline || app.workspace.lastResponseWasCached) }
+            _state.update { it.copy(userLabels = it.userLabels + labels, offline = offlineState(it.offline || app.workspace.lastResponseWasCached)) }
         }
     }
 
@@ -859,6 +862,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         previous?.let { app.workspace.logout(it) }
     }
 
+    private fun handleUnauthorized(error: Exception): Boolean {
+        val status = (error as? com.kora.mobile.domain.model.KoraError)?.status
+        if (status != 401 && status != 403) return false
+        scope = null
+        recordRowsJob?.cancel()
+        offlineIntentsJob?.cancel()
+        app.getSharedPreferences("kora_session", 0).edit().clear().apply()
+        _state.update {
+            it.copy(
+                stage = AppStage.LOGIN,
+                user = null,
+                busy = false,
+                offline = false,
+                message = "Your session has expired. Sign in again to continue.",
+                publishedCatalog = null,
+                navigation = null,
+            )
+        }
+        return true
+    }
+
     fun changeServer(url: String) = viewModelScope.launch {
         try {
             val old = app.instanceStore.current()
@@ -898,7 +922,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         app.activateScope(restored)
         // Restore the locally authenticated workspace immediately. Network validation runs separately.
         val cachedUser = CurrentUser(userId, saved.getString("last_email", "").orEmpty(), saved.getString("last_full_name", "Your workspace").orEmpty())
-        _state.update { it.copy(stage = AppStage.WORKSPACE, user = cachedUser, offline = app.workspace.offline.value) }
+        _state.update { it.copy(stage = AppStage.WORKSPACE, user = cachedUser, offline = BuildConfig.OFFLINE_FEATURE_ENABLED && app.workspace.offline.value) }
         loadWorkspace()
         if (!app.workspace.networkAvailable) return@launch
         try {
@@ -906,7 +930,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             if (user.name != userId) throw IllegalStateException("Sign in again to sync this workspace")
             _state.update { it.copy(user = user) }
         } catch (error: Exception) {
-            _state.update { it.copy(message = if ((error as? com.kora.mobile.domain.model.KoraError)?.status == 401) "Sign in again to sync. Your saved work is safe on this device." else null) }
+            if (!handleUnauthorized(error)) {
+                _state.update { it.copy(message = null) }
+            }
         }
     }
 
@@ -921,9 +947,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val savedTheme = app.getSharedPreferences("kora_preferences", 0).getString("theme_mode", null)
             val themeMode = (savedTheme ?: tenantBranding?.defaultMode ?: "system").lowercase()
             val entityChoices = (catalog.allowedEntityChoices + catalog.availableScopes.filter { it.kind == "legal_entity" }).distinct()
-            _state.update { it.copy(navigation = null, publishedCatalog = catalog, availableEntityChoices = if (entityChoices.isNotEmpty()) entityChoices else it.availableEntityChoices, selectedPublishedQuery = null, selectedProjection = null, selectedPublishedOperation = null, publishedPage = null, tenantBranding = tenantBranding, themeMode = themeMode, posManifest = null, offline = catalogCached || app.workspace.lastResponseWasCached, message = null, surfaceError = null) }
-            if (app.workspace.hasPendingPublishedIntents(active)) enqueueIntentSync(active)
-        } catch (error: Exception) { _state.update { it.copy(publishedCatalog = null, selectedPublishedQuery = null, selectedProjection = null, selectedPublishedOperation = null, publishedPage = null, offline = true, message = null, surfaceError = error.message ?: "Published workspace catalog could not be loaded") } }
+            _state.update { it.copy(navigation = null, publishedCatalog = catalog, availableEntityChoices = if (entityChoices.isNotEmpty()) entityChoices else it.availableEntityChoices, selectedPublishedQuery = null, selectedProjection = null, selectedPublishedOperation = null, publishedPage = null, tenantBranding = tenantBranding, themeMode = themeMode, posManifest = null, offline = offlineState(catalogCached || app.workspace.lastResponseWasCached), message = null, surfaceError = null) }
+            if (BuildConfig.OFFLINE_FEATURE_ENABLED && app.workspace.hasPendingPublishedIntents(active)) enqueueIntentSync(active)
+        } catch (error: Exception) {
+            if (!handleUnauthorized(error)) {
+                _state.update { it.copy(publishedCatalog = null, selectedPublishedQuery = null, selectedProjection = null, selectedPublishedOperation = null, publishedPage = null, offline = offlineState(true), message = null, surfaceError = error.message ?: "Published workspace catalog could not be loaded") }
+            }
+        }
     }
 
     private fun loadRequests() = viewModelScope.launch {
@@ -931,8 +961,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         try {
             val response = app.workspace.requests(active)
             val items = response.optJSONArray("items") ?: JSONArray()
-            _state.update { it.copy(requests = (0 until items.length()).mapNotNull { i -> items.optJSONObject(i) }, offline = app.workspace.lastResponseWasCached, message = null) }
-        } catch (error: Exception) { _state.update { it.copy(offline = true, message = error.message ?: "Could not load requests") } }
+            _state.update { it.copy(requests = (0 until items.length()).mapNotNull { i -> items.optJSONObject(i) }, offline = offlineState(app.workspace.lastResponseWasCached), message = null) }
+        } catch (error: Exception) { _state.update { it.copy(offline = offlineState(true), message = error.message ?: "Could not load requests") } }
     }
 
     fun refreshRequests() { loadRequests(); loadWorkflowInstances() }

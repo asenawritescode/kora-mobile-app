@@ -7,7 +7,7 @@ data class ModuleGroup(val module: String, val label: String, val doctypes: List
 data class DocTypeNavItem(val name: String, val resourceName: String = name, val label: String, val icon: String? = null, val isChild: Boolean = false)
 data class NavigationConfig(val modules: List<ModuleGroup> = emptyList(), val branding: Branding? = null, val user: CurrentUser? = null, val adminCapabilities: List<String> = emptyList(), val supportedCapabilities: List<String> = emptyList())
 data class Branding(
-    val appName: String = "Kora",
+    val appName: String = "Zana",
     val primaryColor: String? = null,
     val accentColor: String? = null,
     val defaultMode: String? = null,

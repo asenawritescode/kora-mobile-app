@@ -157,7 +157,7 @@ internal fun BrandMark() {
             Text("K", color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
-        Column { Text("Kora", fontSize = 23.sp, fontWeight = FontWeight.Bold); Text("WORKSPACE", fontSize = 10.sp, letterSpacing = 1.8.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary) }
+        Column { Text("Zana", fontSize = 23.sp, fontWeight = FontWeight.Bold); Text("WORKSPACE", fontSize = 10.sp, letterSpacing = 1.8.sp, color = androidx.compose.material3.MaterialTheme.colorScheme.primary) }
     }
 }
 
